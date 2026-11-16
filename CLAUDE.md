@@ -26,7 +26,7 @@ clientes, contratos, financeiro, tarefas, conteúdo, Pag's Up, DMetric e os outr
 guarda o caminho completo dela. Atualizar o plist e recarregar (`launchctl bootout` + `bootstrap`),
 senão o backup para em silêncio. Foi o que aconteceu entre 26/08 e 09/11/2026.
 
-O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026; o projeto inteiro está guardado em VERT SYS/#off/dgathe/, e as equipes de agentes passaram para dunamiscompany/agentes/.
+O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026; o projeto inteiro está guardado em VERT SYS/#off/dgathe/.
 
 ## Como trabalhar
 
