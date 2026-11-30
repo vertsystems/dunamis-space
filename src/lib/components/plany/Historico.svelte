@@ -1,0 +1,106 @@
+<script lang="ts">
+	// Histórico do post (roteiro, tela 5): painel lateral com a linha do tempo. Mostra quem
+	// fez cada ação; quando foi o robô, aparece "Robô". Abre por plany.historicoDe.
+	import { fade, fly } from 'svelte/transition';
+	import { Bot, CalendarClock, CircleCheck, CircleX, ExternalLink, Pencil, Plus, RefreshCw, Ban, X } from '@lucide/svelte';
+	import { plany } from '$lib/plany/estado.svelte';
+	import { STATUS_POST, TIPO, dataHoraCurta, dataHoraLonga } from '$lib/plany/regras';
+	import type { PostEvento } from '$lib/plany/tipos';
+	import { Badge } from '$lib/components/ui';
+	import Miniatura from './Miniatura.svelte';
+
+	const post = $derived(plany.historicoDe ? plany.post(plany.historicoDe) : undefined);
+	const conta = $derived(post ? plany.conta(post.conta_id) : undefined);
+	const eventos = $derived(post ? [...plany.eventosDo(post.id)].reverse() : []);
+
+	const fechar = () => (plany.historicoDe = null);
+
+	const ROTULO: Record<PostEvento['evento'], { texto: string; icone: typeof Plus; cor: string }> = {
+		criado: { texto: 'Criado', icone: Plus, cor: 'text-slate bg-bg' },
+		editado: { texto: 'Editado', icone: Pencil, cor: 'text-slate bg-bg' },
+		agendado: { texto: 'Agendado', icone: CalendarClock, cor: 'text-brand bg-brand/10' },
+		tentativa: { texto: 'Tentativa de publicação', icone: RefreshCw, cor: 'text-[#7a5310] bg-brand-amber/15' },
+		publicado: { texto: 'Publicado', icone: CircleCheck, cor: 'text-[#067647] bg-brand-green/12' },
+		erro: { texto: 'Erro', icone: CircleX, cor: 'text-[#b42318] bg-brand-danger/12' },
+		cancelado: { texto: 'Cancelado', icone: Ban, cor: 'text-slate bg-bg' }
+	};
+
+	function detalhe(e: PostEvento): string | null {
+		const d = e.detalhes as Record<string, string | number | boolean | undefined>;
+		if (e.evento === 'agendado' && d.publicarAgora) return 'Publicar agora';
+		if (e.evento === 'agendado' && d.de && d.para) return `De ${dataHoraCurta(String(d.de))} para ${dataHoraCurta(String(d.para))}`;
+		if (e.evento === 'agendado' && d.para) return `Para ${dataHoraCurta(String(d.para))}`;
+		if (e.evento === 'tentativa' && d.numero) return `${d.numero}ª tentativa`;
+		if (e.evento === 'erro' && d.mensagem) return String(d.mensagem);
+		if (e.evento === 'editado' && d.campo) return `Mudou: ${d.campo}`;
+		return null;
+	}
+
+	function tecla(ev: KeyboardEvent) {
+		if (ev.key === 'Escape' && plany.historicoDe) fechar();
+	}
+</script>
+
+<svelte:window onkeydown={tecla} />
+
+{#if post}
+	<div class="fixed inset-0 z-40 bg-navy/30" transition:fade={{ duration: 150 }} onclick={fechar} aria-hidden="true"></div>
+	<aside
+		class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-grey-200 bg-surface shadow-2xl"
+		transition:fly={{ x: 420, duration: 200 }}
+		aria-label="Histórico do post"
+	>
+		<header class="flex items-start gap-3 border-b border-grey-200 p-4">
+			<Miniatura {post} tamanho={44} />
+			<div class="min-w-0 flex-1">
+				<p class="text-sm font-semibold text-navy">{TIPO[post.tipo].rotulo} · @{conta?.usuario}</p>
+				<p class="mt-0.5 text-xs text-grey">
+					{post.agendado_para ? dataHoraCurta(post.agendado_para) : 'Sem data'} · {plany.cliente(post.cliente_id)?.nome}
+				</p>
+				<div class="mt-1.5"><Badge tone={STATUS_POST[post.status].tom}>{STATUS_POST[post.status].rotulo}</Badge></div>
+			</div>
+			<button class="rounded-[var(--radius-sm)] p-1.5 text-grey hover:bg-bg hover:text-navy" onclick={fechar} aria-label="Fechar histórico">
+				<X size={18} />
+			</button>
+		</header>
+
+		{#if post.link_publicado}
+			<a
+				href={post.link_publicado}
+				target="_blank"
+				rel="noopener"
+				class="mx-4 mt-3 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-brand no-underline hover:underline"
+			>
+				Ver no Instagram <ExternalLink size={14} />
+			</a>
+		{/if}
+		{#if post.status === 'erro' && post.erro_mensagem}
+			<p class="mx-4 mt-3 rounded-[var(--radius)] bg-brand-danger/10 px-3 py-2 text-sm text-[#b42318]">{post.erro_mensagem}</p>
+		{/if}
+
+		<ol class="flex-1 space-y-0 overflow-y-auto p-4">
+			{#each eventos as e, i (e.id)}
+				{@const r = ROTULO[e.evento]}
+				{@const Ico = r.icone}
+				{@const extra = detalhe(e)}
+				<li class="relative flex gap-3 pb-4">
+					{#if i < eventos.length - 1}
+						<span class="absolute left-[13px] top-7 bottom-0 w-px bg-grey-200" aria-hidden="true"></span>
+					{/if}
+					<span class="relative grid size-7 shrink-0 place-items-center rounded-full {r.cor}"><Ico size={14} /></span>
+					<div class="min-w-0 flex-1 pt-0.5">
+						<p class="text-sm font-medium text-navy">{r.texto}</p>
+						{#if extra}<p class="mt-0.5 text-xs text-slate">{extra}</p>{/if}
+						{#if e.evento === 'publicado' && (e.detalhes as { link?: string }).link}
+							<a href={(e.detalhes as { link: string }).link} target="_blank" rel="noopener" class="text-xs text-brand">abrir o post</a>
+						{/if}
+						<p class="mt-0.5 flex items-center gap-1 text-[11px] text-grey">
+							{#if e.usuario_id === null}<Bot size={12} /> Robô{:else}{e.usuario_nome}{/if}
+							· {dataHoraLonga(e.criado_em)}
+						</p>
+					</div>
+				</li>
+			{/each}
+		</ol>
+	</aside>
+{/if}

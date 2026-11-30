@@ -30,6 +30,12 @@ export const DTOOLS_FERRAMENTAS: Ferramenta[] = [
 		descricao: 'Acessos dos sites da Dunamis e dos clientes: de onde vêm, o que veem e por onde chegam.'
 	},
 	{
+		href: '/dtools/plany',
+		label: 'Plany',
+		icon: 'plany',
+		descricao: 'Agendamento de posts do Instagram dos clientes: calendário, fila e publicação automática.'
+	},
+	{
 		href: '/dtools/organyze',
 		label: 'Organyze',
 		icon: 'organyze',
