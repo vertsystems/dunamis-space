@@ -18,7 +18,18 @@ export type FerramentaArqx = {
 	acao: string;
 };
 
+// A ordem daqui é a dos cartões da tela inicial e das pílulas do topo. JPG/PNG para PDF vem
+// primeiro a pedido do Bruno (01/12/2026).
 export const FERRAMENTAS_ARQX: FerramentaArqx[] = [
+	{
+		id: 'jpg-para-pdf',
+		rota: 'jpg-para-pdf',
+		titulo: 'JPG/PNG para PDF',
+		descricao: 'Junta fotos e imagens num PDF, uma por página.',
+		aceita: ['jpg', 'png'],
+		accept: 'image/jpeg,image/png,.jpg,.jpeg,.png',
+		acao: 'Converter para PDF'
+	},
 	{
 		id: 'juntar',
 		rota: 'juntar',
@@ -45,15 +56,6 @@ export const FERRAMENTAS_ARQX: FerramentaArqx[] = [
 		aceita: ['pdf'],
 		accept: 'application/pdf,.pdf',
 		acao: 'Converter para JPG'
-	},
-	{
-		id: 'jpg-para-pdf',
-		rota: 'jpg-para-pdf',
-		titulo: 'JPG/PNG para PDF',
-		descricao: 'Junta fotos e imagens num PDF, uma por página.',
-		aceita: ['jpg', 'png'],
-		accept: 'image/jpeg,image/png,.jpg,.jpeg,.png',
-		acao: 'Converter para PDF'
 	}
 ];
 
