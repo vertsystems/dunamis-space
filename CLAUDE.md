@@ -1,8 +1,8 @@
 # Dunamis Space — sistema interno da Dunamis
 
-> Mora em `dunamiscompany/dunamisspace/` desde 09/11/2026 (antes era pasta irmã,
-> `VERT SYS/dunamisspace/`). Instruções aqui valem por cima das do `CLAUDE.md` da
-> dunamiscompany: aquele é do Contex OS, feito para marca e conteúdo; esta pasta é código.
+> Mora em `Clientes e Projetos/Dunamis Company/dunamisspace/` desde 26/11/2026 (de 09/11 a 26/11
+> em `VERT SYS/dunamiscompany/dunamisspace/`; antes, pasta irmã em `VERT SYS/dunamisspace/`). Instruções aqui valem por cima das do `CLAUDE.md` da
+> Dunamis Company: aquele é do Contex OS, feito para marca e conteúdo; esta pasta é código.
 
 ## O que é
 
@@ -14,7 +14,7 @@ clientes, contratos, financeiro, tarefas, conteúdo, Pag's Up, DMetric e os outr
 
 | O quê | Onde |
 |---|---|
-| Código | Repositório próprio `vertsystems/dunamis-space` (remote `origin`). Fica fora do git da dunamiscompany pelo `.git/info/exclude` de lá |
+| Código | Repositório próprio `vertsystems/dunamis-space` (remote `origin`). Fica fora do git da Dunamis Company pelo `.git/info/exclude` de lá |
 | Hospedagem | Vercel, time `vert-projects`, projeto `dunamis-space` (ligado por `.vercel/project.json`). Cada push na `main` publica em produção |
 | Variáveis | `.env` local só com o que o dev precisa. As de produção (incluindo `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `DMETRIC_SEGREDO`) ficam no painel da Vercel |
 | Banco e arquivos | Supabase, ref `rboenllphxqecjroolzo`. A senha do Postgres fica fora do Drive, em `~/.config/dunamisspace/backup.env` |
@@ -26,7 +26,7 @@ clientes, contratos, financeiro, tarefas, conteúdo, Pag's Up, DMetric e os outr
 guarda o caminho completo dela. Atualizar o plist e recarregar (`launchctl bootout` + `bootstrap`),
 senão o backup para em silêncio. Foi o que aconteceu entre 26/08 e 09/11/2026.
 
-O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026; o projeto inteiro está guardado em VERT SYS/#off/dgathe/.
+O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026; o projeto inteiro está guardado em Clientes e Projetos/#StandBy/DGathe/.
 
 ## Como trabalhar
 
@@ -45,6 +45,12 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
   em 09/11/2026: "pode sempre rodar no banco"). Apagar ou alterar dado que já existe e restaurar
   backup: perguntar antes. Como consultar, ensaiar e escrever migration: [docs/BANCO.md](docs/BANCO.md)
 - Texto de tela e mensagem de commit em português
+- Se o git disser "No commits yet" numa pasta que tem histórico, olhar `.git/refs/heads/`: o Drive
+  pode deixar só o `main.lock` no lugar do `main` (aconteceu em 16/11/2026, achado em 30/11).
+  Conferir que o hash dentro dele é o último commit (`git log` do `origin/main` ajuda) e renomear
+  para `main`
+- Mudou algo que vale para a próxima conversa (módulo novo, decisão, caminho, regra): registrar aqui
+  sem perguntar. O Bruno, em 30/11/2026: "Pode registrar, sempre."
 
 ## Regras do código
 
@@ -64,7 +70,7 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
   faxina do SOS ficou parada até 10/10/2026)
 - Migration em `supabase/migrations/NNNN_<nome>.sql`, com o bloco "Para desfazer", reaplicável e
   conferida por `node scripts/verificar.js migracao dunamisspace/supabase/migrations` (de
-  `dunamiscompany/`). Depois de aplicar, `npm run tipos` regenera `src/lib/database.types.ts`
+  `Dunamis Company/`). Depois de aplicar, `npm run tipos` regenera `src/lib/database.types.ts`
 - Dado de teste no banco leva o prefixo `zz-teste` e é apagado no fim, com a contagem que prova
 - A senha do Postgres entra só por `set -a; source ~/.config/dunamisspace/backup.env; set +a`,
   nunca em comando visível, arquivo ou commit: o repositório é público
@@ -79,9 +85,30 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | Login e rotas públicas | `src/hooks.server.ts` (`publicRoute`) |
 | Tipos do banco | `src/lib/database.types.ts` (`npm run tipos`) |
 | DMetric | `src/lib/dmetric/`; coleta pelo `dm.js` em `/api/dm`; botões do PageLinks em `/api/dmetric/botoes` (webhook com segredo próprio); tabelas `dmetric_*`, com dezenas de milhares de linhas |
+| Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `tipos.ts` com a interface `Publicador`, `publicadorSimulado.ts`), telas em `src/lib/components/plany/`. Ver "Plany" abaixo |
 | CRM | o módulo Comercial (`/comercial`) |
-| Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS e do Pag's Up, robôs e relatórios do DMetric |
+| Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS e do Pag's Up, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia; o que precisa rodar a cada minuto não cabe aqui |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
+
+## Plany
+
+Agendador de posts do Instagram, montado a partir do roteiro "Módulo de Agendamento de Posts
+(Instagram)" que o Bruno mandou em 30/11/2026. Fase 1 é simulação (publicador de mentira); Fase 2
+liga a API oficial da Meta.
+
+- **Situação em 30/11/2026:** o painel está no ar como prévia (calendário, fila, criar e editar,
+  contas, histórico), com os clientes reais e posts de exemplo guardados só no navegador
+  (`src/lib/plany/exemplo.ts` e `estado.svelte.ts`). Ainda não há tabela, upload nem robô. O plano
+  dessa parte (tabelas `plany_*`, fotos convertidas em JPEG no navegador, vídeo direto para o
+  Storage, robô a cada minuto pelo `pg_cron` + `pg_net` do Supabase chamando uma rota com segredo)
+  espera a aprovação do Bruno
+- **Senha de Instagram nunca é guardada, em fase nenhuma.** A conta entra pelo login oficial; o que
+  fica é a chave (token), criptografada e lida só no servidor. Na Fase 1 nada chama Instagram nem Meta
+- Horário aparece em Brasília (`America/Sao_Paulo`) e é gravado em UTC (`deBrasilia` e
+  `horaEmBrasilia` em `regras.ts`)
+- Publicador novo (o real, da Fase 2) implementa a interface `Publicador` de `tipos.ts`; o resto do
+  módulo não muda
+- No simulado, `#teste-erro` na legenda dá falha temporária e `#teste-erro-definitivo`, definitiva
 
 ## Testar e conferir
 
@@ -102,5 +129,5 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 - As funções `SECURITY DEFINER` do portal de aprovação
 - Dado pessoal guardado: CPF/CNPJ, Pix, telefone de prestador e de cliente e o cofre de acessos (módulo
   `vault`)
-- Auditoria, de `dunamiscompany/`: `node scripts/auditar-rls.js dunamisspace` e
+- Auditoria, de `Dunamis Company/`: `node scripts/auditar-rls.js dunamisspace` e
   `node scripts/vazamento.js dunamisspace` (depois de um build)
