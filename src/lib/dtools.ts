@@ -36,6 +36,12 @@ export const DTOOLS_FERRAMENTAS: Ferramenta[] = [
 		descricao: 'Agendamento de posts do Instagram dos clientes: calendário, fila e publicação automática.'
 	},
 	{
+		href: '/dtools/arqx',
+		label: 'ARQx',
+		icon: 'arqx',
+		descricao: 'Juntar, comprimir e converter PDF e imagem no próprio navegador: nenhum arquivo é guardado.'
+	},
+	{
 		href: '/dtools/organyze',
 		label: 'Organyze',
 		icon: 'organyze',

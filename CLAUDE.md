@@ -86,6 +86,7 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | Tipos do banco | `src/lib/database.types.ts` (`npm run tipos`) |
 | DMetric | `src/lib/dmetric/`; coleta pelo `dm.js` em `/api/dm`; botões do PageLinks em `/api/dmetric/botoes` (webhook com segredo próprio); tabelas `dmetric_*`, com dezenas de milhares de linhas |
 | Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `tipos.ts` com a interface `Publicador`, `publicadorSimulado.ts`), telas em `src/lib/components/plany/`. Ver "Plany" abaixo |
+| ARQx | juntar, comprimir e converter PDF e imagem, em `/dtools/arqx` (módulo `arqx`). Motores em `src/lib/arqx/`, telas em `src/lib/components/arqx/` (as quatro em `telas/`, com a `Moldura.svelte` comum). Ver "ARQx" abaixo |
 | CRM | o módulo Comercial (`/comercial`) |
 | Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS e do Pag's Up, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia; o que precisa rodar a cada minuto não cabe aqui |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
@@ -109,6 +110,37 @@ liga a API oficial da Meta.
 - Publicador novo (o real, da Fase 2) implementa a interface `Publicador` de `tipos.ts`; o resto do
   módulo não muda
 - No simulado, `#teste-erro` na legenda dá falha temporária e `#teste-erro-definitivo`, definitiva
+
+## ARQx
+
+Juntar PDF, Comprimir PDF, PDF para JPG e JPG/PNG para PDF, no estilo do iLovePDF. Pedido do Bruno
+em 30/11/2026, no ar em 01/12/2026, logo abaixo do Plany na Home.
+
+- **Nada sai do aparelho e nada é guardado.** O arquivo é lido na memória da aba, o trabalho é feito
+  ali e o resultado volta como download. Sem servidor, sem banco, sem Storage, sem localStorage e
+  sem IndexedDB. Ferramenta nova do ARQx segue a mesma regra; o que precisar de servidor é outra
+  conversa com o Bruno
+- **"Finalizado" apaga tudo:** solta os arquivos e revoga as URLs de download. Os `File` ficam num
+  `Map` privado da `SessaoArqx` (`sessao.svelte.ts`), fora do estado reativo: um `$derived` sem
+  leitor guardava o último valor e segurava os arquivos. Fechar ou recarregar a página também apaga
+- Os motores (`juntar.ts`, `comprimir.ts`, `pdfParaJpg.ts`, `imagensParaPdf.ts`) recebem e devolvem
+  bytes, sem tocar em tela, e são carregados só no clique. O contrato entre motor e tela é o
+  `tipos.ts`; erro com mensagem pronta é `ErroArqx`, reconhecido pelo `name`
+- O tipo do arquivo vem dos primeiros bytes (`detectarTipo`), não da extensão. Limites, nomes de
+  download e a pausa para o navegador respirar (`cederAVez`) moram em `arquivos.ts`. No celular os
+  limites são menores (`limites()`, `LIMITES_CELULAR`), calculados pela memória, ainda sem teste
+  num iPhone de verdade
+- Comprimir tem três níveis: leve (regrava sem perder nada), recomendada (reduz as fotos para
+  200 DPI no tamanho em que aparecem e mantém o texto) e extrema (cada página vira imagem). Não
+  converte a cor. Foto CMYK e cinza é refeita num worker (`fotoCmyk.worker.ts` + `jpegCru.ts`, com
+  imports estáticos para o worker sair num arquivo só). Sem ganho, o arquivo mantém o nome
+- Vários arquivos de saída (PDF para JPG com mais de uma página, Comprimir em lote) viram ZIP,
+  montado como `Blob` aos pedaços (`ArquivoSaida.blob`)
+- O pdf.js tem um worker só por aba, encerrado no `destruir()` da sessão
+- Juntar recusa PDF com senha, inclusive a que só impede edição (extrato, boleto). Aceitar pediria
+  um decifrador próprio; a saída hoje é o Comprimir extremo ou "Imprimir > Salvar como PDF"
+- Teste no navegador sem login: prévia temporária em `/pagamentos/zz-prev-arqx`, apagada antes de
+  publicar (ver "Testar e conferir")
 
 ## Testar e conferir
 

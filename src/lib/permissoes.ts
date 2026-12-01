@@ -62,6 +62,9 @@ export const MODULOS: Modulo[] = [
 	{ id: 'dmetric', label: 'DMetric', grupo: 'dtools', rotas: ['/dtools/dmetric'] },
 	// Plany (agendamento de posts do Instagram, 30/11/2026). Sem seed: só ceo/admin até liberarem.
 	{ id: 'plany', label: 'Plany', grupo: 'dtools', rotas: ['/dtools/plany'] },
+	// ARQx (juntar, comprimir e converter PDF e imagem no navegador, 30/11/2026). Não grava nada no
+	// banco; o nível 'ver' basta para usar. Sem seed: só ceo/admin até liberarem.
+	{ id: 'arqx', label: 'ARQx', grupo: 'dtools', rotas: ['/dtools/arqx'] },
 	// Módulo SEM rotas: não governa telas, e sim os valores em R$ dentro delas
 	// (cliente, plano, contrato). Quem não tem 'ver' enxerga a máscara ***** e
 	// nem recebe os números do servidor. ceo/admin ganham acesso pelo
