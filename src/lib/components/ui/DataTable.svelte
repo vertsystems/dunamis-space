@@ -36,6 +36,7 @@
 		type SortingState,
 		type Updater
 	} from '@tanstack/table-core';
+	import { manterVivos } from './tabelaViva';
 
 	let {
 		columns,
@@ -87,6 +88,9 @@
 		onStateChange() {},
 		renderFallbackValue: null
 	});
+	// O createTable lê os getters acima uma vez só; sem isto a tabela não acompanhava a troca
+	// de aba, o filtro nem a recarga (ver tabelaViva.ts).
+	manterVivos(table, { data: () => data, columns: () => columns });
 
 	const headerGroups = $derived(table.getHeaderGroups());
 	const rows = $derived(table.getRowModel().rows);
