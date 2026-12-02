@@ -122,6 +122,11 @@
 		{ chave: 'sem_data', label: 'Sem data' }
 	];
 	const ativDo = $derived((k: string) => data.atividades.filter((a) => vencimentoDe(a.data_hora) === k));
+
+	// Link de ação no cabeçalho dos cartões: no toque a área clicável cresce para
+	// 44px e a margem negativa devolve a altura (o cabeçalho não engorda).
+	const LINK_ACAO =
+		'inline-flex items-center justify-end text-xs text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11';
 </script>
 
 <div class="mb-4">
@@ -151,7 +156,7 @@
 				value={data.rotina.cargoSel}
 				onchange={trocarCargo}
 				aria-label="Ver mapa de rotina de outro cargo"
-				class="rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-1.5 text-sm text-navy focus:border-brand focus:outline-none"
+				class="rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-1.5 text-sm text-navy focus:border-brand focus:outline-none pointer-coarse:min-h-11 max-sm:w-full"
 			>
 				{#each data.rotina.cargos as c (c.value)}<option value={c.value}>{c.label}</option>{/each}
 			</select>
@@ -161,7 +166,9 @@
 	<div class="space-y-4">
 		<!-- HERO: Hoje (checklist) — largura inteira -->
 		<Card padding="none" class="overflow-hidden">
-			<div class="bg-gradient-to-br from-brand to-brand-600 px-5 py-4 text-white">
+			<!-- O fim do degradê era `to-brand-600`, cor que não existe no tema: o
+			     degradê ia para transparente e o "0% feito" sumia no branco. -->
+			<div class="bg-gradient-to-br from-brand to-[color:color-mix(in_srgb,var(--color-brand)_75%,black)] px-5 py-4 text-white">
 				<div class="flex items-center justify-between">
 					<div>
 						<p class="text-xs font-medium uppercase tracking-wide text-white/80">Hoje · {diaHoje.nome}</p>
@@ -186,7 +193,7 @@
 								<button
 									type="button"
 									onclick={() => toggle(it.id)}
-									class="flex w-full items-start gap-3 rounded-[var(--radius)] px-2.5 py-2 text-left transition-colors hover:bg-bg"
+									class="flex w-full items-start gap-3 rounded-[var(--radius)] px-2.5 py-2 text-left transition-colors hover:bg-bg pointer-coarse:py-3"
 								>
 									<!-- Pendente: bolinha de borda laranja e miolo laranja bem claro.
 									     Feita: o certo dentro de uma bolinha verde clara. A borda era
@@ -221,11 +228,17 @@
 
 		<!-- SEMANA -->
 		<Card padding="sm">
-			<div class="mb-2 flex items-center justify-between">
+			<div class="mb-2 flex items-center justify-between gap-2">
 				<h3 class="text-sm font-semibold text-navy">A semana</h3>
-				<span class="text-xs text-grey">Clique num dia para {data.rotina.podeGerenciar ? 'ver / editar' : 'ver'}</span>
+				<span class="text-right text-xs text-grey">
+					<span class="pointer-coarse:hidden">Clique</span><span class="hidden pointer-coarse:inline">Toque</span>
+					num dia para {data.rotina.podeGerenciar ? 'ver / editar' : 'ver'}
+				</span>
 			</div>
-			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:[grid-template-columns:0.34fr_repeat(6,minmax(0,1fr))]">
+			<!-- Celular: um dia por linha, com o começo da lista do dia; o toque abre o
+			     dia inteiro no modal. Em duas colunas com todos os itens, a semana
+			     passava de 1.400px e empurrava as publicações para longe. -->
+			<div class="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:[grid-template-columns:0.34fr_repeat(6,minmax(0,1fr))]">
 				{#each DIAS as d (d.idx)}
 					{@const itens = itensPorDia[d.idx] ?? []}
 					{@const ehHoje = d.idx === data.rotina.dia}
@@ -236,28 +249,32 @@
 					<button
 						type="button"
 						onclick={() => abrirDia(d.idx)}
-						class="flex flex-col rounded-[var(--radius)] p-2 text-left transition-colors {ehHoje
+						class="flex min-w-0 flex-col rounded-[var(--radius)] p-2 text-left transition-colors max-md:px-3 {ehHoje
 							? 'bg-brand/5 ring-2 ring-brand/40'
 							: 'bg-bg hover:bg-grey-200/50'}"
 					>
 						<!-- Altura fixa e sem quebra: o selo HOJE não pode empurrar o
 						     cabeçalho para uma segunda linha e desalinhar só essa coluna. -->
-						<div class="mb-1.5 flex h-5 shrink-0 items-center gap-1.5 px-0.5">
+						<div class="mb-1.5 flex h-5 shrink-0 items-center gap-1.5 px-0.5 max-md:mb-1">
 							<span class="text-xs font-semibold {ehHoje ? 'text-brand' : 'text-slate'}">{d.curto}</span>
-							{#if ehHoje}<span class="shrink-0 rounded-full bg-brand px-1.5 py-px text-[0.6rem] leading-none font-bold text-white">HOJE</span>{/if}
+							{#if ehHoje}<span class="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-bold text-white">HOJE</span>{/if}
 							{#if itens.length}
-								<span class="ml-auto shrink-0 text-[0.65rem] tabular-nums {ehHoje ? 'text-brand/70' : 'text-grey'}">{itens.length}</span>
+								<span class="ml-auto shrink-0 text-xs tabular-nums {ehHoje ? 'text-brand/70' : 'text-grey'}">{itens.length}</span>
 							{/if}
+							<span class="shrink-0 text-grey md:hidden {itens.length ? '' : 'ml-auto'}"><Icon name="chevron" size={14} /></span>
 						</div>
-						<div class="flex-1 space-y-1">
+						<p class="line-clamp-2 px-0.5 text-xs leading-snug md:hidden {itens.length ? 'text-slate' : 'text-grey'}">
+							{itens.length ? itens.map((i) => i.titulo).join(' · ') : 'Sem rotina'}
+						</p>
+						<div class="flex-1 space-y-1 max-md:hidden">
 							{#each itens as it (it.id)}
 								{@const feito = ehHoje && feitos.has(it.id)}
-								<div class="rounded-[var(--radius)] bg-surface px-2 py-1.5 text-[0.72rem] leading-snug shadow-xs {feito ? 'text-grey line-through' : 'text-slate'}">
+								<div class="rounded-[var(--radius)] bg-surface px-2 py-1.5 text-xs leading-snug shadow-xs {feito ? 'text-grey line-through' : 'text-slate'}">
 									{it.titulo}
 								</div>
 							{/each}
 							{#if !itens.length}
-								<p class="px-1 py-1.5 text-[0.68rem] text-grey/70">Sem rotina</p>
+								<p class="px-1 py-1.5 text-xs text-grey">Sem rotina</p>
 							{/if}
 						</div>
 					</button>
@@ -288,19 +305,20 @@
 										e.currentTarget.blur();
 									}
 								}}
-								class="min-w-0 flex-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-2 text-sm text-navy focus:border-brand focus:outline-none"
+								aria-label="Item da rotina"
+								class="min-w-0 flex-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-2 text-sm text-navy focus:border-brand focus:outline-none pointer-coarse:min-h-11"
 							/>
 							<button
 								type="button"
 								onclick={() => excluir(it.id)}
-								class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger"
+								class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger pointer-coarse:size-11"
 								title="Excluir item"
 								aria-label="Excluir item"
 							>
 								<Icon name="trash" size={16} />
 							</button>
 						{:else}
-							<div class="flex-1 rounded-[var(--radius)] bg-bg px-3 py-2 text-sm text-slate">{it.titulo}</div>
+							<div class="min-w-0 flex-1 break-words rounded-[var(--radius)] bg-bg px-3 py-2 text-sm text-slate">{it.titulo}</div>
 						{/if}
 					</li>
 				{/each}
@@ -320,7 +338,9 @@
 				<input
 					bind:value={novoItem}
 					placeholder="Adicionar novo item…"
-					class="min-w-0 flex-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-2 text-sm text-navy focus:border-brand focus:outline-none"
+					aria-label="Novo item da rotina"
+					enterkeyhint="done"
+					class="min-w-0 flex-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-2 text-sm text-navy focus:border-brand focus:outline-none pointer-coarse:min-h-11"
 				/>
 				<Button type="submit" size="sm" disabled={!novoItem.trim()}>
 					<Icon name="plus" size={15} /> Adicionar
@@ -339,7 +359,7 @@
 			<h2 class="font-semibold text-navy flex items-center gap-2">
 				<Icon name="calendar" size={16} /> Próximas publicações
 			</h2>
-			<a class="text-xs text-brand hover:underline" href="/calendario">Abrir calendário</a>
+			<a class={LINK_ACAO} href="/calendario">Abrir calendário</a>
 		</div>
 		<div class="p-3">
 			{#if !data.publicacoes.length}
@@ -380,7 +400,7 @@
 	<Card padding="none" class="overflow-hidden">
 		<div class="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-grey-200">
 			<h2 class="font-semibold text-navy flex items-center gap-2"><Icon name="funnel" size={16} /> Atividades do CRM</h2>
-			<a class="text-xs text-brand hover:underline" href="/comercial">Abrir Comercial</a>
+			<a class={LINK_ACAO} href="/comercial">Abrir Comercial</a>
 		</div>
 		<div class="p-3">
 			{#if !data.atividades.length}
@@ -399,7 +419,7 @@
 								<div class="flex items-start gap-2.5 px-2 py-2 rounded-[var(--radius)] hover:bg-bg">
 									<span class="mt-0.5 text-slate shrink-0" title={tp.label}><Icon name={tp.icon} size={15} /></span>
 									<div class="min-w-0 flex-1">
-										<div class="text-sm text-navy">{a.titulo || tp.label}</div>
+										<div class="break-words text-sm text-navy">{a.titulo || tp.label}</div>
 										<div class="text-xs text-grey truncate">
 											{a.negocio_titulo ?? a.contato_nome ?? '—'}
 										</div>

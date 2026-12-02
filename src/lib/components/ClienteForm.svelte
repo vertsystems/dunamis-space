@@ -183,8 +183,10 @@
 					{#each CLIENTE_STATUS as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 				</Select>
 				<Input label="Razão social" name="razao_social" value={v('razao_social')} wrapperClass="md:col-span-6" />
-				<Input label="CNPJ / CPF" name="cnpj_cpf" value={v('cnpj_cpf')} wrapperClass="md:col-span-6" />
-				<Input label="Segmento" name="segmento" value={v('segmento')} wrapperClass="md:col-span-4" />
+				<Input label="CNPJ / CPF" name="cnpj_cpf" inputmode="numeric" value={v('cnpj_cpf')} wrapperClass="md:col-span-6" />
+				<!-- Segmento com 8 colunas: com 4 sobravam 4 vazias na linha e o texto
+				     não cabia no campo. -->
+				<Input label="Segmento" name="segmento" value={v('segmento')} wrapperClass="md:col-span-8" />
 				<Input label="Cliente desde" type="date" name="data_inicio" value={v('data_inicio')} wrapperClass="md:col-span-4" />
 				<ResponsavelPicker
 					{colaboradores}
@@ -202,15 +204,15 @@
 			<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 				<Input label="Contato Diretor" name="contato_nome" value={v('contato_nome')} placeholder="Nome" wrapperClass="md:col-span-4" />
 				<Input label="E-mail" type="email" name="contato_email" value={v('contato_email')} wrapperClass="md:col-span-4" />
-				<Input label="WhatsApp" name="contato_whatsapp" value={v('contato_whatsapp')} wrapperClass="md:col-span-4" />
+				<Input label="WhatsApp" type="tel" name="contato_whatsapp" value={v('contato_whatsapp')} wrapperClass="md:col-span-4" />
 
 				<Input label="Contato financeiro" name="contato_financeiro" value={v('contato_financeiro')} placeholder="Nome" wrapperClass="md:col-span-4" />
 				<Input label="E-mail financeiro" type="email" name="contato_financeiro_email" value={v('contato_financeiro_email')} wrapperClass="md:col-span-4" />
-				<Input label="WhatsApp financeiro" name="contato_financeiro_whatsapp" value={v('contato_financeiro_whatsapp')} wrapperClass="md:col-span-4" />
+				<Input label="WhatsApp financeiro" type="tel" name="contato_financeiro_whatsapp" value={v('contato_financeiro_whatsapp')} wrapperClass="md:col-span-4" />
 
 				<Input label="Contato Operação" name="contato_operacao" value={v('contato_operacao')} placeholder="Nome" wrapperClass="md:col-span-4" />
 				<Input label="E-mail operação" type="email" name="contato_operacao_email" value={v('contato_operacao_email')} wrapperClass="md:col-span-4" />
-				<Input label="WhatsApp operação" name="contato_operacao_whatsapp" value={v('contato_operacao_whatsapp')} wrapperClass="md:col-span-4" />
+				<Input label="WhatsApp operação" type="tel" name="contato_operacao_whatsapp" value={v('contato_operacao_whatsapp')} wrapperClass="md:col-span-4" />
 			</div>
 		</section>
 
@@ -237,18 +239,20 @@
 									onclick={() => removerEndereco(e.chave)}
 									title="Remover este endereço"
 									aria-label="Remover {e.apelido.trim() || `endereço ${i + 1}`}"
-									class="rounded-[var(--radius-sm)] p-1.5 text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger"
+									class="grid place-items-center rounded-[var(--radius-sm)] p-1.5 text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger pointer-coarse:-my-2 pointer-coarse:size-11"
 								>
 									<Icon name="trash" size={15} />
 								</button>
 							{/if}
 						</div>
-						<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-							<Input label="Apelido" name="end_apelido" bind:value={e.apelido} placeholder="Matriz, Loja Centro…" wrapperClass="md:col-span-3" />
+						<!-- Duas linhas de 6 colunas: numa linha só de 12 o UF ficava com ~30px
+						     e a cidade e o CEP cortados (o modal tem 672px). -->
+						<div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+							<Input label="Apelido" name="end_apelido" bind:value={e.apelido} placeholder="Matriz, Loja Centro…" wrapperClass="md:col-span-2" />
 							<Input label="Endereço" name="end_logradouro" bind:value={e.endereco} wrapperClass="md:col-span-4" />
-							<Input label="Cidade" name="end_cidade" bind:value={e.cidade} wrapperClass="md:col-span-2" />
-							<Input label="UF" name="end_uf" maxlength={2} placeholder="UF" bind:value={e.estado} wrapperClass="md:col-span-1" />
-							<Input label="CEP" name="end_cep" bind:value={e.cep} wrapperClass="md:col-span-2" />
+							<Input label="Cidade" name="end_cidade" bind:value={e.cidade} wrapperClass="md:col-span-3" />
+							<Input label="UF" name="end_uf" maxlength={2} placeholder="UF" autocapitalize="characters" bind:value={e.estado} wrapperClass="md:col-span-1" />
+							<Input label="CEP" name="end_cep" inputmode="numeric" autocomplete="off" bind:value={e.cep} wrapperClass="md:col-span-2" />
 						</div>
 					</div>
 				{/each}
@@ -260,7 +264,7 @@
 			<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 				<Input label="Plano" name="plano_ref" value={v('plano_ref')} wrapperClass="md:col-span-4" />
 				{#if podeValores}
-					<Input label="Valor mensal (R$)" type="number" step="0.01" name="mrr" value={v('mrr')} placeholder="0.00" wrapperClass="md:col-span-3" />
+					<Input label="Valor mensal (R$)" type="number" inputmode="decimal" step="0.01" name="mrr" value={v('mrr')} placeholder="0.00" wrapperClass="md:col-span-3" />
 				{:else}
 					<!-- Sem `name`: o campo não entra no FormData, e a action ainda ignora
 					     o mrr de quem não pode vê-lo. Duas travas, de propósito. -->
@@ -273,7 +277,7 @@
 						wrapperClass="md:col-span-3"
 					/>
 				{/if}
-				<Input label="Dia de venc." type="number" min="1" max="31" name="dia_vencimento" value={v('dia_vencimento')} wrapperClass="md:col-span-2" />
+				<Input label="Dia de venc." type="number" inputmode="numeric" min="1" max="31" name="dia_vencimento" value={v('dia_vencimento')} wrapperClass="md:col-span-2" />
 				<Input label="Forma de pagamento" name="forma_pagamento" value={v('forma_pagamento')} placeholder="Boleto, Pix, Cartão" wrapperClass="md:col-span-3" />
 			</div>
 		</section>

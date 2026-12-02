@@ -59,12 +59,19 @@
 	onMount(() => {
 		const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-		/* entrada: cada bloco aparece quando entra na tela (uma vez só) */
+		/* entrada: cada bloco aparece quando entra na tela (uma vez só).
+		   O esconder só liga aqui (classe "anima" na raiz), depois que o JS
+		   carregou: no celular a hidratação demora, e antes disso o HTML do
+		   servidor já mostra tudo em vez de um cartão em branco. O que já está à
+		   vista entra direto; só o que está abaixo da dobra anima ao rolar. */
 		const alvos = raiz.querySelectorAll('[data-revela]');
 		let revela: IntersectionObserver | undefined;
-		if (reduz || !('IntersectionObserver' in window)) {
-			alvos.forEach((el) => el.classList.add('visivel'));
-		} else {
+		if (!reduz && 'IntersectionObserver' in window) {
+			const dobra = window.innerHeight;
+			alvos.forEach((el) => {
+				if (el.getBoundingClientRect().top < dobra) el.classList.add('visivel');
+			});
+			raiz.classList.add('anima');
 			revela = new IntersectionObserver(
 				(entradas) => {
 					entradas.forEach((x) => {
@@ -153,13 +160,13 @@
 				</span>
 				<div>
 					<h1 class="text-2xl font-bold text-navy leading-none">Base Refs</h1>
-					<p class="text-2xs font-semibold text-grey uppercase tracking-[0.14em] mt-1.5">
+					<p class="text-xs font-semibold text-grey uppercase tracking-[0.14em] mt-1.5">
 						{TOTAL_REFS} ferramentas em {NICHOS.length} nichos
 					</p>
 				</div>
 			</div>
 
-			<div class="busca ml-auto w-full min-w-[260px] flex-1 sm:max-w-md">
+			<div class="busca ml-auto w-full min-w-0 flex-1 sm:min-w-[260px] sm:max-w-md">
 				<label class="sr-only" for="refs-busca">Buscar ferramenta</label>
 				<span class="busca__lupa text-grey"><Icon name="search" size={16} /></span>
 				<input
@@ -167,12 +174,12 @@
 					type="search"
 					autocomplete="off"
 					spellcheck="false"
-					placeholder="Buscar por nome, site ou o que resolve"
+					placeholder="Nome, site ou o que resolve"
 					class="h-11 w-full rounded-[var(--radius)] border border-grey-200 bg-surface pl-10 pr-24 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
 					bind:value={busca}
 					bind:this={campo}
 				/>
-				<span class="busca__atalho text-2xs font-semibold uppercase tracking-wider text-grey">
+				<span class="busca__atalho text-xs font-semibold uppercase tracking-wider text-grey">
 					<kbd class="rounded-[6px] border border-grey-200 bg-bg px-1.5 py-0.5 font-sans">/</kbd>
 					buscar
 				</span>
@@ -279,7 +286,7 @@
 									{@html nicho.icone}
 								</svg>
 							</span>
-							<p class="text-2xs font-semibold uppercase tracking-[0.14em] text-grey tabular-nums">
+							<p class="text-xs font-semibold uppercase tracking-[0.14em] text-grey tabular-nums">
 								{pad(i + 1)} <span class="text-grey-200">/</span> {pad(NICHOS.length)}
 							</p>
 						</div>
@@ -287,7 +294,7 @@
 							{nicho.titulo}
 						</h2>
 						<p class="mt-1 max-w-xl text-sm text-slate">{nicho.desc}</p>
-						<p class="mt-3 text-2xs font-semibold uppercase tracking-[0.14em] text-grey">
+						<p class="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-grey">
 							<b class="text-navy">{itens.length}</b> recursos
 						</p>
 					</header>
@@ -358,7 +365,8 @@
 
 	.progresso {
 		position: fixed;
-		top: 0;
+		/* Abaixo do entalhe do iPhone (app instalado): no topo da área segura. */
+		top: var(--ds-safe-top, 0px);
 		left: 0;
 		height: 2px;
 		background: var(--color-brand);
@@ -446,7 +454,7 @@
 	}
 	.chip i {
 		font-style: normal;
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		font-weight: 600;
 		color: var(--color-grey);
 	}
@@ -470,7 +478,7 @@
 		position: sticky;
 		top: var(--topo);
 		align-self: start;
-		max-height: calc(100vh - var(--topo) - 32px);
+		max-height: calc(100dvh - var(--topo) - 32px);
 		overflow-y: auto;
 		scrollbar-width: none;
 		padding: 0.9rem 0.6rem;
@@ -481,7 +489,7 @@
 	}
 	/* Mesmo rótulo da sidebar do app (.sidebar-title). */
 	.rail__titulo {
-		font-size: 0.66rem;
+		font-size: 0.75rem;
 		text-transform: uppercase;
 		letter-spacing: 0.1em;
 		color: var(--color-grey);
@@ -519,7 +527,7 @@
 		min-width: 0;
 	}
 	.rail__n {
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		font-weight: 600;
 		color: var(--color-grey);
 		font-variant-numeric: tabular-nums;
@@ -611,7 +619,7 @@
 		place-items: center;
 		background: var(--color-bg);
 		color: var(--color-brand);
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		font-weight: 700;
 		padding: 0;
 	}
@@ -650,12 +658,12 @@
 		outline-offset: 2px;
 	}
 
-	/* entrada */
-	[data-revela] > * {
+	/* entrada (só com a classe "anima", posta pelo onMount) */
+	.refs:global(.anima) [data-revela] > * {
 		opacity: 0;
 		transform: translateY(12px);
 	}
-	[data-revela]:global(.visivel) > * {
+	.refs:global(.anima) [data-revela]:global(.visivel) > * {
 		opacity: 1;
 		transform: none;
 		transition:
@@ -682,15 +690,28 @@
 			animation: none !important;
 			transition: none !important;
 		}
-		[data-revela] > * {
+		.refs:global(.anima) [data-revela] > * {
 			opacity: 1 !important;
 			transform: none !important;
 		}
 	}
 
-	/* responsivo — pela largura do painel, que já desconta sidebar e recuos do app */
+	/* Toque: chips com 40px (o padrão das faixas de filtro) e cada ferramenta,
+	   que é o alvo principal da tela, com 44px. */
+	@media (pointer: coarse) {
+		.chip {
+			min-height: 40px;
+		}
+		.tag {
+			min-height: 44px;
+		}
+	}
+
+	/* responsivo — pela largura do painel, que já desconta sidebar e recuos do app.
+	   A variável vai no .corpo: um contêiner não consulta a si mesmo, então
+	   pô-la no .refs (como antes) não tinha efeito. */
 	@container refs (max-width: 1000px) {
-		.refs {
+		.refs :global(.corpo) {
 			--rail: 216px;
 		}
 	}

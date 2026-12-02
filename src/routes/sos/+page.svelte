@@ -100,7 +100,8 @@
 		{@const ativo = (data.filtro ?? '') === f.value}
 		<a
 			href={f.value ? `/sos?status=${f.value}` : '/sos'}
-			class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {ativo
+			aria-current={ativo ? 'page' : undefined}
+			class="inline-flex items-center whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-10 pointer-coarse:text-sm {ativo
 				? 'bg-navy text-white'
 				: 'bg-surface text-slate border border-grey-200 hover:bg-bg hover:text-navy'}"
 		>
@@ -128,7 +129,9 @@
 			{@const st = statusDe(c)}
 			{@const prints = imagensDe(c)}
 			<Card class={CARD_COR[st]}>
-				<div class="flex items-start gap-3">
+				<!-- flex-wrap: no celular as ações (status e excluir) descem para uma linha
+				     própria, em vez de espremer o texto do chamado numa coluna estreita. -->
+				<div class="flex flex-wrap items-start gap-3">
 					<span
 						class="grid size-9 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-bold text-navy"
 						title={c.autor_nome ?? c.autor_email ?? ''}
@@ -138,12 +141,12 @@
 
 					<div class="min-w-0 flex-1">
 						<div class="flex flex-wrap items-center gap-2">
-							<h3 class="font-semibold text-navy">{c.titulo}</h3>
+							<h3 class="min-w-0 break-words font-semibold text-navy">{c.titulo}</h3>
 							<Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge>
 						</div>
 
 						{#if c.descricao}
-							<p class="mt-1 text-sm whitespace-pre-line text-slate">{c.descricao}</p>
+							<p class="mt-1 text-sm whitespace-pre-line break-words text-slate">{c.descricao}</p>
 						{/if}
 
 						{#if prints.length}
@@ -155,13 +158,15 @@
 										type="button"
 										onclick={() => abrirPrint(c, i)}
 										title="Ver o print {i + 1} de {prints.length}"
-										class="block overflow-hidden rounded-[var(--radius)] border border-grey-200 transition-colors hover:border-brand focus-visible:border-brand focus-visible:outline-none"
+										class="block max-w-full overflow-hidden rounded-[var(--radius)] border border-grey-200 transition-colors hover:border-brand focus-visible:border-brand focus-visible:outline-none"
 									>
+										<!-- max-w-full: um print muito largo, a 96px de altura, passava da
+										     largura do cartão no celular. -->
 										<img
 											src={url}
 											alt="Print {i + 1} do chamado {c.titulo}"
 											loading="lazy"
-											class="h-24 w-auto object-contain"
+											class="h-24 w-auto max-w-full object-contain"
 										/>
 									</button>
 								{/each}
@@ -173,47 +178,51 @@
 							{#if c.rota}
 								<span class="inline-flex items-center gap-1">
 									<Icon name="folder" size={12} />
-									<span class="font-mono">{c.rota}</span>
+									<span class="font-mono break-all">{c.rota}</span>
 								</span>
 							{/if}
 							<span>{quando(c.created_at)}</span>
 						</div>
 					</div>
 
-					<div class="flex shrink-0 items-center gap-2">
-						{#if podeEditar(perms, 'sos')}
-							<form method="POST" action="?/status" use:enhance={onStatus}>
-								<input type="hidden" name="id" value={c.id} />
-								<select
-									name="status"
-									value={st}
-									onchange={(e) => e.currentTarget.form?.requestSubmit()}
-									class="h-8 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none"
-									aria-label="Alterar status"
-								>
-									<option value="aberto">Aberto</option>
-									<option value="resolvido">Resolvido</option>
-								</select>
-							</form>
-						{/if}
+					<!-- Só existe com alguma ação: vazia, ela abriria no celular uma linha a
+					     mais (o vão do flex-wrap) no pé de cada chamado. -->
+					{#if podeEditar(perms, 'sos') || podeExcluir(perms, 'sos')}
+						<div class="flex shrink-0 items-center gap-2 max-md:w-full max-md:justify-end">
+							{#if podeEditar(perms, 'sos')}
+								<form method="POST" action="?/status" use:enhance={onStatus}>
+									<input type="hidden" name="id" value={c.id} />
+									<select
+										name="status"
+										value={st}
+										onchange={(e) => e.currentTarget.form?.requestSubmit()}
+										class="h-8 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none pointer-coarse:h-11 pointer-coarse:px-3"
+										aria-label="Alterar status"
+									>
+										<option value="aberto">Aberto</option>
+										<option value="resolvido">Resolvido</option>
+									</select>
+								</form>
+							{/if}
 
-						{#if podeExcluir(perms, 'sos')}
-							<form method="POST" action="?/excluir" use:enhance={onExcluir}>
-								<input type="hidden" name="id" value={c.id} />
-								<button
-									type="submit"
-									onclick={(e) => {
-										if (!confirm('Excluir este chamado?')) e.preventDefault();
-									}}
-									class="grid size-8 place-items-center rounded-[var(--radius)] text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger"
-									title="Excluir"
-									aria-label="Excluir chamado"
-								>
-									<Icon name="trash" size={16} />
-								</button>
-							</form>
-						{/if}
-					</div>
+							{#if podeExcluir(perms, 'sos')}
+								<form method="POST" action="?/excluir" use:enhance={onExcluir}>
+									<input type="hidden" name="id" value={c.id} />
+									<button
+										type="submit"
+										onclick={(e) => {
+											if (!confirm('Excluir este chamado?')) e.preventDefault();
+										}}
+										class="grid size-8 place-items-center rounded-[var(--radius)] text-grey transition-colors hover:bg-brand-danger/10 hover:text-brand-danger pointer-coarse:size-11"
+										title="Excluir"
+										aria-label="Excluir chamado"
+									>
+										<Icon name="trash" size={16} />
+									</button>
+								</form>
+							{/if}
+						</div>
+					{/if}
 				</div>
 			</Card>
 		{/each}
@@ -236,24 +245,25 @@
 						type="button"
 						onclick={() => passar(-1)}
 						aria-label="Print anterior"
-						class="grid size-9 shrink-0 place-items-center rounded-full border border-grey-200 text-slate transition-colors hover:border-brand hover:text-brand"
+						class="grid size-9 shrink-0 place-items-center rounded-full border border-grey-200 text-slate transition-colors hover:border-brand hover:text-brand pointer-coarse:size-11"
 					>
 						<Icon name="chevron" size={18} class="rotate-180" />
 					</button>
 				{/if}
-				<!-- max-h em vh: print alto (celular) não empurra o rodapé do modal
-				     para fora da tela. -->
+				<!-- max-h em dvh: print alto (celular) não empurra o rodapé do modal
+				     para fora da tela. min-w-0 + max-w-full: entre as duas setas, um
+				     print largo encolhe em vez de passar da borda. -->
 				<img
 					src={galeria[indice]}
 					alt="Print {indice + 1} do chamado {vendo?.titulo}"
-					class="mx-auto max-h-[70vh] w-auto rounded-[var(--radius)] border border-grey-200 object-contain"
+					class="mx-auto max-h-[70dvh] w-auto min-w-0 max-w-full rounded-[var(--radius)] border border-grey-200 object-contain"
 				/>
 				{#if galeria.length > 1}
 					<button
 						type="button"
 						onclick={() => passar(1)}
 						aria-label="Próximo print"
-						class="grid size-9 shrink-0 place-items-center rounded-full border border-grey-200 text-slate transition-colors hover:border-brand hover:text-brand"
+						class="grid size-9 shrink-0 place-items-center rounded-full border border-grey-200 text-slate transition-colors hover:border-brand hover:text-brand pointer-coarse:size-11"
 					>
 						<Icon name="chevron" size={18} />
 					</button>
@@ -283,7 +293,7 @@
 				href={galeria[indice]}
 				target="_blank"
 				rel="noopener"
-				class="text-xs font-medium text-grey hover:text-brand hover:underline"
+				class="inline-flex items-center text-xs font-medium text-grey hover:text-brand hover:underline pointer-coarse:min-h-11"
 			>
 				abrir em nova aba
 			</a>

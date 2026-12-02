@@ -56,13 +56,13 @@
 	}
 </script>
 
-<section class="grid min-h-screen place-items-center p-4">
+<section class="grid min-h-dvh place-items-center p-4">
 	<div class="w-full max-w-[26rem]">
 		<div class="mb-6 flex items-center justify-center">
 			<img src={logo} alt="Dunamis Space" class="h-[23px] w-auto" />
 		</div>
 
-		<div class="rounded-[var(--radius-xl)] border border-grey-200 bg-surface p-7 shadow-xl">
+		<div class="rounded-[var(--radius-xl)] border border-grey-200 bg-surface p-5 shadow-xl sm:p-7">
 			{#if estado === 'checando'}
 				<p class="py-6 text-center text-sm text-grey">Verificando o link…</p>
 			{:else if estado === 'invalido'}
@@ -72,7 +72,7 @@
 				</p>
 				<a
 					href="/login"
-					class="mt-5 inline-flex h-10 w-full items-center justify-center rounded-[var(--radius)] bg-brand text-sm font-semibold text-white transition hover:brightness-105"
+					class="mt-5 inline-flex h-10 w-full items-center justify-center rounded-[var(--radius)] bg-brand text-sm pointer-coarse:h-11 font-semibold text-white transition hover:brightness-105"
 				>
 					Voltar ao login
 				</a>
@@ -84,7 +84,10 @@
 				<p class="mt-1 mb-6 text-sm text-grey">Escolha uma nova senha para sua conta.</p>
 
 				<form onsubmit={salvar} class="space-y-4">
+					<!-- id: sem ele o <label> do Input não se ligava ao campo (tocar no
+					     rótulo não focava a senha, e o leitor de tela não anunciava). -->
 					<Input
+						id="nova-senha"
 						label="Nova senha"
 						type="password"
 						placeholder="••••••••"
@@ -93,6 +96,7 @@
 						autocomplete="new-password"
 					/>
 					<Input
+						id="confirmar-senha"
 						label="Confirmar nova senha"
 						type="password"
 						placeholder="••••••••"

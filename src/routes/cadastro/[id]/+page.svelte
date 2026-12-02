@@ -32,10 +32,12 @@
 	}
 
 	// --- Dados de identidade (só os preenchidos) ---
+	// `largo`: no celular a lista tem duas colunas; razão social (texto longo) e
+	// CNPJ (18 caracteres, quebrava no meio a 360px) ocupam as duas.
 	const dados = $derived(
 		[
-			{ label: 'Razão social', value: c.razao_social },
-			{ label: 'CNPJ / CPF', value: c.cnpj_cpf },
+			{ label: 'Razão social', value: c.razao_social, largo: true },
+			{ label: 'CNPJ / CPF', value: c.cnpj_cpf, largo: true },
 			{ label: 'Cliente desde', value: fmtData(c.data_inicio) },
 			// Sem permissão a linha aparece mascarada em vez de sumir: some seria
 			// dizer "este cliente não tem valor", o que nem sempre é verdade.
@@ -74,33 +76,37 @@
 
 <!-- Header estilo perfil: avatar (iniciais) + nome + status + responsável -->
 <Card>
-	<div class="flex flex-wrap items-start gap-4">
+	<!-- No celular o Editar desce para uma linha própria (largura toda): ao lado
+	     do nome ele espremia o título numa coluna de uma palavra por linha. -->
+	<div class="flex flex-wrap items-start gap-x-4 gap-y-3">
 		{#if c.logo_url}
-			<img src={c.logo_url} alt={c.nome} class="size-16 shrink-0 rounded-full object-cover shadow-sm" />
+			<img src={c.logo_url} alt={c.nome} class="size-12 shrink-0 rounded-full object-cover shadow-sm sm:size-16" />
 		{:else}
 			<span
-				class="grid size-16 shrink-0 place-items-center rounded-full text-lg font-semibold text-white shadow-sm {corAvatar(c.nome)}"
+				class="grid size-12 shrink-0 place-items-center rounded-full text-base font-semibold text-white shadow-sm sm:size-16 sm:text-lg {corAvatar(c.nome)}"
 			>{iniciais(c.nome)}</span>
 		{/if}
 		<div class="min-w-0 flex-1">
-			<div class="flex flex-wrap items-center gap-2">
-				<h1 class="text-[1.3rem] font-semibold text-navy">{c.nome}</h1>
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<h1 class="min-w-0 text-lg font-semibold leading-snug text-navy wrap-break-word sm:text-[1.3rem]">{c.nome}</h1>
 				<Badge tone={statusTone(c.status)}>{statusLabel(c.status)}</Badge>
 			</div>
 			{#if c.segmento}
 				<p class="mt-0.5 text-sm text-grey">{c.segmento}</p>
 			{/if}
 			{#if c.responsaveis?.length}
-				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 origin-left scale-[0.8]">
+				<!-- Discreto como antes (era um scale de 80%), mas com tamanhos reais:
+				     o scale deixava nome e rótulo com 9,6 a 11px na tela. -->
+				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 					<span class="text-xs text-grey">Resp.:</span>
 					{#each c.responsaveis as r (r.id)}
-						<span class="flex items-center gap-1.5">
+						<span class="flex min-w-0 items-center gap-1.5">
 							{#if r.avatar_url}
-								<img src={r.avatar_url} alt={r.nome} class="size-6 shrink-0 rounded-full object-cover shadow-sm" />
+								<img src={r.avatar_url} alt={r.nome} class="size-5 shrink-0 rounded-full object-cover shadow-sm" />
 							{:else}
-								<span class="grid size-6 shrink-0 place-items-center rounded-full text-[0.6rem] font-semibold text-white {corAvatar(r.nome)}">{iniciais(r.nome)}</span>
+								<span class="grid size-5 shrink-0 place-items-center rounded-full text-[0.55rem] font-semibold text-white {corAvatar(r.nome)}">{iniciais(r.nome)}</span>
 							{/if}
-							<span class="text-sm font-medium text-navy">{r.nome}</span>
+							<span class="text-xs font-medium text-navy">{r.nome}</span>
 							{#each r.funcoes as f (f)}<CargoBadge funcao={f} />{/each}
 						</span>
 					{/each}
@@ -108,7 +114,7 @@
 			{/if}
 		</div>
 		{#if podeEditar(perms, 'clientes')}
-			<Button variant="secondary" onclick={() => (editAberto = true)}>
+			<Button variant="secondary" class="max-sm:w-full" onclick={() => (editAberto = true)}>
 				<Icon name="edit" size={15} /> Editar
 			</Button>
 		{/if}
@@ -120,17 +126,19 @@
 		<h2 class="mb-3 text-sm font-semibold text-navy">Contato</h2>
 		<div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each contatos as g (g.titulo)}
-				<div>
+				<div class="min-w-0">
 					<p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-grey">{g.titulo}</p>
-					<div class="space-y-1.5">
+					<!-- No toque cada link é uma linha de 44px (alvo do dedo); o e-mail
+					     comprido quebra dentro da coluna em vez de vazar. -->
+					<div class="space-y-1.5 pointer-coarse:space-y-0">
 						{#if g.nome}
-							<div class="flex items-center gap-2 text-sm"><Icon name="users" size={15} /><span class="text-navy">{g.nome}</span></div>
+							<div class="flex items-center gap-2 text-sm"><Icon name="users" size={15} class="shrink-0" /><span class="min-w-0 text-navy wrap-break-word">{g.nome}</span></div>
 						{/if}
 						{#if g.email}
-							<a href={`mailto:${g.email}`} class="flex items-center gap-2 text-sm text-brand hover:underline"><Icon name="mail" size={15} />{g.email}</a>
+							<a href={`mailto:${g.email}`} class="flex items-center gap-2 text-sm text-brand hover:underline pointer-coarse:min-h-11"><Icon name="mail" size={15} class="shrink-0" /><span class="min-w-0 wrap-anywhere">{g.email}</span></a>
 						{/if}
 						{#if g.whatsapp}
-							<a href={`https://wa.me/${g.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener" class="flex items-center gap-2 text-sm text-brand hover:underline"><Icon name="phone" size={15} />{g.whatsapp}</a>
+							<a href={`https://wa.me/${g.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener" class="flex items-center gap-2 text-sm text-brand hover:underline pointer-coarse:min-h-11"><Icon name="phone" size={15} class="shrink-0" />{g.whatsapp}</a>
 						{/if}
 					</div>
 				</div>
@@ -142,11 +150,13 @@
 {#if dados.length}
 	<Card class="mt-4">
 		<h2 class="mb-3 text-sm font-semibold text-navy">Identidade</h2>
-		<dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+		<!-- Duas colunas já no celular: são valores curtos (data, plano, dia) e uma
+		     coluna só deixava a ficha comprida demais. -->
+		<dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:gap-x-6 lg:grid-cols-3">
 			{#each dados as d (d.label)}
-				<div>
+				<div class="min-w-0 {d.largo ? 'max-sm:col-span-2' : ''}">
 					<dt class="text-xs text-grey">{d.label}</dt>
-					<dd class="text-sm font-medium text-navy">{d.value}</dd>
+					<dd class="text-sm font-medium text-navy wrap-break-word">{d.value}</dd>
 				</div>
 			{/each}
 		</dl>

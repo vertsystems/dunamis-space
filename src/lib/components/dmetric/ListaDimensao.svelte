@@ -47,7 +47,7 @@
 <Card padding="sm">
 	<div class="mb-3 flex items-baseline justify-between gap-2">
 		<h3 class="text-sm font-semibold text-navy">{titulo}</h3>
-		<span class="text-[10px] font-semibold uppercase tracking-wider text-grey">{rotuloMedida}</span>
+		<span class="text-xs font-semibold uppercase tracking-wider text-grey">{rotuloMedida}</span>
 	</div>
 	{#if linhas.length === 0}
 		<p class="py-4 text-center text-xs text-grey">{vazio}</p>
@@ -67,13 +67,13 @@
 						href={href ?? undefined}
 						data-sveltekit-noscroll={href ? '' : undefined}
 						aria-label={href ? (marcado ? `Tirar o filtro ${nome}` : `Filtrar o painel por ${nome}: ${numero(l[medida])}`) : undefined}
-						class="relative flex items-baseline gap-2 px-2 py-1 text-xs {href
+						class="relative flex items-baseline gap-2 px-2 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:items-center {href
 							? 'rounded-[var(--radius-sm)] transition-colors hover:bg-[#2a78d6]/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30'
 							: ''}"
 					>
 						<span class="min-w-0 flex-1 truncate text-navy {marcado ? 'font-semibold' : ''}" title={sub ? `${nome} — ${sub}` : nome}>
 							{nome}
-							{#if sub}<span class="block truncate text-[10px] font-normal text-grey">{sub}</span>{/if}
+							{#if sub}<span class="block truncate text-xs font-normal text-grey">{sub}</span>{/if}
 						</span>
 						<span class="font-semibold tabular-nums text-navy-900">{numero(l[medida])}</span>
 						{#if marcado}<X size={12} class="shrink-0 self-center text-grey" />{/if}
@@ -82,12 +82,12 @@
 			{/each}
 		</ul>
 		{#if linhas.length > 7}
-			<button type="button" onclick={() => (todos = !todos)} class="mt-2 px-2 text-xs font-medium text-brand hover:underline">
+			<button type="button" onclick={() => (todos = !todos)} class="mt-2 px-2 text-xs font-medium text-brand hover:underline pointer-coarse:min-h-11">
 				{todos ? 'Mostrar menos' : fora ? `Ver os ${linhas.length} primeiros` : `Ver todos (${linhas.length})`}
 			</button>
 		{/if}
 		{#if fora && (todos || linhas.length <= 7)}
-			<p class="mt-1 px-2 text-[11px] text-grey">e mais {numero(fora)} com menos {rotuloMedida.toLowerCase()}</p>
+			<p class="mt-1 px-2 text-xs text-grey">e mais {numero(fora)} com menos {rotuloMedida.toLowerCase()}</p>
 		{/if}
 	{/if}
 </Card>

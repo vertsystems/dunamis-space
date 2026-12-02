@@ -25,8 +25,10 @@
 	const numero = $derived(whatsappDoPrestador(prestador));
 </script>
 
+<!-- No toque o atalho tem alvo de dedo (44px; 40px no tom discreto, que mora
+     numa linha mais baixa), e o vão reservado acompanha para não desalinhar. -->
 {#if !numero && reservaEspaco}
-	<span class="inline-block size-8 shrink-0" aria-hidden="true"></span>
+	<span class="inline-block size-8 shrink-0 pointer-coarse:size-11" aria-hidden="true"></span>
 {/if}
 
 {#if numero}
@@ -39,8 +41,8 @@
 		title="Conversar com {nome} no WhatsApp — {formataWhatsApp(numero)}"
 		aria-label="Conversar com {nome} no WhatsApp"
 		class="inline-grid shrink-0 place-items-center rounded-[var(--radius-sm)] transition-colors {tom === 'discreto'
-			? '-my-1 size-6 text-slate hover:bg-bg hover:text-navy-900'
-			: 'size-8 text-[#1c8c4c] hover:bg-[#25d366]/15'}"
+			? '-my-1 size-6 text-slate hover:bg-bg hover:text-navy-900 pointer-coarse:-my-2 pointer-coarse:size-10'
+			: 'size-8 text-[#1c8c4c] hover:bg-[#25d366]/15 pointer-coarse:size-11'}"
 	>
 		<!-- Logo do WhatsApp: o @lucide/svelte não traz marcas. -->
 		<svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true">

@@ -12,9 +12,9 @@
 	}: { subtitulo?: string; onEscolher?: (id: string) => void } = $props();
 </script>
 
-<div class="flex flex-col items-start py-10">
-	<div class="mb-10 text-left">
-		<h1 class="text-3xl font-bold text-navy">Quem é você?</h1>
+<div class="flex flex-col items-start py-10 max-md:py-6">
+	<div class="mb-10 text-left max-md:mb-8">
+		<h1 class="text-3xl font-bold text-navy max-md:text-2xl">Quem é você?</h1>
 		<p class="mt-2 text-slate">{subtitulo}</p>
 	</div>
 
@@ -33,7 +33,9 @@
 							<CargoBadge funcao={c.funcao} />
 						</span>
 					</span>
-					<span class="line-clamp-1 text-sm font-semibold text-navy">{c.nome}</span>
+					<!-- Duas linhas, centradas: em uma só o nome virava "Aline..." até no
+					     computador, onde sobra espaço. -->
+					<span class="line-clamp-2 break-words text-center text-sm font-semibold leading-snug text-navy" title={c.nome}>{c.nome}</span>
 				</button>
 			{/each}
 		</div>

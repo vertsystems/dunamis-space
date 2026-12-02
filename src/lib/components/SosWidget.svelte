@@ -142,10 +142,17 @@
 	onkeydown={aberto ? (e) => e.key === 'Escape' && (aberto = false) : undefined}
 />
 
-<div bind:this={root} class="fixed right-5 bottom-5 z-40 flex flex-col items-end gap-3">
+<!-- Distância da borda somada à área segura do iPhone (barra de gestos embaixo,
+     entalhe à direita com o aparelho deitado). No celular o botão chega um pouco
+     mais perto do canto; a moldura (app.scss, --ds-content-pb) deixa folga no pé
+     do conteúdo para ele não cobrir a última linha da página. -->
+<div
+	bind:this={root}
+	class="fixed right-[calc(1rem+env(safe-area-inset-right,0px))] bottom-[calc(1rem+var(--ds-safe-bottom,0px))] z-40 flex flex-col items-end gap-3 md:right-[calc(1.25rem+env(safe-area-inset-right,0px))] md:bottom-[calc(1.25rem+var(--ds-safe-bottom,0px))]"
+>
 	{#if aberto}
 		<div
-			class="w-[min(92vw,22rem)] overflow-hidden rounded-[var(--radius-xl)] border border-grey-200 bg-surface shadow-2xl"
+			class="max-h-[calc(100dvh-var(--ds-topbar-full,0px)-6rem)] w-[min(calc(100vw-2rem),22rem)] overflow-y-auto overscroll-contain rounded-[var(--radius-xl)] border border-grey-200 bg-surface shadow-2xl"
 			role="dialog"
 			aria-label="Relatar um problema"
 			transition:scale={{ start: 0.95, opacity: 0, duration: 180, easing: cubicOut }}
@@ -162,7 +169,7 @@
 				<button
 					type="button"
 					onclick={() => (aberto = false)}
-					class="grid size-7 place-items-center rounded-lg text-grey transition-colors hover:bg-bg hover:text-navy"
+					class="grid size-7 place-items-center rounded-lg text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:-mr-2 pointer-coarse:size-11"
 					aria-label="Fechar"
 				>
 					<Icon name="x" size={16} />
@@ -180,7 +187,7 @@
 						maxlength="120"
 						required
 						placeholder="Ex.: erro ao salvar cliente"
-						class="h-9 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none"
+						class="h-9 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm pointer-coarse:h-11 text-navy-900 shadow-xs placeholder:text-grey/90 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none"
 					/>
 				</div>
 				<div>
@@ -227,7 +234,7 @@
 										onclick={() => tirarImagem(a.previa)}
 										title="Remover esta imagem"
 										aria-label="Remover {a.file.name}"
-										class="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-grey-200 bg-surface text-grey shadow-sm transition-colors hover:bg-brand-danger hover:text-white"
+										class="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full pointer-coarse:-top-2.5 pointer-coarse:-right-2.5 pointer-coarse:size-8 border border-grey-200 bg-surface text-grey shadow-sm transition-colors hover:bg-brand-danger hover:text-white"
 									>
 										<Icon name="x" size={12} />
 									</button>
@@ -239,13 +246,13 @@
 						<button
 							type="button"
 							onclick={() => arquivoInput?.click()}
-							class="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-dashed border-grey-200 text-xs font-medium text-grey transition-colors hover:border-brand hover:text-brand"
+							class="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-dashed pointer-coarse:h-11 border-grey-200 text-xs font-medium text-grey transition-colors hover:border-brand hover:text-brand"
 						>
 							<Icon name="camera" size={15} />
 							{anexos.length ? 'Anexar mais uma' : 'Anexar imagem (JPG, PNG)'}
 						</button>
 					{/if}
-					<p class="mt-1 text-[0.68rem] text-grey">
+					<p class="mt-1 text-xs text-grey">
 						Até {SOS_MAX_IMAGENS} imagens. Cada uma vira WEBP de até {SOS_MAX_W}x{SOS_MAX_H}px antes de
 						subir.
 					</p>
@@ -253,7 +260,7 @@
 				<button
 					type="submit"
 					disabled={enviando}
-					class="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-brand-danger text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(240,68,56,0.5)] transition hover:brightness-[1.07] active:scale-[0.99] disabled:opacity-60"
+					class="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-brand-danger pointer-coarse:h-11 text-sm font-semibold text-white shadow-[0_2px_10px_-2px_rgba(240,68,56,0.5)] transition hover:brightness-[1.07] active:scale-[0.99] disabled:opacity-60"
 				>
 					{#if enviando}
 						Enviando…

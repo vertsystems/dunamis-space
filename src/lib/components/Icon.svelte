@@ -53,6 +53,8 @@
 		Download,
 		Upload,
 		FileSpreadsheet,
+		Menu,
+		ArrowUpDown,
 		type IconProps
 	} from '@lucide/svelte';
 	import type { Component } from 'svelte';
@@ -107,7 +109,11 @@
 		refs: Library,
 		download: Download,
 		upload: Upload,
-		sheet: FileSpreadsheet
+		sheet: FileSpreadsheet,
+		// Botão que abre a gaveta de navegação no celular e no tablet (+layout.svelte).
+		menu: Menu,
+		// Seletor de ordenação da DataTable em modo cartões (celular).
+		sort: ArrowUpDown
 	};
 </script>
 

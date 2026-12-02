@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { corAvatar, diasDecorridos, fmtDiaMes, iniciais, mesAtual, parseISO, situacaoStyle } from './ui';
+import { corAvatar, diasDecorridos, fmtDiaMes, iniciais, mesAtual, parseISO, pontosDoDia, situacaoStyle } from './ui';
 
 describe('iniciais', () => {
 	it('usa o primeiro e o último nome', () => {
@@ -65,5 +65,21 @@ describe('situacaoStyle', () => {
 	it('marca a selecionada com o anel interno', () => {
 		expect(situacaoStyle('em_execucao', true)).toContain('inset');
 		expect(situacaoStyle('em_execucao', false)).not.toContain('inset');
+	});
+});
+
+describe('pontosDoDia', () => {
+	it('mostra até três pontos e conta o resto', () => {
+		expect(pontosDoDia(['a', 'b', 'c', 'd', 'e'])).toEqual({ pontos: ['a', 'b', 'c'], resto: 2 });
+	});
+
+	it('dia com poucas tarefas não sobra nada', () => {
+		expect(pontosDoDia(['a'])).toEqual({ pontos: ['a'], resto: 0 });
+		expect(pontosDoDia([])).toEqual({ pontos: [], resto: 0 });
+	});
+
+	it('respeita o máximo pedido e não aceita negativo', () => {
+		expect(pontosDoDia([1, 2, 3], 1)).toEqual({ pontos: [1], resto: 2 });
+		expect(pontosDoDia([1, 2], -1)).toEqual({ pontos: [], resto: 2 });
 	});
 });

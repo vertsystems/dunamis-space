@@ -58,7 +58,7 @@
 	}
 
 	const tile =
-		'inline-flex items-center gap-1.5 rounded-full border border-grey-200 bg-bg px-2.5 py-1 text-sm font-medium text-slate transition-colors hover:bg-grey-200/60 peer-checked:border-brand peer-checked:bg-brand/10 peer-checked:text-navy peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30';
+		'inline-flex items-center gap-1.5 rounded-full border border-grey-200 bg-bg px-2.5 py-1 text-sm font-medium text-slate transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3 hover:bg-grey-200/60 peer-checked:border-brand peer-checked:bg-brand/10 peer-checked:text-navy peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30';
 </script>
 
 <!-- fieldset/legend: agrupa os radios/checkboxes, então o leitor de tela anuncia

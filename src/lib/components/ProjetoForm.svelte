@@ -43,13 +43,20 @@
 		</Select>
 		<ResponsavelPicker {colaboradores} value={projeto?.responsavel_id ?? null} wrapperClass="md:col-span-4" />
 
-		<!-- Onde o projeto está: os quatro endereços que ele sempre reprocura. -->
+		<!-- Onde o projeto está: os quatro endereços que ele sempre reprocura.
+		     Endereço (link) abre o teclado de URL no celular; type="url" não serve
+		     porque recusaria "meuprojeto.com.br" sem o https://. Sem maiúscula
+		     automática nem corretor: são nomes de domínio e de serviço. -->
 		{#each PROJETO_ONDE as c (c.campo)}
 			<Input
 				label={c.label}
 				name={c.campo}
 				value={v(c.campo)}
 				placeholder={c.placeholder}
+				inputmode={c.link ? 'url' : undefined}
+				autocapitalize="off"
+				autocorrect="off"
+				spellcheck={false}
 				wrapperClass="md:col-span-3"
 			/>
 		{/each}

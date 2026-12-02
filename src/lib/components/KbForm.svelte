@@ -36,7 +36,8 @@
 			<option value="">— geral —</option>
 			{#each clientes as c (c.id)}<option value={c.id}>{c.nome}</option>{/each}
 		</Select>
-		<Input label="Tags (separadas por vírgula)" name="tags" value={tags} placeholder="instagram, legenda, bazzar" wrapperClass="md:col-span-6" />
+		<!-- Tags são minúsculas: sem maiúscula automática do teclado do celular. -->
+		<Input label="Tags (separadas por vírgula)" name="tags" value={tags} placeholder="instagram, legenda, bazzar" autocapitalize="none" wrapperClass="md:col-span-6" />
 
 		<Textarea label="Conteúdo" name="conteudo" rows={10} value={v('conteudo')} wrapperClass="md:col-span-12" />
 	</div>

@@ -65,7 +65,7 @@
 	<div class="mb-4 flex flex-wrap items-start justify-between gap-3">
 		<div class="min-w-0">
 			<h2 class="flex items-center gap-1.5 text-base font-bold text-navy"><MessageCircle size={17} /> Relatório do mês pelo WhatsApp</h2>
-			<p class="mt-0.5 max-w-2xl text-[11px] leading-snug text-grey">
+			<p class="mt-0.5 max-w-2xl text-xs leading-snug text-grey">
 				Todo dia 1º o DMetric prepara o resumo do mês de cada cliente que recebe relatório, com o link do portal dele. Revise o texto e
 				mande: o botão abre a conversa no WhatsApp com a mensagem pronta.
 				{recebem ? `${recebem} ${recebem === 1 ? 'cliente recebe' : 'clientes recebem'}.` : ''}
@@ -76,7 +76,7 @@
 				aria-label="Mês do relatório"
 				value={mesAtivo}
 				onchange={(e) => (mes = e.currentTarget.value)}
-				class="h-8 rounded-[var(--radius-sm)] border border-grey-200 bg-surface px-2 text-xs font-medium text-navy"
+				class="h-8 rounded-[var(--radius-sm)] border border-grey-200 bg-surface px-2 text-xs font-medium text-navy pointer-coarse:h-11"
 			>
 				{#each meses as m (m)}<option value={m}>{rotuloMes(m)}</option>{/each}
 			</select>
@@ -97,7 +97,7 @@
 					}}
 				>
 					<input type="hidden" name="mes" value={mesAtivo} />
-					<button type="submit" disabled={ocupado === 'preparar'} class="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-navy px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60">
+					<button type="submit" disabled={ocupado === 'preparar'} class="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-navy px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 pointer-coarse:h-11">
 						<CalendarClock size={14} /> {ocupado === 'preparar' ? 'Preparando…' : `Preparar ${rotuloMes(mesAtivo).replace(/ de \d{4}$/, '')}`}
 					</button>
 				</form>
@@ -121,8 +121,8 @@
 					<div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 						<span class="text-sm font-semibold text-navy">{site ? nomeDoSite(site) : 'Site removido'}</span>
 						<span class="text-xs text-slate">{r.portal?.contato ?? ''} · {whats(numero)}</span>
-						<span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider {PILULA[r.status]}">{ROTULO[r.status]}</span>
-						{#if r.status === 'enviado' && r.enviado_em}<span class="text-[11px] text-grey">em {quando(r.enviado_em)}</span>{/if}
+						<span class="rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wider {PILULA[r.status]}">{ROTULO[r.status]}</span>
+						{#if r.status === 'enviado' && r.enviado_em}<span class="text-xs text-grey">em {quando(r.enviado_em)}</span>{/if}
 					</div>
 					<textarea
 						aria-label="Mensagem para {site ? nomeDoSite(site) : 'o cliente'}"
@@ -150,27 +150,27 @@
 								>
 									<input type="hidden" name="id" value={r.id} />
 									<input type="hidden" name="mensagem" value={texto(r)} />
-									<button type="submit" disabled={!numero || ocupado === r.id} class="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+									<button type="submit" disabled={!numero || ocupado === r.id} class="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 pointer-coarse:min-h-11">
 										<Send size={13} /> Abrir no WhatsApp e marcar como enviado
 									</button>
 								</form>
 								<form method="POST" action="?/statusRelatorio" use:enhance>
 									<input type="hidden" name="id" value={r.id} />
 									<input type="hidden" name="status" value="ignorado" />
-									<button type="submit" class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey hover:text-navy">
+									<button type="submit" class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey hover:text-navy pointer-coarse:min-h-11">
 										<X size={13} /> Este mês não vai
 									</button>
 								</form>
 							{:else}
 								{#if r.status === 'enviado' && numero}
-									<a href={linkDaMensagem(numero, r.mensagem)} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-grey-200 px-3 py-1.5 text-xs font-medium text-navy hover:border-grey">
+									<a href={linkDaMensagem(numero, r.mensagem)} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-grey-200 px-3 py-1.5 text-xs font-medium text-navy hover:border-grey pointer-coarse:min-h-11">
 										<MessageCircle size={13} /> Abrir de novo no WhatsApp
 									</a>
 								{/if}
 								<form method="POST" action="?/statusRelatorio" use:enhance>
 									<input type="hidden" name="id" value={r.id} />
 									<input type="hidden" name="status" value="pendente" />
-									<button type="submit" class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey hover:text-navy">
+									<button type="submit" class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey hover:text-navy pointer-coarse:min-h-11">
 										<RotateCcw size={13} /> Voltar para revisar
 									</button>
 								</form>

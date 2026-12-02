@@ -110,7 +110,7 @@
 		onclick={() => (aberto ? (aberto = false) : abrir())}
 		aria-expanded={aberto}
 		aria-haspopup="dialog"
-		class="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 text-xs font-semibold text-navy shadow-xs transition-colors hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+		class="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 text-xs font-semibold text-navy shadow-xs transition-colors pointer-coarse:h-11 hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
 	>
 		<CalendarDays size={14} class="text-grey" />
 		{maiuscula(escolha.rotulo)}
@@ -121,7 +121,7 @@
 		<div
 			role="dialog"
 			aria-label="Período do gráfico"
-			class="absolute left-0 top-full z-30 mt-2 w-[18.5rem] rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-3 shadow-lg sm:left-auto sm:right-0"
+			class="absolute left-0 top-full z-30 mt-2 w-[18.5rem] max-w-[calc(100vw-3rem)] rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-3 shadow-lg sm:left-auto sm:right-0"
 		>
 			<div class="mb-3 grid grid-cols-2 gap-0.5 rounded-full bg-bg p-0.5 text-xs font-medium">
 				{#each [{ id: 'mes', rotulo: 'Mês' }, { id: 'dias', rotulo: 'Dias' }] as const as t (t.id)}
@@ -129,7 +129,7 @@
 						type="button"
 						onclick={() => (aba = t.id)}
 						aria-pressed={aba === t.id}
-						class="rounded-full px-3 py-1.5 transition-colors {aba === t.id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
+						class="rounded-full px-3 py-1.5 transition-colors pointer-coarse:min-h-10 {aba === t.id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
 					>
 						{t.rotulo}
 					</button>
@@ -137,44 +137,44 @@
 			</div>
 
 			{#if aba === 'mes'}
-				<p class="mb-1 px-1 text-[10px] font-bold uppercase tracking-wider text-grey">Mês</p>
+				<p class="mb-1 px-1 text-xs font-bold uppercase tracking-wider text-grey">Mês</p>
 				<ul class="max-h-52 overflow-y-auto">
 					{#each meses as m (m.id)}
 						<li>
 							<button
 								type="button"
 								onclick={() => escolher(m.id)}
-								class="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg {escolha.id ===
+								class="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg pointer-coarse:min-h-11 {escolha.id ===
 								m.id
 									? 'bg-brand/[0.08] font-semibold text-brand'
 									: 'text-navy'}"
 							>
 								{maiuscula(m.rotulo)}
-								{#if m.id === hoje.slice(0, 7)}<span class="text-[10px] font-medium text-grey">este mês</span>{/if}
+								{#if m.id === hoje.slice(0, 7)}<span class="text-xs font-medium text-grey">este mês</span>{/if}
 							</button>
 						</li>
 					{/each}
 				</ul>
-				<p class="mb-1 mt-3 px-1 text-[10px] font-bold uppercase tracking-wider text-grey">Ano inteiro</p>
+				<p class="mb-1 mt-3 px-1 text-xs font-bold uppercase tracking-wider text-grey">Ano inteiro</p>
 				<ul>
 					{#each anos as a (a)}
 						<li>
 							<button
 								type="button"
 								onclick={() => escolher(a)}
-								class="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg {escolha.id ===
+								class="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg pointer-coarse:min-h-11 {escolha.id ===
 								a
 									? 'bg-brand/[0.08] font-semibold text-brand'
 									: 'text-navy'}"
 							>
 								{a}
-								<span class="text-[10px] font-medium text-grey">1º/jan a 31/dez</span>
+								<span class="text-xs font-medium text-grey">1º/jan a 31/dez</span>
 							</button>
 						</li>
 					{/each}
 				</ul>
 				{#if primeiroDia}
-					<p class="mt-3 px-1 text-[11px] text-grey">O DMetric conta desde {dataBr(primeiroDia)}.</p>
+					<p class="mt-3 px-1 text-xs text-grey">O DMetric conta desde {dataBr(primeiroDia)}.</p>
 				{/if}
 			{:else}
 				<div class="mb-2 flex items-center justify-between">
@@ -183,7 +183,7 @@
 						onclick={() => andar(-1)}
 						disabled={!podeVoltar}
 						aria-label="Mês anterior"
-						class="grid size-7 place-items-center rounded-full text-navy transition-colors hover:bg-bg disabled:opacity-30"
+						class="grid size-7 place-items-center rounded-full text-navy transition-colors hover:bg-bg disabled:opacity-30 pointer-coarse:size-11"
 					>
 						<ChevronLeft size={16} />
 					</button>
@@ -193,13 +193,13 @@
 						onclick={() => andar(1)}
 						disabled={!podeAvancar}
 						aria-label="Próximo mês"
-						class="grid size-7 place-items-center rounded-full text-navy transition-colors hover:bg-bg disabled:opacity-30"
+						class="grid size-7 place-items-center rounded-full text-navy transition-colors hover:bg-bg disabled:opacity-30 pointer-coarse:size-11"
 					>
 						<ChevronRight size={16} />
 					</button>
 				</div>
 
-				<div class="grid grid-cols-7 text-center text-[10px] font-semibold text-grey" aria-hidden="true">
+				<div class="grid grid-cols-7 text-center text-xs font-semibold text-grey" aria-hidden="true">
 					{#each ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as d, i (i)}<span class="py-1">{d}</span>{/each}
 				</div>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -212,7 +212,7 @@
 								onpointerenter={() => (passando = dia)}
 								aria-label={dataBr(dia)}
 								aria-pressed={ponta(dia)}
-								class="h-8 text-xs tabular-nums transition-colors {ponta(dia)
+								class="h-8 text-xs tabular-nums transition-colors pointer-coarse:h-10 {ponta(dia)
 									? 'rounded-full bg-brand font-bold text-white'
 									: noTrecho(dia)
 										? 'bg-brand/10 text-navy'
@@ -228,7 +228,7 @@
 					{/each}
 				</div>
 
-				<p class="mt-2 min-h-8 px-1 text-[11px] leading-snug text-slate">
+				<p class="mt-2 min-h-8 px-1 text-xs leading-snug text-slate">
 					{#if aviso}
 						<span class="text-[#9a6b16]">{aviso}</span>
 					{:else if ini && fim}
@@ -247,7 +247,7 @@
 							fim = null;
 							aviso = '';
 						}}
-						class="rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey transition-colors hover:text-navy"
+						class="rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-medium text-grey transition-colors hover:text-navy pointer-coarse:min-h-11"
 					>
 						Limpar
 					</button>
@@ -255,7 +255,7 @@
 						type="button"
 						disabled={!ini || !fim}
 						onclick={() => ini && fim && escolher(`${ini}_${fim}`)}
-						class="rounded-[var(--radius)] bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90 disabled:opacity-40"
+						class="rounded-[var(--radius)] bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90 disabled:opacity-40 pointer-coarse:min-h-11"
 					>
 						Ver estes dias
 					</button>

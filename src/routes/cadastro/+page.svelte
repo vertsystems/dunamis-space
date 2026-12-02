@@ -60,28 +60,30 @@
 	});
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-	<div>
+<!-- Celular: "Novo cliente" vem primeiro e com a largura toda (é a ação
+     principal); a busca fica embaixo, campo esticado e o botão ao lado. -->
+<header class="mb-4 flex flex-wrap items-end justify-between gap-3">
+	<div class="min-w-0">
 		<h1 class="text-base font-semibold text-navy">Clientes</h1>
 		<p class="text-sm text-grey">Ficha cadastral e dados de referência dos clientes</p>
 	</div>
-	<div class="flex flex-wrap items-end gap-2">
-		<form class="flex items-end gap-2" method="GET">
+	<div class="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+		<form class="flex min-w-0 flex-1 items-end gap-2 sm:flex-none" method="GET">
 			<Input
 				type="search"
 				name="q"
 				placeholder="Buscar por nome"
 				aria-label="Buscar cliente por nome"
 				bind:value={q}
-				wrapperClass="w-56"
+				wrapperClass="min-w-0 flex-1 sm:w-56 sm:flex-none"
 			/>
 			<Button variant="secondary" type="submit">Buscar</Button>
 		</form>
 		{#if podeEditar(perms, 'clientes')}
-			<Button onclick={() => (novoAberto = true)}>+ Novo cliente</Button>
+			<Button class="max-sm:order-first max-sm:w-full" onclick={() => (novoAberto = true)}>+ Novo cliente</Button>
 		{/if}
 	</div>
-</div>
+</header>
 
 {#if data.pendente}
 	<div class="rounded-[var(--radius)] bg-brand-amber/15 px-4 py-3 text-sm text-brand-brown">
@@ -96,8 +98,11 @@
 	{/if}
 
 	{#if data.clientes.length}
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+		<!-- Colunas de no mínimo 20rem: 2 até ~1365px e 3 a partir de 1366. Com 3 colunas já em
+		     1280, "VALOR REF. · VENC. 24" quebrava, o CNPJ partia e o selo caía sob o nome. -->
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
 			{#each data.clientes as c (c.id)}
+				{@const cnpjPartes = (c.cnpj_cpf ?? '—').split('/')}
 				<Card class="flex flex-col gap-3 transition-shadow hover:shadow-md">
 					<!-- Cabeçalho: logo à esquerda, identificação à direita. -->
 					<div class="flex items-start gap-3">
@@ -110,10 +115,15 @@
 						{/if}
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-								<a href={`/cadastro/${c.id}`} class="truncate font-semibold text-navy no-underline hover:text-brand">{c.nome}</a>
+								<!-- O respiro negativo aumenta a área de toque sem mudar o desenho. -->
+								<a
+									href={`/cadastro/${c.id}`}
+									title={c.nome}
+									class="min-w-0 max-w-full truncate font-semibold text-navy no-underline hover:text-brand pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
+								>{c.nome}</a>
 								<Badge tone={statusTone(c.status)}>{statusLabel(c.status)}</Badge>
 							</div>
-							<p class="truncate text-xs text-grey">{c.segmento || c.razao_social || '—'}</p>
+							<p class="truncate text-xs text-grey" title={c.segmento || c.razao_social || undefined}>{c.segmento || c.razao_social || '—'}</p>
 						</div>
 					</div>
 
@@ -121,22 +131,25 @@
 					     estreitas, rótulo ao lado quebraria o valor em duas linhas. -->
 					<dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
 						<div class="min-w-0">
-							<dt class="text-[0.65rem] font-semibold uppercase tracking-wide text-grey">CNPJ / CPF</dt>
-							<dd class="truncate text-slate">{c.cnpj_cpf ?? '—'}</dd>
+							<dt class="text-xs font-semibold uppercase tracking-wide text-grey">CNPJ / CPF</dt>
+							<!-- CNPJ que não cabe (celular de 360px) quebra só depois da barra:
+							     cada pedaço é inteiro (senão quebrava no hífen, deixando os dois
+							     últimos dígitos sozinhos) e o <wbr> não vai junto ao copiar. -->
+							<dd class="text-slate">{#each cnpjPartes as parte, i}<span class="whitespace-nowrap">{parte}{i < cnpjPartes.length - 1 ? '/' : ''}</span>{#if i < cnpjPartes.length - 1}<wbr />{/if}{/each}</dd>
 						</div>
 						<div class="min-w-0">
-							<dt class="text-[0.65rem] font-semibold uppercase tracking-wide text-grey">Cidade / UF</dt>
-							<dd class="truncate text-slate">{c.cidade ?? '—'}{c.estado ? ` / ${c.estado}` : ''}</dd>
+							<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Cidade / UF</dt>
+							<dd class="text-slate wrap-break-word">{c.cidade ?? '—'}{c.estado ? ` / ${c.estado}` : ''}</dd>
 						</div>
 						<div class="min-w-0">
-							<dt class="text-[0.65rem] font-semibold uppercase tracking-wide text-grey">Plano</dt>
-							<dd class="truncate text-slate">{c.plano_ref ?? '—'}</dd>
+							<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Plano</dt>
+							<dd class="text-slate wrap-break-word">{c.plano_ref ?? '—'}</dd>
 						</div>
 						<div class="min-w-0">
-							<dt class="text-[0.65rem] font-semibold uppercase tracking-wide text-grey">
+							<dt class="text-xs font-semibold uppercase tracking-wide text-grey">
 								Valor ref.{c.dia_vencimento != null ? ` · venc. ${c.dia_vencimento}` : ''}
 							</dt>
-							<dd class="truncate font-medium tabular-nums text-navy">{valorBRL(c.mrr, data.podeValores)}</dd>
+							<dd class="font-medium tabular-nums text-navy wrap-anywhere">{valorBRL(c.mrr, data.podeValores)}</dd>
 						</div>
 					</dl>
 
@@ -152,11 +165,13 @@
 								{/if}
 							{/each}
 						</div>
-						<div class="flex items-center gap-3">
+						<!-- No toque, Editar e Abrir viram alvos de 44px (o respiro negativo
+						     segura a altura do rodapé). -->
+						<div class="flex items-center gap-3 pointer-coarse:-my-1.5 pointer-coarse:gap-1">
 							{#if podeEditar(perms, 'clientes')}
-								<button type="button" class="text-sm text-slate hover:text-navy" onclick={() => (editando = c)}>Editar</button>
+								<button type="button" class="text-sm text-slate hover:text-navy pointer-coarse:min-h-11 pointer-coarse:px-3" onclick={() => (editando = c)}>Editar</button>
 							{/if}
-							<a class="text-sm font-medium text-brand no-underline hover:underline" href={`/cadastro/${c.id}`}>Abrir</a>
+							<a class="inline-flex items-center text-sm font-medium text-brand no-underline hover:underline pointer-coarse:min-h-11 pointer-coarse:px-3 pointer-coarse:-mr-3" href={`/cadastro/${c.id}`}>Abrir</a>
 						</div>
 					</div>
 				</Card>

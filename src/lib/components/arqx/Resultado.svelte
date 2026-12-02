@@ -110,12 +110,12 @@
 		{:else}
 			<div class="mx-auto mt-4 flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-2">
 				<div class="text-center">
-					<p class="text-[11px] font-semibold uppercase tracking-wide text-grey">Antes</p>
+					<p class="text-xs font-semibold uppercase tracking-wide text-grey">Antes</p>
 					<p class="text-base font-semibold tabular-nums text-slate">{formatarBytes(c.original)}</p>
 				</div>
 				<ArrowRight size={18} class="text-grey" aria-hidden="true" />
 				<div class="text-center">
-					<p class="text-[11px] font-semibold uppercase tracking-wide text-grey">Depois</p>
+					<p class="text-xs font-semibold uppercase tracking-wide text-grey">Depois</p>
 					<p class="text-base font-bold tabular-nums text-navy">{formatarBytes(c.final)}</p>
 				</div>
 				<Badge tone="success" class="text-sm">{ganho.rotulo}</Badge>

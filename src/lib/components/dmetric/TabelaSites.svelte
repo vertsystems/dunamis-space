@@ -12,6 +12,7 @@
 		type DMetricSite,
 		type NumerosSite
 	} from '$lib/dmetric/painel';
+	import { ChevronRight } from '@lucide/svelte';
 
 	let {
 		sites,
@@ -31,6 +32,9 @@
 
 	const dados = $derived(linhasDosSites(sites, numeros));
 	const linhas = $derived(soComVisitas ? dados.linhas.filter((l) => l.visualizacoes > 0) : dados.linhas);
+	// No celular a lista começa com os 10 primeiros: os 42 em cartões davam metros de rolagem.
+	const NO_CELULAR = 10;
+	let todos = $state(false);
 	const fatia = (n: number, t: number) => (t ? porcentagem(n / t) : '');
 	const decimal = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -47,10 +51,71 @@
 {#if sites.length === 0}
 	<p class="py-6 text-center text-sm text-grey">Nenhum site com o código ainda.</p>
 {:else}
-	<div class="overflow-x-auto">
+	<!-- No celular, um cartão por site, com os números embaixo do nome: a tabela tem 760 px e
+	     deixava os números escondidos atrás da rolagem, longe do nome. -->
+	<div class="md:hidden">
+		<p class="flex flex-wrap gap-x-3 gap-y-0.5 border-y border-grey-200 bg-bg/50 px-4 py-2.5 text-xs tabular-nums text-slate">
+			<span class="font-bold text-navy-900">Total</span>
+			<span><b class="font-semibold text-navy-900">{numero(dados.total.visualizacoes)}</b> páginas vistas</span>
+			<span><b class="font-semibold text-navy-900">{numero(dados.total.visitas)}</b> visitas</span>
+			{#if dados.total.visitas}<span>{duracao(dados.total.tempoMedio)} por visita</span>{/if}
+			<span><b class="font-semibold text-navy-900">{numero(dados.total.cliques)}</b> cliques</span>
+		</p>
+		<ul class="divide-y divide-grey-200/70">
+			{#each todos ? linhas : linhas.slice(0, NO_CELULAR) as l, i (l.site.id)}
+				{@const nome = nomeDoSite(l.site)}
+				{@const endereco = enderecoDoSite(l.site)}
+				{@const tom = l.visualizacoes ? tomDa(i + 1) : null}
+				<li
+					class="{tom ? 'linha-tom' : ''} {selecionado === l.site.id ? 'shadow-[inset_3px_0_0_var(--color-brand)]' : ''} {l.site.ativo ? '' : 'opacity-60'}"
+					style={tom ? `--tom: ${tom}` : undefined}
+				>
+					<button
+						type="button"
+						onclick={() => onescolher(l.site.id)}
+						aria-label="Abrir a página de {nome}"
+						class="flex w-full items-start gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/30"
+					>
+						{#if tom}
+							<span class="mt-0.5 inline-grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums text-navy-900" style="background: {tom}">{i + 1}</span>
+						{:else}
+							<span class="mt-0.5 inline-block min-w-6 shrink-0 text-center text-xs tabular-nums text-grey">{i + 1}</span>
+						{/if}
+						<span class="min-w-0 flex-1">
+							<span class="block truncate text-sm font-semibold text-navy">{nome}</span>
+							{#if endereco && endereco !== nome}<span class="block truncate text-xs text-grey">{endereco}</span>{/if}
+							{#if l.visualizacoes}
+								<!-- Duas colunas fixas: os números ficam alinhados de um site para o outro. -->
+								<span class="mt-1 grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-0.5 text-xs whitespace-nowrap tabular-nums text-slate">
+									<span><b class="font-semibold text-navy-900">{numero(l.visualizacoes)}</b> páginas vistas</span>
+									<span><b class="font-semibold text-navy-900">{numero(l.visitas)}</b> visitas</span>
+									<span>{duracao(l.tempoMedio)} por visita</span>
+									<span><b class="font-semibold text-navy-900">{numero(l.cliques)}</b> {l.cliques === 1 ? 'clique' : 'cliques'}</span>
+								</span>
+							{:else}
+								<span class="mt-1 block text-xs text-grey">{l.site.ativo ? 'sem visitas neste período' : 'pausado'}</span>
+							{/if}
+						</span>
+						<ChevronRight size={16} class="mt-0.5 shrink-0 text-grey" />
+					</button>
+				</li>
+			{/each}
+		</ul>
+		{#if linhas.length > NO_CELULAR}
+			<button
+				type="button"
+				onclick={() => (todos = !todos)}
+				class="flex min-h-11 w-full items-center justify-center border-t border-grey-200 px-4 text-sm font-medium text-brand"
+			>
+				{todos ? 'Mostrar menos' : `Ver os ${linhas.length} sites`}
+			</button>
+		{/if}
+	</div>
+
+	<div class="overflow-x-auto max-md:hidden">
 		<table class="w-full min-w-[760px] border-collapse text-left">
 			<thead>
-				<tr class="border-b border-grey-200 text-[10px] uppercase tracking-wider text-grey">
+				<tr class="border-b border-grey-200 text-xs uppercase tracking-wider text-grey">
 					<th scope="col" class="w-10 py-2.5 pl-5 pr-2 font-semibold">Nº</th>
 					<th scope="col" class="px-3 py-2.5 font-semibold">Site</th>
 					<th scope="col" class={th}>Páginas vistas</th>
@@ -86,7 +151,7 @@
 					>
 						<td class="py-2 pl-5 pr-2">
 							{#if tom}
-								<span class="inline-grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums text-navy-900" style="background: {tom}">{i + 1}</span>
+								<span class="inline-grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums text-navy-900" style="background: {tom}">{i + 1}</span>
 							{:else}
 								<span class="inline-block min-w-6 text-center tabular-nums text-grey">{i + 1}</span>
 							{/if}
@@ -99,11 +164,11 @@
 									onescolher(l.site.id);
 								}}
 								aria-label="Abrir a página de {nome}"
-								class="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 rounded-[var(--radius-sm)]"
+								class="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 rounded-[var(--radius-sm)] pointer-coarse:min-h-11"
 							>
 								<span class="block font-semibold text-navy">{nome}</span>
 								{#if endereco && endereco !== nome}
-									<span class="block text-[11px] text-grey">{endereco}</span>
+									<span class="block text-xs text-grey">{endereco}</span>
 								{/if}
 							</button>
 						</td>
@@ -121,7 +186,7 @@
 								{#if l.cliques}<span class="text-grey">({fatia(l.cliques, dados.total.cliques)})</span>{/if}
 							</td>
 						{:else}
-							<td colspan="5" class="py-2 pl-3 pr-5 text-right text-[11px] text-grey">
+							<td colspan="5" class="py-2 pl-3 pr-5 text-right text-xs text-grey">
 								{l.site.ativo ? 'sem visitas neste período' : 'pausado'}
 							</td>
 						{/if}

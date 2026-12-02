@@ -68,12 +68,13 @@
 		<a href={m.href} class="block">
 			<Card class="h-full hover:shadow-md transition-shadow">
 				<div class="flex items-start justify-between gap-3">
-					<div>
+					<div class="min-w-0">
 						<div class="text-xs uppercase tracking-wide text-grey font-semibold">{m.label}</div>
 						<div class="text-3xl font-bold mt-1 tabular-nums {m.accent ?? 'text-navy'}">{m.value}</div>
 						{#if m.hint}<div class="text-xs text-grey mt-0.5">{m.hint}</div>{/if}
 					</div>
-					<span class="grid size-10 place-items-center rounded-[var(--radius)] bg-bg text-slate shrink-0">
+					<!-- Ícone decorativo: no celular estreito ele empurrava o rótulo ("FERRAMENTAS") para fora do cartão. -->
+					<span class="grid size-10 place-items-center rounded-[var(--radius)] bg-bg text-slate shrink-0 max-sm:hidden">
 						<Icon name={m.icon} size={20} />
 					</span>
 				</div>
@@ -84,11 +85,11 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6 items-start">
 	<Card>
-		<div class="flex items-center justify-between gap-2 mb-4">
+		<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-4">
 			<h2 class="text-sm font-semibold text-navy flex items-center gap-2">
 				<Icon name="key" size={17} /> Renovações próximas
 			</h2>
-			<a class="text-sm text-brand hover:underline" href="/ferramentas">Abrir Ferramentas</a>
+			<a class="text-sm text-brand hover:underline whitespace-nowrap pointer-coarse:-my-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center" href="/ferramentas">Abrir Ferramentas</a>
 		</div>
 
 		{#if data.renovacoes.length}
@@ -96,7 +97,7 @@
 				{#each data.renovacoes as f (f.id)}
 					{@const dias = diasAte(f.proxima_renovacao)}
 					<li class="py-1.5 flex items-center justify-between gap-2 text-sm">
-						<div>
+						<div class="min-w-0 break-words">
 							<span class="text-navy">{f.nome}</span>
 							{#if f.categoria}<span class="text-xs text-grey"> · {f.categoria}</span>{/if}
 							<span class="block text-xs text-grey">
@@ -113,11 +114,11 @@
 	</Card>
 
 	<Card>
-		<div class="flex items-center justify-between gap-2 mb-4">
+		<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-4">
 			<h2 class="text-sm font-semibold text-navy flex items-center gap-2">
 				<Icon name="clipboard" size={17} /> Onboarding pendente
 			</h2>
-			<a class="text-sm text-brand hover:underline" href="/onboarding">Abrir Onboarding</a>
+			<a class="text-sm text-brand hover:underline whitespace-nowrap pointer-coarse:-my-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center" href="/onboarding">Abrir Onboarding</a>
 		</div>
 
 		{#if data.onboardingPendente > 0}
@@ -127,7 +128,7 @@
 		{#if data.onboardingItensPendentes.length}
 			<ul class="divide-y divide-grey-200/60 mt-3">
 				{#each data.onboardingItensPendentes as i (i.id)}
-					<li class="py-1.5 text-sm">
+					<li class="py-1.5 text-sm break-words">
 						<span class="text-navy">{i.texto}</span>
 						{#if i.cliente_nome}<span class="block text-xs text-grey">{i.cliente_nome}</span>{/if}
 					</li>

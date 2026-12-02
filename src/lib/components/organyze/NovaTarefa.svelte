@@ -31,7 +31,8 @@
 	<div class="inline-flex rounded-[var(--radius)] border border-grey-200 bg-surface p-0.5">
 		{#each CATEGORIAS as cat (cat)}
 			<button
-				class="rounded-[calc(var(--radius)-3px)] px-3 py-1 text-xs font-semibold transition-colors"
+				class="rounded-[calc(var(--radius)-3px)] px-3 py-1 text-xs font-semibold transition-colors pointer-coarse:min-h-10 pointer-coarse:px-4 pointer-coarse:text-sm"
+				aria-pressed={lado === cat}
 				class:text-white={lado === cat}
 				class:text-grey={lado !== cat}
 				style:background={lado === cat ? CATEGORIA_COR[cat] : 'transparent'}
@@ -43,7 +44,9 @@
 	</div>
 	<div class="flex gap-2">
 		<input
-			class="h-11 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-4 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
+			aria-label="Nova tarefa"
+			enterkeyhint="done"
+			class="h-11 min-w-0 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-4 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
 			placeholder="O que precisa ser feito?"
 			bind:value={titulo}
 			onkeydown={(e) => e.key === 'Enter' && adicionar()}
@@ -60,8 +63,10 @@
 		>
 			<CalendarClock size={18} />
 		</button>
-		<Button onclick={adicionar} disabled={!titulo.trim()}>
-			<Plus size={18} /> Adicionar
+		<!-- No celular o botão fica só com o "+" (o nome segue para leitor de tela):
+		     com o texto, o campo encolhia até cortar a própria dica. -->
+		<Button onclick={adicionar} disabled={!titulo.trim()} class="shrink-0 max-sm:px-3" aria-label="Adicionar tarefa">
+			<Plus size={18} /> <span class="max-sm:sr-only">Adicionar</span>
 		</Button>
 	</div>
 	{#if mostrarAgenda}
@@ -71,14 +76,14 @@
 				type="date"
 				bind:value={agendarPara}
 				aria-label="Dia da tarefa"
-				class="h-8 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy outline-none focus-visible:border-brand [color-scheme:light]"
+				class="h-8 pointer-coarse:h-11 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy outline-none focus-visible:border-brand [color-scheme:light]"
 			/>
 			<span class="text-xs text-grey">às</span>
 			<input
 				type="time"
 				bind:value={hora}
 				aria-label="Hora da tarefa"
-				class="h-8 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy outline-none focus-visible:border-brand [color-scheme:light]"
+				class="h-8 pointer-coarse:h-11 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy outline-none focus-visible:border-brand [color-scheme:light]"
 			/>
 			{#if agendarPara || hora}
 				<!-- Deixa claro que a tarefa não vai ficar no quadro que está à vista. -->
@@ -88,7 +93,7 @@
 					</span>
 				{/if}
 				<button
-					class="text-xs font-medium text-grey hover:text-brand-danger"
+					class="text-xs font-medium text-grey hover:text-brand-danger pointer-coarse:min-h-10 pointer-coarse:px-2"
 					onclick={() => {
 						agendarPara = '';
 						hora = '';

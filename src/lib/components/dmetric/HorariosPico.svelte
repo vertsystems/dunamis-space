@@ -59,14 +59,15 @@
 	<div class="relative" bind:this={caixa} bind:clientWidth={largura} role="img" aria-label={resumo}>
 		<div class="overflow-x-auto" onscroll={() => (dica = null)}>
 			<div class="grid min-w-[640px] gap-[3px]" style="grid-template-columns: 2.25rem repeat(24, minmax(0, 1fr));">
-				<!-- Horas, de 3 em 3 -->
-				<span></span>
+				<!-- Horas, de 3 em 3. A coluna dos dias fica presa à esquerda: no celular a grade
+				     rola de lado e, sem ela, as linhas perdiam o nome do dia. -->
+				<span class="sticky left-0 z-[1] bg-surface"></span>
 				{#each Array(24) as _, h (h)}
-					<span class="text-center text-[9px] tabular-nums text-grey">{h % 3 === 0 ? `${h}h` : ''}</span>
+					<span class="text-center text-xs tabular-nums text-grey">{h % 3 === 0 ? `${h}h` : ''}</span>
 				{/each}
 
 				{#each g.grade as linha, dow (dow)}
-					<span class="self-center pr-1 text-[10px] font-medium text-slate">{CURTO[dow]}</span>
+					<span class="sticky left-0 z-[1] self-stretch bg-surface pr-1 text-xs font-medium leading-[18px] text-slate">{CURTO[dow]}</span>
 					{#each linha as v, hora (hora)}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div
@@ -94,7 +95,7 @@
 		{/if}
 	</div>
 
-	<div class="mt-3 flex items-center justify-end gap-1.5 text-[10px] text-grey" aria-hidden="true">
+	<div class="mt-3 flex items-center justify-end gap-1.5 text-xs text-grey" aria-hidden="true">
 		Menos
 		{#each CORES.slice(1) as c (c)}<span class="size-2.5 rounded-[2px]" style="background: {c}"></span>{/each}
 		Mais

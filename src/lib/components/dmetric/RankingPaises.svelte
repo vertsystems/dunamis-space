@@ -48,15 +48,16 @@
 					onfocus={() => (destaque = l.iso)}
 					onblur={() => (destaque = null)}
 					aria-label="{marcado ? 'Tirar o filtro ' : link ? 'Filtrar o painel por ' : ''}{nomePais(l.iso)}: {numero(l.visitas)} {l.visitas === 1 ? 'visita' : 'visitas'}, {porcentagem(l.fatia)}"
-					class="block w-full rounded-[var(--radius-sm)] px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 {link
+					class="block w-full rounded-[var(--radius-sm)] px-2 py-1.5 text-left transition-colors pointer-coarse:py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 {link
 						? 'cursor-pointer'
 						: 'cursor-default'} {marcado ? 'bg-brand/10 ring-1 ring-brand/40' : destaque === l.iso ? 'bg-bg' : ''}"
 				>
 				<div class="flex items-baseline gap-2 text-xs">
 					<span class="w-5 shrink-0 text-right tabular-nums text-grey">{i + 1}</span>
-					<span class="min-w-0 flex-1 truncate font-medium text-navy">{bandeira(l.iso)} {nomePais(l.iso)}</span>
+					<span class="min-w-0 flex-1 truncate font-medium text-navy" title="{nomePais(l.iso)} · {porcentagem(l.fatia)}">{bandeira(l.iso)} {nomePais(l.iso)}</span>
 					<span class="font-semibold tabular-nums text-navy-900">{numero(l.visitas)}</span>
-					<span class="w-12 shrink-0 text-right tabular-nums text-grey">{porcentagem(l.fatia)}</span>
+					<!-- De 1280 a 1535 px a coluna é estreita: a porcentagem sai (fica na dica) e o nome do país aparece. -->
+					<span class="w-12 shrink-0 text-right tabular-nums text-grey xl:max-2xl:hidden">{porcentagem(l.fatia)}</span>
 					{#if marcado}<X size={12} class="shrink-0 self-center text-grey" />{/if}
 				</div>
 				<!-- Barra na escala do maior: a proporção entre países, sem número em cada uma. -->

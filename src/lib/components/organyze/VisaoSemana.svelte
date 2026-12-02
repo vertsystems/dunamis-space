@@ -2,10 +2,10 @@
 	// Modo Semana: sete cartões (um por dia), cada um com as tarefas separadas
 	// por lado. Clicar no cabeçalho do dia abre aquele dia no modo Dia.
 	import { organyze, toISODate, inicioSemana } from '$lib/organyze/store.svelte';
-	import { CATEGORIAS, CATEGORIA_COR, CATEGORIA_LABEL, corPrioridadeEfetiva, horaOrdem, prazoOrdem, urgencia } from '$lib/organyze/types';
+	import { CATEGORIAS, CATEGORIA_COR, CATEGORIA_LABEL, horaOrdem, prazoOrdem } from '$lib/organyze/types';
 	import type { Tarefa } from '$lib/organyze/types';
 	import { fmtDiaMes } from '$lib/organyze/ui';
-	import { Check } from '@lucide/svelte';
+	import LinhaTarefa from './LinhaTarefa.svelte';
 
 	let {
 		hoje,
@@ -30,47 +30,11 @@
 	});
 </script>
 
-{#snippet linha(t: Tarefa)}
-	{@const u = urgencia(t.prazo, hoje)}
-	<li class="flex items-center gap-2.5 px-4 py-2 hover:bg-bg transition-colors">
-		<!-- Bolinha de concluído -->
-		<button
-			class="grid size-4 shrink-0 place-items-center rounded-md border-2 transition-colors"
-			class:border-grey-200={t.status !== 'concluida'}
-			class:border-brand={t.status === 'concluida'}
-			class:bg-brand={t.status === 'concluida'}
-			class:text-white={t.status === 'concluida'}
-			aria-label={t.status === 'concluida' ? 'Reabrir tarefa' : 'Concluir tarefa'}
-			onclick={() => organyze.toggle(t.id)}
-		>
-			{#if t.status === 'concluida'}<Check size={11} strokeWidth={3} />{/if}
-		</button>
-		<button class="flex min-w-0 flex-1 items-center gap-2.5 text-left" onclick={() => onAbrir(t)}>
-			<span
-				class="size-2 shrink-0 rounded-full"
-				style="background: {corPrioridadeEfetiva(t.prioridade, t.prazo, hoje)}"
-			></span>
-			{#if t.hora}
-				<span class="shrink-0 text-[11px] font-semibold tabular-nums text-brand">{t.hora}</span>
-			{/if}
-			<span
-				class="flex-1 truncate text-sm"
-				class:text-grey={t.status === 'concluida'}
-				class:line-through={t.status === 'concluida'}
-				class:text-navy={t.status !== 'concluida'}>{t.titulo}</span
-			>
-			{#if u && u.status !== 'futura'}
-				<span class="shrink-0 text-[11px] font-semibold" style="color: {u.cor}">{u.label}</span>
-			{/if}
-		</button>
-	</li>
-{/snippet}
-
 <div class="space-y-2">
 	{#each dias as d (d.iso)}
 		<div class="overflow-hidden rounded-[var(--radius-lg)] border border-grey-200 bg-surface shadow-xs">
 			<button
-				class="flex w-full items-center justify-between px-4 py-2.5 hover:bg-bg transition-colors"
+				class="flex w-full items-center justify-between px-4 py-2.5 hover:bg-bg transition-colors pointer-coarse:min-h-11"
 				onclick={() => onAbrirDia(d.iso)}
 			>
 				<span class="flex items-baseline gap-2">
@@ -94,20 +58,20 @@
 						{#if lista.length}
 							<div class="flex items-center gap-1.5 bg-bg/40 px-4 pb-1 pt-2">
 								<span class="size-1.5 rounded-full" style:background={CATEGORIA_COR[cat]}></span>
-								<span class="text-[10px] font-bold uppercase tracking-wide" style:color={CATEGORIA_COR[cat]}>
+								<span class="text-xs font-bold uppercase tracking-wide" style:color={CATEGORIA_COR[cat]}>
 									{CATEGORIA_LABEL[cat]}
 								</span>
 							</div>
 							<ul class="divide-y divide-grey-200">
 								{#each lista as t (t.id)}
-									{@render linha(t)}
+									<LinhaTarefa tarefa={t} {hoje} {onAbrir} />
 								{/each}
 							</ul>
 						{/if}
 					{/each}
 				</div>
 			{:else}
-				<div class="border-t border-grey-200 px-4 py-3 text-xs text-grey/70">Sem tarefas</div>
+				<div class="border-t border-grey-200 px-4 py-3 text-xs text-grey">Sem tarefas</div>
 			{/if}
 		</div>
 	{/each}

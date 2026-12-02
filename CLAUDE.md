@@ -90,6 +90,7 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | CRM | o módulo Comercial (`/comercial`) |
 | Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS e do Pag's Up, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia; o que precisa rodar a cada minuto não cabe aqui |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
+| Responsividade | `docs/RESPONSIVO.md`; a moldura (sidebar, gaveta, topo) em `src/routes/+layout.svelte`, as regras globais de toque em `src/lib/styles/app.scss` |
 
 ## Plany
 
@@ -142,8 +143,23 @@ em 30/11/2026, no ar em 01/12/2026, logo abaixo do Plany na Home.
 - Teste no navegador sem login: prévia temporária em `/pagamentos/zz-prev-arqx`, apagada antes de
   publicar (ver "Testar e conferir")
 
+## Celular, tablet e computador
+
+Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia completo está em
+[docs/RESPONSIVO.md](docs/RESPONSIVO.md). O essencial:
+
+- Faixas do Tailwind, sem breakpoint próprio: celular até 767, tablet `md:` (768), computador
+  `lg:` (1024). Abaixo de 1024 não há sidebar, e a navegação vai para a gaveta do botão ☰
+- `pointer-coarse:` aumenta alvos só no toque (44px). Texto de leitura com 12px ou mais
+- DataTable vira cartões no celular sozinha (rótulo vem de `meta.label`); Modal vira folha que sobe
+  do pé. Use os dois em vez de montar tabela ou overlay à mão
+- Nada de `overflow-x-hidden` para esconder estouro, `100vw` ou `h-screen`: conserte o filho
+- O botão SOS ocupa o canto de baixo à direita: barra presa no pé precisa desviar dele
+
 ## Testar e conferir
 
+- Tela nova ou mexida: conferir em 390 (toque) e 1366, como manda o "Como conferir" de
+  [docs/RESPONSIVO.md](docs/RESPONSIVO.md)
 - Tela com login, sem sessão: teste a função que a tela usa, ou faça uma prévia temporária numa rota
   pública, apagada antes de publicar. Passo a passo em [docs/TESTAR.md](docs/TESTAR.md)
 - Permissão de verdade se testa rodando o mesmo SQL como duas pessoas, numa transação desfeita

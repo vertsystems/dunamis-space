@@ -57,7 +57,16 @@
 		</Select>
 
 		{#if podeValores}
-			<Input label="Valor mensal (R$)" type="number" step="0.01" name="valor_mensal" bind:value={valor} wrapperClass="md:col-span-4" />
+			<!-- inputmode: no celular abre o teclado numérico com a vírgula decimal. -->
+			<Input
+				label="Valor mensal (R$)"
+				type="number"
+				step="0.01"
+				inputmode="decimal"
+				name="valor_mensal"
+				bind:value={valor}
+				wrapperClass="md:col-span-4"
+			/>
 		{:else}
 			<!-- Sem `name`: não entra no FormData; a action também ignora o campo. -->
 			<Input
@@ -77,8 +86,16 @@
 				<option value={s.value}>{s.label}</option>
 			{/each}
 		</Select>
+		<!-- md:h-10, a altura do Select (no toque o min-h-11 do Checkbox leva aos
+		     mesmos 44px dele): a caixinha fica na linha do meio do Status ao lado, e
+		     não colada no pé dele. -->
 		<div class="md:col-span-8 flex items-end">
-			<Checkbox label="Renovação automática" name="renovacao_automatica" checked={!!contrato?.renovacao_automatica} />
+			<Checkbox
+				label="Renovação automática"
+				name="renovacao_automatica"
+				checked={!!contrato?.renovacao_automatica}
+				wrapperClass="md:h-10"
+			/>
 		</div>
 	</div>
 </FormShell>

@@ -14,38 +14,38 @@
 </script>
 
 <div class="space-y-3">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div class="flex items-center gap-3">
-			<div>
-				<h1 class="text-xl font-bold leading-none text-navy">Plany</h1>
-				<p class="mt-1 text-xs text-grey">Agendamento de posts do Instagram</p>
-			</div>
-			<nav class="ml-2 inline-flex shrink-0 rounded-full bg-bg p-0.5" aria-label="Telas do Plany">
-				{#each NAV as item (item.id)}
-					{@const Ico = item.icon}
-					{@const ativo = atual === item.id}
-					<a
-						href={item.href}
-						aria-current={ativo ? 'page' : undefined}
-						class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium no-underline transition-colors {ativo
-							? 'bg-surface text-navy shadow-sm'
-							: 'text-grey hover:text-navy'}"
-					>
-						<Ico size={15} />
-						<span class="hidden sm:inline">{item.label}</span>
-						{#if item.id === 'fila' && plany.comErro}
-							<span
-								class="grid min-w-[18px] place-items-center rounded-full bg-brand-danger px-1 text-[10px] font-bold leading-[18px] text-white"
-								title="{plany.comErro} com erro">{plany.comErro}</span
-							>
-						{/if}
-					</a>
-				{/each}
-			</nav>
+	<!-- No celular: título e "Novo post" em cima; as abas embaixo, dividindo a largura e com o
+	     nome (só os ícones não diziam o que era cada uma). Do tablet em diante, como antes. -->
+	<div class="flex flex-wrap items-center gap-3 sm:justify-between">
+		<div class="order-1 min-w-0 flex-1 sm:flex-none">
+			<h1 class="text-xl font-bold leading-none text-navy">Plany</h1>
+			<p class="mt-1 text-xs text-grey">Agendamento de posts do Instagram</p>
 		</div>
+		<nav class="order-3 grid w-full grid-cols-3 rounded-full bg-bg p-0.5 sm:order-2 sm:ml-2 sm:mr-auto sm:inline-flex sm:w-auto sm:shrink-0" aria-label="Telas do Plany">
+			{#each NAV as item (item.id)}
+				{@const Ico = item.icon}
+				{@const ativo = atual === item.id}
+				<a
+					href={item.href}
+					aria-current={ativo ? 'page' : undefined}
+					class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full px-1 py-1.5 text-sm sm:px-3 font-medium no-underline transition-colors pointer-coarse:min-h-11 {ativo
+						? 'bg-surface text-navy shadow-sm'
+						: 'text-grey hover:text-navy'}"
+				>
+					<Ico size={15} class="shrink-0" />
+					<span>{item.label}</span>
+					{#if item.id === 'fila' && plany.comErro}
+						<span
+							class="grid min-w-[18px] place-items-center rounded-full bg-brand-danger px-1 text-[11px] font-bold leading-[18px] text-white"
+							title="{plany.comErro} com erro">{plany.comErro}</span
+						>
+					{/if}
+				</a>
+			{/each}
+		</nav>
 		<a
 			href="{base}/novo"
-			class="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius)] bg-[color:color-mix(in_srgb,var(--color-brand)_90%,black)] px-3.5 text-sm font-semibold text-white no-underline shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] transition-all hover:brightness-[1.07]"
+			class="order-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] bg-[color:color-mix(in_srgb,var(--color-brand)_90%,black)] px-3.5 text-sm font-semibold text-white no-underline shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] transition-all hover:brightness-[1.07] pointer-coarse:h-11 sm:order-3"
 		>
 			<Plus size={16} /> Novo post
 		</a>

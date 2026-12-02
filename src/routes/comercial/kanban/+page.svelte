@@ -18,10 +18,11 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-	<div class="inline-flex rounded-[var(--radius)] bg-bg p-0.5">
+	<div class="inline-flex shrink-0 rounded-[var(--radius)] bg-bg p-0.5">
 		{#each MODOS as m (m.v)}
 			<button
-				class="inline-flex items-center gap-1.5 rounded-[calc(var(--radius)-0.15rem)] px-3 py-1.5 text-xs font-semibold transition-colors"
+				type="button"
+				class="inline-flex items-center gap-1.5 rounded-[calc(var(--radius)-0.15rem)] px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10 pointer-coarse:px-4 pointer-coarse:text-sm"
 				class:bg-surface={modo === m.v}
 				class:text-navy={modo === m.v}
 				class:shadow-xs={modo === m.v}
@@ -36,7 +37,12 @@
 	</div>
 
 	{#if loja.dados.pipelines.length > 1 && modo === 'quadro'}
-		<Select bind:value={loja.pipelineAtivo} aria-label="Funil" wrapperClass="w-44">
+		<!-- No celular ocupa o que sobra ao lado do Quadro/Lista (sem empurrar a linha). -->
+		<Select
+			bind:value={loja.pipelineAtivo}
+			aria-label="Funil"
+			wrapperClass="min-w-0 flex-1 sm:w-44 sm:flex-none"
+		>
 			{#each loja.dados.pipelines as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
 		</Select>
 	{/if}

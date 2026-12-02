@@ -123,6 +123,11 @@
 		{ id: 'acoes', accessorFn: () => '', enableSorting: false, meta: { label: '', thClass: 'text-right' } }
 	];
 
+	// No toque, Editar e Abrir viram alvos de 44px (o mínimo confortável para o
+	// dedo); com mouse continuam links de texto do mesmo tamanho de antes.
+	const alvoToque =
+		'pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center pointer-coarse:px-2';
+
 	let novoAberto = $state(false);
 	let editando = $state<Projeto | null>(null);
 
@@ -139,14 +144,20 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-	<div>
+	<div class="min-w-0">
 		<h1 class="text-base font-semibold text-navy">Projetos</h1>
 		<p class="text-sm text-grey">Onde cada projeto está hospedado, em que banco e com que acessos</p>
 	</div>
-	<div class="flex flex-wrap items-end gap-2">
+	<div class="flex flex-wrap items-end gap-2 max-sm:w-full">
 		<!-- Um formulário só: buscar e filtrar mandam tudo junto, senão filtrar
-		     apagaria a busca (e vice-versa). -->
-		<form class="flex flex-wrap items-end gap-2" method="GET">
+		     apagaria a busca (e vice-versa).
+		     No celular vira uma grade de duas linhas: busca + Filtrar em cima,
+		     status + grade/lista embaixo (o `order` muda só a posição na tela).
+		     Do sm em diante segue a fila de sempre. -->
+		<form
+			class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:flex sm:w-auto sm:flex-wrap"
+			method="GET"
+		>
 			<!-- Filtrar não pode jogar quem está na lista de volta para a grade. -->
 			{#if data.visao === 'lista'}<input type="hidden" name="visao" value="lista" />{/if}
 			<Input
@@ -155,43 +166,49 @@
 				placeholder="Buscar por nome"
 				aria-label="Buscar projeto por nome"
 				bind:value={q}
-				wrapperClass="w-52"
+				wrapperClass="min-w-0 sm:w-52"
 			/>
 			<Select
 				name="status"
 				bind:value={status}
 				onchange={(e) => aplicaStatus(e.currentTarget.value)}
 				aria-label="Filtrar por status"
-				wrapperClass="w-44"
+				wrapperClass="min-w-0 max-sm:order-3 sm:w-44"
 			>
 				<option value="">Todos os status</option>
 				{#each PROJETO_STATUS as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 			</Select>
-			<Button variant="secondary" type="submit">Filtrar</Button>
+			<Button variant="secondary" type="submit" class="max-sm:order-2">Filtrar</Button>
+			<!-- Links, não campos: dentro do <form> só para dividir a linha com o
+			     status no celular. No toque cada botão tem 44×40 e o grupo fica
+			     com a altura do campo ao lado. -->
+			<div
+				class="inline-flex gap-0.5 rounded-[var(--radius)] bg-bg p-1 max-sm:order-4 pointer-coarse:p-0.5"
+				role="group"
+				aria-label="Modo de visualização"
+			>
+				{#each VISOES as v (v.key)}
+					{@const Icone = v.icon}
+					{@const ativa = data.visao === v.key}
+					<a
+						href={hrefVisao(v.key)}
+						title={v.label}
+						aria-label={`Ver em ${v.label.toLowerCase()}`}
+						aria-current={ativa ? 'true' : undefined}
+						class="grid size-9 place-items-center rounded-[var(--radius-sm)] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 pointer-coarse:h-10 pointer-coarse:w-11 {ativa
+							? 'bg-surface text-navy shadow-sm'
+							: 'text-slate hover:text-navy'}"
+					>
+						<Icone size={16} />
+					</a>
+				{/each}
+			</div>
 		</form>
-		<div
-			class="inline-flex gap-0.5 rounded-[var(--radius)] bg-bg p-1"
-			role="group"
-			aria-label="Modo de visualização"
-		>
-			{#each VISOES as v (v.key)}
-				{@const Icone = v.icon}
-				{@const ativa = data.visao === v.key}
-				<a
-					href={hrefVisao(v.key)}
-					title={v.label}
-					aria-label={`Ver em ${v.label.toLowerCase()}`}
-					aria-current={ativa ? 'true' : undefined}
-					class="grid size-9 place-items-center rounded-[var(--radius-sm)] no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 {ativa
-						? 'bg-surface text-navy shadow-sm'
-						: 'text-slate hover:text-navy'}"
-				>
-					<Icone size={16} />
-				</a>
-			{/each}
-		</div>
 		{#if podeEditar(perms, 'projetos')}
-			<Button onclick={() => (novoAberto = true)}>+ Novo projeto</Button>
+			<!-- No celular a ação principal sobe para o topo, na largura toda. -->
+			<Button onclick={() => (novoAberto = true)} class="max-sm:order-first max-sm:w-full"
+				>+ Novo projeto</Button
+			>
 		{/if}
 	</div>
 </div>
@@ -212,15 +229,17 @@
 				{@const tecs = tecnologias(p)}
 				<tr class="border-b border-grey-200/60 last:border-0 hover:bg-bg">
 					<td class="px-4 py-3">
-						<div class="flex items-center gap-2.5">
+						<div class="flex min-w-0 items-center gap-2.5">
 							<span
-								class="grid size-8 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold text-white shadow-sm {corAvatar(
+								class="grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white shadow-sm {corAvatar(
 									p.nome
 								)}">{iniciais(p.nome)}</span
 							>
+							<!-- No toque o link cresce para 44px sem mexer na altura da linha. -->
 							<a
 								href={`/projetos/${p.id}`}
-								class="font-medium text-navy no-underline hover:text-brand">{p.nome}</a
+								class="min-w-0 break-words font-medium text-navy no-underline hover:text-brand pointer-coarse:-my-3 pointer-coarse:py-3"
+								>{p.nome}</a
 							>
 						</div>
 					</td>
@@ -231,11 +250,12 @@
 					</td>
 					<td class="px-4 py-3">
 						{#if p.url}
+							<!-- No toque o link do site ganha 44px (margem negativa: a linha não cresce). -->
 							<a
 								href={urlAbsoluta(p.url)}
 								target="_blank"
 								rel="noopener"
-								class="inline-flex items-center gap-1 text-brand no-underline hover:underline"
+								class="inline-flex items-center gap-1 text-brand no-underline hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11"
 								title={p.url}
 							>
 								<MarcaIcon texto={p.url} size={12} />{urlCurta(p.url)}<ExternalLink size={11} />
@@ -260,7 +280,7 @@
 									/>
 								{:else}
 									<span
-										class="grid size-6 place-items-center rounded-full text-[0.6rem] font-semibold text-white {corAvatar(
+										class="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tracking-tight text-white {corAvatar(
 											p.responsavel.nome
 										)}">{iniciais(p.responsavel.nome)}</span
 									>
@@ -273,16 +293,16 @@
 					</td>
 					<td class="px-4 py-3 tabular-nums text-slate">{fmtQuando(p.updated_at)}</td>
 					<td class="px-4 py-3">
-						<div class="flex items-center justify-end gap-3">
+						<div class="flex items-center justify-end gap-3 pointer-coarse:-mr-2 pointer-coarse:gap-1">
 							{#if podeEditar(perms, 'projetos')}
 								<button
 									type="button"
-									class="text-slate hover:text-navy"
+									class="text-slate hover:text-navy {alvoToque}"
 									onclick={() => (editando = p)}>Editar</button
 								>
 							{/if}
 							<a
-								class="font-medium text-brand no-underline hover:underline"
+								class="font-medium text-brand no-underline hover:underline {alvoToque}"
 								href={`/projetos/${p.id}`}>Abrir</a
 							>
 						</div>
@@ -295,7 +315,10 @@
 	<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 		{#each data.projetos as p (p.id)}
 			{@const tecs = tecnologias(p)}
-			<Card class="flex flex-col gap-3 transition-shadow hover:shadow-md">
+			<!-- No toque o cartão inteiro abre o projeto: o ::after do nome cobre o
+			     cartão (relative), e o que leva a outro lugar (endereço, Editar,
+			     Abrir) fica por cima com relative z-10. Com mouse, segue como era. -->
+			<Card class="relative flex min-w-0 flex-col gap-3 transition-shadow hover:shadow-md">
 				<div class="flex items-start gap-3">
 					<span
 						class="grid size-12 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-sm {corAvatar(
@@ -306,21 +329,26 @@
 						<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 							<a
 								href={`/projetos/${p.id}`}
-								class="truncate font-semibold text-navy no-underline hover:text-brand">{p.nome}</a
+								title={p.nome}
+								class="max-w-full truncate font-semibold text-navy no-underline hover:text-brand pointer-coarse:-my-2.5 pointer-coarse:py-2.5 pointer-coarse:after:absolute pointer-coarse:after:inset-0 pointer-coarse:after:rounded-[var(--radius-lg)] pointer-coarse:after:content-['']"
+								>{p.nome}</a
 							>
 							<Badge tone={projetoStatusTone(p.status)} class={projetoStatusClasse(p.status)}
 							>{projetoStatusLabel(p.status)}</Badge
 						>
 						</div>
 						{#if p.url}
+							<!-- No toque o endereço ganha uma linha de 40px só dele, para não
+							     abrir o site quando a intenção era abrir o projeto. -->
 							<a
 								href={urlAbsoluta(p.url)}
 								target="_blank"
 								rel="noopener"
-								class="mt-0.5 inline-flex items-center gap-1 text-xs text-brand no-underline hover:underline"
+								class="relative z-10 mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-brand no-underline hover:underline pointer-coarse:min-h-10"
 								title={p.url}
 							>
-								<MarcaIcon texto={p.url} size={12} />{urlCurta(p.url)}<ExternalLink size={11} />
+								<MarcaIcon texto={p.url} size={12} /><span class="truncate">{urlCurta(p.url)}</span
+								><ExternalLink size={11} class="shrink-0" />
 							</a>
 						{:else}
 							<p class="mt-0.5 text-xs text-grey">Atualizado em {fmtQuando(p.updated_at)}</p>
@@ -353,23 +381,23 @@
 							{:else}
 								<span
 									title={p.responsavel.nome}
-									class="grid size-6 place-items-center rounded-full text-[0.6rem] font-semibold text-white {corAvatar(
+									class="grid size-6 place-items-center rounded-full text-xs font-semibold tracking-tight text-white {corAvatar(
 										p.responsavel.nome
 									)}">{iniciais(p.responsavel.nome)}</span
 								>
 							{/if}
 						{/if}
 					</div>
-					<div class="flex items-center gap-3">
+					<div class="flex items-center gap-3 pointer-coarse:-mr-2 pointer-coarse:gap-1">
 						{#if podeEditar(perms, 'projetos')}
 							<button
 								type="button"
-								class="text-sm text-slate hover:text-navy"
+								class="relative z-10 text-sm text-slate hover:text-navy {alvoToque}"
 								onclick={() => (editando = p)}>Editar</button
 							>
 						{/if}
 						<a
-							class="text-sm font-medium text-brand no-underline hover:underline"
+							class="relative z-10 text-sm font-medium text-brand no-underline hover:underline {alvoToque}"
 							href={`/projetos/${p.id}`}>Abrir</a
 						>
 					</div>

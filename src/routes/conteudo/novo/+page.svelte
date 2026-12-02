@@ -6,7 +6,8 @@
 
 <Breadcrumb items={[{ label: 'Calendário Editorial', href: '/calendario' }, { label: 'Novo' }]} />
 
-<Card>
+<!-- max-w-5xl: no computador largo o formulário não estica a 1200px+. -->
+<Card class="max-w-5xl">
 	<h1 class="text-sm font-semibold text-navy mb-4">Novo conteúdo</h1>
 	<ConteudoForm
 		conteudo={form?.values ?? null}

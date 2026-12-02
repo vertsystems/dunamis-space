@@ -182,13 +182,14 @@
 			<Icon name="clock" size={16} /> Meu Ponto
 			<span class="text-sm font-normal text-grey">· {formatDateBR(ponto.dataHoje)}</span>
 		</h2>
+		<!-- No toque o alvo cresce para 44px; a margem negativa mantém a altura da linha. -->
 		<button
 			type="button"
 			onclick={() => (historicoAberto = true)}
-			class="text-xs text-brand hover:underline"
+			class="text-xs text-brand hover:underline pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
 		>
 			Ver histórico e pedir ajuste
-			{#if pendentes.length}<span class="ml-1 rounded-full bg-brand-amber/20 px-1.5 py-px text-[0.65rem] font-semibold text-[#7a5310]">{pendentes.length}</span>{/if}
+			{#if pendentes.length}<span class="ml-1 rounded-full bg-brand-amber/20 px-1.5 py-px text-[11px] font-semibold text-[#7a5310]">{pendentes.length}</span>{/if}
 		</button>
 	</div>
 
@@ -201,7 +202,8 @@
 					<span class="font-mono text-sm tabular-nums text-slate">{relogio}</span>
 				</div>
 
-				<ol class="grid gap-2 sm:grid-cols-4">
+				<!-- Dois por linha no celular: as quatro batidas empilhadas ocupavam meia tela. -->
+				<ol class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 					{#each BATIDAS as b (b.campo)}
 						{@const valor = hoje?.[b.campo] ?? null}
 						{@const ehProxima = proxima === b.campo}
@@ -212,8 +214,8 @@
 									? 'border-brand/40 bg-brand/5'
 									: 'border-grey-200 bg-bg'}"
 						>
-							<div class="flex items-center gap-1.5 text-[0.68rem] font-semibold tracking-wide uppercase {valor ? 'text-[#067647]' : ehProxima ? 'text-brand' : 'text-grey'}">
-								<Icon name={b.icon} size={12} />
+							<div class="flex items-start gap-1.5 text-xs leading-tight font-semibold uppercase {valor ? 'text-[#067647]' : ehProxima ? 'text-brand' : 'text-grey'}">
+								<span class="mt-px shrink-0"><Icon name={b.icon} size={12} /></span>
 								{b.label}
 							</div>
 							<div class="mt-0.5 text-lg font-semibold tabular-nums {valor ? 'text-navy' : 'text-grey/60'}">
@@ -302,7 +304,7 @@
 					<button
 						type="button"
 						onclick={() => cancelarAjuste(a.id)}
-						class="shrink-0 text-xs text-grey hover:text-brand-danger hover:underline"
+						class="shrink-0 text-xs text-grey hover:text-brand-danger hover:underline pointer-coarse:-my-2 pointer-coarse:min-h-11 pointer-coarse:px-1"
 					>
 						Cancelar
 					</button>
@@ -318,13 +320,15 @@
 			{@const saldo = saldoDoDia(registro, data, ponto.jornada, ponto.dataHoje)}
 			{@const pendente = ajustePendenteDe.get(data)}
 			<li class="py-2">
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<div class="w-32 shrink-0 text-sm">
+				<!-- Celular: data, horas e saldo na primeira linha; batidas e o botão na segunda
+				     (a ordem visual vem do order-*). Do sm para cima, uma linha só, como antes. -->
+				<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 sm:flex sm:flex-wrap sm:gap-y-1">
+					<div class="order-1 text-sm sm:order-none sm:w-32 sm:shrink-0">
 						<span class="text-navy">{formatDateBR(data)}</span>
 						<span class="ml-1 text-xs text-grey">{DIAS[diaSemana(data)].curto}</span>
 					</div>
 
-					<div class="flex-1 font-mono text-xs tabular-nums text-slate">
+					<div class="order-4 col-span-2 min-w-0 font-mono text-xs tabular-nums text-slate sm:order-none sm:flex-1">
 						{#if registro?.entrada}
 							{horaSP(registro.entrada) || '--:--'} · {horaSP(registro.almoco_saida) || '--:--'} · {horaSP(registro.almoco_volta) || '--:--'} · {horaSP(registro.saida) || '--:--'}
 						{:else if esperadoDia}
@@ -334,17 +338,17 @@
 						{/if}
 					</div>
 
-					<div class="w-16 shrink-0 text-right text-sm tabular-nums text-navy">
+					<div class="order-2 text-right text-sm tabular-nums text-navy sm:order-none sm:w-16 sm:shrink-0">
 						{trab ? formatMinutos(trab) : '—'}
 					</div>
-					<div class="w-16 shrink-0 text-right text-sm tabular-nums {saldoTone(saldo) === 'danger' ? 'text-brand-danger' : saldoTone(saldo) === 'success' ? 'text-[#067647]' : 'text-grey'}">
+					<div class="order-3 text-right text-sm tabular-nums sm:order-none sm:w-16 sm:shrink-0 {saldoTone(saldo) === 'danger' ? 'text-brand-danger' : saldoTone(saldo) === 'success' ? 'text-[#067647]' : 'text-grey'}">
 						{saldo ? formatSaldo(saldo) : '—'}
 					</div>
 
 					<button
 						type="button"
 						onclick={() => (ajusteData === data ? (ajusteData = null) : abrirAjuste(data))}
-						class="shrink-0 text-xs {pendente ? 'text-[#7a5310]' : 'text-brand'} hover:underline"
+						class="order-5 shrink-0 justify-self-end text-xs whitespace-nowrap {pendente ? 'text-[#7a5310]' : 'text-brand'} hover:underline sm:order-none pointer-coarse:min-h-11 pointer-coarse:px-1"
 					>
 						{pendente ? 'Editar pedido' : 'Pedir ajuste'}
 					</button>
@@ -360,12 +364,12 @@
 					>
 						<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 							{#each CAMPOS as campo (campo)}
-								<label class="block">
-									<span class="mb-1 block text-[0.68rem] font-medium text-grey uppercase">{batida(campo).label}</span>
+								<label class="block min-w-0">
+									<span class="mb-1 block text-xs font-medium text-grey uppercase">{batida(campo).label}</span>
 									<input
 										type="time"
 										bind:value={ajusteHoras[campo]}
-										class="h-9 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-sm text-navy focus:border-brand focus:outline-none"
+										class="h-9 w-full min-w-0 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-sm text-navy focus:border-brand focus:outline-none pointer-coarse:h-11"
 									/>
 								</label>
 							{/each}
@@ -374,9 +378,10 @@
 							bind:value={ajusteMotivo}
 							rows="2"
 							placeholder="Motivo do ajuste (ex.: esqueci de bater a saída)"
+							aria-label="Motivo do ajuste"
 							class="mt-2 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-2 text-sm text-navy focus:border-brand focus:outline-none"
 						></textarea>
-						<div class="mt-2 flex items-center justify-end gap-2">
+						<div class="mt-2 flex items-center justify-end gap-2 max-sm:*:flex-1">
 							<Button variant="ghost" size="sm" onclick={() => (ajusteData = null)}>Cancelar</Button>
 							<Button
 								type="submit"
@@ -399,7 +404,7 @@
 			<ul class="space-y-1.5">
 				{#each decididos as a (a.id)}
 					<li class="flex items-start justify-between gap-3 text-sm">
-						<div class="min-w-0">
+						<div class="min-w-0 break-words">
 							<span class="text-navy">{formatDateBR(a.data)}</span>
 							<span class="ml-1 text-xs text-grey">{a.motivo}</span>
 							{#if a.resposta}<span class="block text-xs text-grey">Resposta: {a.resposta}</span>{/if}

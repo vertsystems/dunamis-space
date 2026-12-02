@@ -125,7 +125,7 @@
 	{/if}
 
 	<Card class="mb-4">
-		<Select label="Cliente" bind:value={selecionado} wrapperClass="max-w-md">
+		<Select label="Cliente" bind:value={selecionado} wrapperClass="w-full max-w-md">
 			<option value="">— Selecione um cliente —</option>
 			{#each data.clientes as c (c.id)}
 				{@const r = resumo.get(c.id)}
@@ -156,10 +156,10 @@
 			</div>
 		</Card>
 	{:else}
-		<Card padding="lg">
+		<Card padding="lg" class="max-sm:p-4">
 			<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<div class="flex items-center gap-2">
-					<h2 class="text-sm font-semibold text-navy">{clienteSel.nome}</h2>
+				<div class="flex min-w-0 flex-wrap items-center gap-2">
+					<h2 class="min-w-0 text-sm font-semibold text-navy wrap-break-word">{clienteSel.nome}</h2>
 					<Badge tone="neutral">{statusLabel(clienteSel.status)}</Badge>
 				</div>
 				<span class="text-sm text-slate tabular-nums">{done}/{total} concluídos · {pct}%</span>
@@ -174,17 +174,23 @@
 
 			<ul class="flex flex-col gap-1">
 				{#each itensSel as item (item.id)}
-					<li class="flex items-center gap-3 rounded-[var(--radius)] px-2 py-2 hover:bg-bg">
+					<li class="flex items-center gap-3 rounded-[var(--radius)] px-2 py-2 hover:bg-bg pointer-coarse:gap-1 pointer-coarse:py-0.5 pointer-coarse:pl-0">
 						{#if podeEditar(perms, 'onboarding')}
+							<!-- No toque o botão tem 44px e a caixinha de 20px fica no meio
+							     (o alvo do dedo cresce, o desenho não). -->
 							<button
 								type="button"
 								onclick={() => toggle(item)}
 								aria-label={item.concluido ? 'Desmarcar' : 'Concluir'}
-								class="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border transition-colors {item.concluido
-									? 'border-brand-green bg-brand-green text-white'
-									: 'border-grey-200 text-transparent hover:border-brand-green'}"
+								class="group grid shrink-0 place-items-center pointer-coarse:size-11"
 							>
-								<Icon name="check" size={14} />
+								<span
+									class="flex size-5 items-center justify-center rounded-[var(--radius-sm)] border transition-colors {item.concluido
+										? 'border-brand-green bg-brand-green text-white'
+										: 'border-grey-200 text-transparent group-hover:border-brand-green'}"
+								>
+									<Icon name="check" size={14} />
+								</span>
 							</button>
 						{:else}
 							<span
@@ -195,7 +201,7 @@
 								<Icon name="check" size={14} />
 							</span>
 						{/if}
-						<span class="flex-1 text-sm {item.concluido ? 'text-grey line-through' : 'text-navy'}">
+						<span class="min-w-0 flex-1 text-sm wrap-break-word {item.concluido ? 'text-grey line-through' : 'text-navy'}">
 							{item.texto}
 						</span>
 						{#if podeExcluir(perms, 'onboarding')}
@@ -215,18 +221,20 @@
 					method="POST"
 					action="?/item_add"
 					use:enhance={addEnhance}
-					class="mt-4 flex items-end gap-2 border-t border-grey-200 pt-4"
+					class="mt-4 flex flex-wrap items-end gap-2 border-t border-grey-200 pt-4"
 				>
+					<!-- Celular: campo na largura toda e o botão embaixo; lado a lado o
+					     campo ficava com ~150px e cortava o que se digitava. -->
 					<input type="hidden" name="cliente_id" value={selecionado} />
 					<Input
 						name="texto"
 						placeholder="Adicionar item ao checklist..."
 						aria-label="Novo item do checklist"
 						bind:value={novoTexto}
-						wrapperClass="flex-1"
+						wrapperClass="min-w-0 basis-full sm:basis-0 sm:flex-1"
 						required
 					/>
-					<Button type="submit" loading={adicionando}>+ Adicionar</Button>
+					<Button type="submit" class="max-sm:w-full" loading={adicionando}>+ Adicionar</Button>
 				</form>
 			{/if}
 		</Card>

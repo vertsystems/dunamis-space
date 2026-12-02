@@ -2,6 +2,7 @@
 	import { CONTEUDO_TIPO, CONTEUDO_STATUS_GRUPOS, CONTEUDO_STATUS_PADRAO, CONTEUDO_REDE } from '$lib/conteudo';
 	import { Button, Input, Select, Textarea, Checkbox, FormShell } from '$lib/components/ui';
 	import ResponsavelPicker from '$lib/components/ResponsavelPicker.svelte';
+	import Icon from '$lib/components/Icon.svelte';
 
 	let {
 		conteudo = null,
@@ -72,9 +73,45 @@
 	}
 </script>
 
-<!-- Só entra no rodapé na edição (quem abriu o form passou o onDelete). -->
+<!-- Só entra no rodapé na edição (quem abriu o form passou o onDelete).
+     No celular vira só a lixeira: com o texto inteiro, os três botões não cabiam
+     na folha de 390px e o "Salvar alterações" saía cortado. -->
 {#snippet botaoExcluir()}
-	<Button variant="danger" type="button" onclick={() => onDelete?.()}>Excluir conteúdo</Button>
+	<Button
+		variant="danger"
+		type="button"
+		onclick={() => onDelete?.()}
+		aria-label="Excluir conteúdo"
+		title="Excluir conteúdo"
+		class="max-sm:px-3"
+	>
+		<Icon name="trash" size={16} class="sm:hidden" /><span class="max-sm:hidden">Excluir conteúdo</span>
+	</Button>
+{/snippet}
+
+<!-- Opções em pílula (Tipo, Redes): o rótulo inteiro é o alvo; no toque ele
+     tem 44px de altura. -->
+{#snippet pilulas(legenda: string, nome: string, opcoes: readonly { value: string; label: string }[], marcados: string[])}
+	<fieldset class="md:col-span-12">
+		<legend class="mb-1.5 block text-sm font-medium text-navy">{legenda}</legend>
+		<div class="flex flex-wrap gap-1.5">
+			{#each opcoes as o (o.value)}
+				<label class="cursor-pointer">
+					<input
+						type="checkbox"
+						name={nome}
+						value={o.value}
+						checked={marcados.includes(o.value)}
+						class="peer sr-only"
+					/>
+					<span
+						class="inline-flex items-center rounded-full bg-bg px-3.5 py-1.5 text-sm font-medium text-slate transition-colors hover:bg-grey-200/70 peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30 pointer-coarse:min-h-11 pointer-coarse:px-4"
+						>{o.label}</span
+					>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 {/snippet}
 
 <FormShell
@@ -119,50 +156,27 @@
 			{#each horasOpcoes as hora (hora)}<option value={hora}>{hora}</option>{/each}
 		</Select>
 
-		<div class="md:col-span-12">
-			<span class="block text-sm font-medium text-navy mb-1.5">Tipo</span>
-			<div class="flex flex-wrap gap-1.5">
-				{#each CONTEUDO_TIPO as t (t.value)}
-					<label class="cursor-pointer">
-						<input
-							type="checkbox"
-							name="tipos"
-							value={t.value}
-							checked={(conteudo?.tipos ?? (conteudo?.tipo ? [conteudo.tipo] : ['feed'])).includes(t.value)}
-							class="peer sr-only"
-						/>
-						<span
-							class="inline-flex rounded-full bg-bg px-3.5 py-1.5 text-sm font-medium text-slate transition-colors hover:bg-grey-200/70 peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30"
-							>{t.label}</span
-						>
-					</label>
-				{/each}
-			</div>
-		</div>
+		{@render pilulas(
+			'Tipo',
+			'tipos',
+			CONTEUDO_TIPO,
+			conteudo?.tipos ?? (conteudo?.tipo ? [conteudo.tipo] : ['feed'])
+		)}
 
-		<div class="md:col-span-12">
-			<span class="block text-sm font-medium text-navy mb-1.5">Redes sociais</span>
-			<div class="flex flex-wrap gap-1.5">
-				{#each CONTEUDO_REDE as r (r.value)}
-					<label class="cursor-pointer">
-						<input
-							type="checkbox"
-							name="redes"
-							value={r.value}
-							checked={(conteudo?.redes ?? []).includes(r.value)}
-							class="peer sr-only"
-						/>
-						<span
-							class="inline-flex rounded-full bg-bg px-3.5 py-1.5 text-sm font-medium text-slate transition-colors hover:bg-grey-200/70 peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30"
-							>{r.label}</span
-						>
-					</label>
-				{/each}
-			</div>
-		</div>
+		{@render pilulas('Redes sociais', 'redes', CONTEUDO_REDE, conteudo?.redes ?? [])}
 
 		<ResponsavelPicker {colaboradores} value={conteudo?.responsavel_id ?? null} wrapperClass="md:col-span-12" />
-		<Input label="URL da arte" name="arte_url" value={v('arte_url')} placeholder="link do Drive/imagem" wrapperClass="md:col-span-4" />
+		<!-- inputmode e não type="url": teclado de endereço no celular sem passar a
+		     recusar o que já se cola hoje (link sem https://). -->
+		<Input
+			label="URL da arte"
+			name="arte_url"
+			value={v('arte_url')}
+			placeholder="link do Drive/imagem"
+			inputmode="url"
+			autocomplete="off"
+			wrapperClass="md:col-span-4"
+		/>
 
 		<Textarea label="Legenda" name="legenda" rows={4} value={v('legenda')} wrapperClass="md:col-span-12" />
 

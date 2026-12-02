@@ -30,7 +30,7 @@
 		<h2 class="flex items-center gap-2 text-sm font-semibold text-navy">
 			<Icon name="pagsup" size={17} /> Pag's Up
 		</h2>
-		<a class="text-xs text-brand hover:underline" href="/dtools/pagsup">Abrir Pag's Up</a>
+		<a class="inline-flex items-center text-xs text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:text-sm" href="/dtools/pagsup">Abrir Pag's Up</a>
 	</div>
 
 	{#if resumo.clientes.length}
@@ -44,15 +44,17 @@
 					<div class="mb-1.5 truncate text-xs font-semibold text-navy" title={c.nome}>
 						{c.nome}
 					</div>
-					<div class="grid grid-cols-3 gap-1.5">
+					<!-- Os dois valores em reais levam a sobra; a contagem de serviços é
+					     curta e fica com o que precisa. -->
+					<div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
 						<div class="rounded-[var(--radius-sm)] bg-bg px-2 py-1.5">
-							<div class="text-[0.6rem] font-semibold uppercase tracking-wide text-grey">Pago</div>
-							<!-- Encolhe a fonte até caber (mesma ação dos chips do Pag's Up):
-							     truncar "R$ 27.139,55" viraria "R$ 27.1…", que não informa nada.
-							     Piso de 8px: medido, segura até a casa do milhão sem cortar. -->
+							<div class="text-xs font-semibold uppercase tracking-wide text-grey whitespace-nowrap">Pago</div>
+							<!-- Encolhe a fonte até caber: truncar "R$ 27.139,55" viraria
+							     "R$ 27.1…", que não informa nada. Piso de 12px (o mínimo de leitura;
+							     era 8px): a coluna da contagem cedeu espaço para os valores. -->
 							<div
-								use:caberEmUmaLinha={{ max: 14, min: 8 }}
-								class="mt-0.5 max-w-full overflow-hidden whitespace-nowrap font-semibold tabular-nums {c.pagoMes >
+								use:caberEmUmaLinha={{ max: 14, min: 12 }}
+								class="mt-0.5 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold tabular-nums {c.pagoMes >
 								0
 									? 'text-brand-green'
 									: 'text-grey'}"
@@ -62,12 +64,12 @@
 							</div>
 						</div>
 						<div class="rounded-[var(--radius-sm)] bg-bg px-2 py-1.5">
-							<div class="text-[0.6rem] font-semibold uppercase tracking-wide text-grey">
+							<div class="text-xs font-semibold uppercase tracking-wide text-grey whitespace-nowrap">
 								Próx. 7d
 							</div>
 							<div
-								use:caberEmUmaLinha={{ max: 14, min: 8 }}
-								class="mt-0.5 max-w-full overflow-hidden whitespace-nowrap font-semibold tabular-nums {c.aPagar7 >
+								use:caberEmUmaLinha={{ max: 14, min: 12 }}
+								class="mt-0.5 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold tabular-nums {c.aPagar7 >
 								0
 									? 'text-navy'
 									: 'text-grey'}"
@@ -77,7 +79,7 @@
 							</div>
 						</div>
 						<div class="rounded-[var(--radius-sm)] bg-bg px-2 py-1.5">
-							<div class="text-[0.6rem] font-semibold uppercase tracking-wide text-grey">
+							<div class="text-xs font-semibold uppercase tracking-wide text-grey whitespace-nowrap">
 								Serviços
 							</div>
 							<div

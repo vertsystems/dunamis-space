@@ -62,12 +62,13 @@
 				Instagram, e o que fica guardado é a chave que ele gera, criptografada e válida por 60 dias.
 			</p>
 		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			<span class="inline-flex flex-col items-end">
-				<Button variant="secondary" disabled title="Disponível na Fase 2"><Plug size={16} /> Conectar Instagram</Button>
-				<span class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-grey">Disponível na Fase 2</span>
+		<!-- No celular os dois botões ocupam a linha toda, um embaixo do outro. -->
+		<div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+			<span class="inline-flex flex-col items-end max-sm:items-stretch max-sm:text-center">
+				<Button variant="secondary" disabled title="Disponível na Fase 2" class="max-sm:w-full"><Plug size={16} /> Conectar Instagram</Button>
+				<span class="mt-1 text-xs font-semibold uppercase tracking-wide text-grey">Disponível na Fase 2</span>
 			</span>
-			<Button onclick={() => (aberto = true)}><Plus size={16} /> Adicionar conta (simulação)</Button>
+			<Button onclick={() => (aberto = true)} class="max-sm:w-full"><Plus size={16} /> Adicionar conta (simulação)</Button>
 		</div>
 	</div>
 
@@ -98,7 +99,7 @@
 								<span class="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f9a8d4] to-[#a78bfa] text-sm font-bold text-white uppercase">{c.usuario[0]}</span>
 							{/if}
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-semibold text-navy">@{c.usuario}</p>
+								<p class="truncate text-sm font-semibold text-navy" title="@{c.usuario}">@{c.usuario}</p>
 								<p class="text-xs text-grey">{validade(c)}</p>
 							</div>
 							<Badge tone={STATUS_CONTA[c.status].tom}>{STATUS_CONTA[c.status].rotulo}</Badge>
@@ -119,6 +120,7 @@
 
 <Modal open={aberto} title="Adicionar conta (simulação)" subtitle="Na Fase 1 a conta publica de mentira: serve para testar o painel." onClose={() => (aberto = false)}>
 	<form
+		id="plany-nova-conta"
 		class="space-y-4"
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -133,9 +135,9 @@
 		</Select>
 		<Input label="@ da conta" name="usuario" placeholder="@nomedaconta" bind:value={novoUsuario} erro={erro} autocomplete="off" />
 		<p class="text-xs text-grey">Nada de senha: a conta só vai ser ligada de verdade pelo login oficial do Instagram, na Fase 2.</p>
-		<div class="flex justify-end gap-2">
-			<Button variant="ghost" onclick={() => (aberto = false)}>Cancelar</Button>
-			<Button type="submit">Adicionar</Button>
-		</div>
 	</form>
+	{#snippet rodape()}
+		<Button variant="ghost" onclick={() => (aberto = false)}>Cancelar</Button>
+		<Button type="submit" form="plany-nova-conta">Adicionar</Button>
+	{/snippet}
 </Modal>

@@ -78,7 +78,10 @@
 
 	{@render children()}
 
-	<div class="flex items-center gap-2 {footerClass}">
+	<!-- data-form-rodape: dentro de um Modal, no celular, o Modal gruda esta faixa
+	     no pé da folha (ver o <style> de Modal.svelte). flex-wrap: com um botão
+	     extra (Excluir) e tela estreita, ele desce de linha em vez de vazar. -->
+	<div data-form-rodape class="flex flex-wrap items-center gap-2 {footerClass}">
 		<Button type="submit" loading={saving}>{submitLabel}</Button>
 		<Button variant="secondary" onclick={() => (onCancel ? onCancel() : goto(cancelHref))}>
 			Cancelar

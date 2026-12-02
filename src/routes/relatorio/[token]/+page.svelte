@@ -47,7 +47,7 @@
 </svelte:head>
 
 {#if data.senha}
-	<main class="grid min-h-screen place-items-center bg-bg px-4">
+	<main class="grid min-h-dvh place-items-center bg-bg px-4 py-8">
 		<Card class="w-full max-w-sm">
 			<img src={logo} alt="Dunamis Space" class="mb-5 h-[22px] w-auto" />
 			<h1 class="flex items-center gap-2 text-lg font-bold text-navy"><Lock size={18} /> Relatório protegido</h1>
@@ -74,13 +74,13 @@
 						required
 						aria-label="Senha"
 						placeholder="Senha"
-						class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy-900 focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+						class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy-900 pointer-coarse:h-11 focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
 					/>
 					{#if form?.erro}<p class="text-xs font-medium text-[#b42318]">{form.erro}</p>{/if}
 					<button
 						type="submit"
 						disabled={enviando}
-						class="h-10 w-full rounded-[var(--radius)] bg-brand text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+						class="h-10 w-full rounded-[var(--radius)] bg-brand text-sm font-semibold text-white pointer-coarse:h-11 transition-opacity hover:opacity-90 disabled:opacity-60"
 					>
 						{enviando ? 'Entrando…' : 'Ver o relatório'}
 					</button>
@@ -103,13 +103,13 @@
 	{@const taxa = resultadosValem ? d.conversao.converteram / d.conversao.visitas : null}
 	{@const titulos = new Map(d.titulos.map((t) => [t.caminho, t.titulo]))}
 	{@const paises = new Map(d.lugares.paises.map((x) => [x.pais, x.visitas]))}
-	<main class="min-h-screen bg-bg px-4 py-8 print:bg-white print:py-0 sm:py-10">
+	<main class="min-h-dvh bg-bg px-[max(1rem,env(safe-area-inset-left))] pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 print:bg-white print:py-0 sm:pb-10 sm:pt-10">
 		<div class="mx-auto w-full max-w-5xl">
 			<header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div class="min-w-0">
 					<img src={logo} alt="Dunamis Space" class="mb-4 h-[22px] w-auto" />
-					<p class="text-[11px] font-bold uppercase tracking-wider text-grey">Relatório de acessos</p>
-					<h1 class="truncate text-2xl font-bold text-navy-900">{nome}</h1>
+					<p class="text-xs font-bold uppercase tracking-wider text-grey">Relatório de acessos</p>
+					<h1 class="text-xl font-bold break-words text-navy-900 sm:text-2xl">{nome}</h1>
 					<p class="mt-1 text-sm text-slate">
 						{rotuloPeriodo(d.de, d.ate)}
 						{#if d.site.dominio}
@@ -117,16 +117,17 @@
 						{/if}
 					</p>
 				</div>
-				<div class="flex flex-wrap items-center gap-2 print:hidden">
+				<div class="flex flex-wrap items-center gap-2 print:hidden max-sm:w-full">
 					{#if !d.travado}
-						<nav class="inline-flex flex-wrap rounded-full bg-surface p-0.5 shadow-xs" aria-label="Período">
+						<!-- No celular as cinco escolhas quebram linha (rolando, "12 meses" ficava escondido). -->
+						<nav class="inline-flex max-w-full flex-wrap rounded-full bg-surface p-0.5 shadow-xs max-sm:w-full max-sm:justify-center max-sm:rounded-[var(--radius-lg)]" aria-label="Período">
 							{#each ESCOLHAS_DO_PORTAL as e (e.p)}
 								{@const ativo = data.pedido === e.p || (!data.pedido && e.p === '30d')}
 								<a
 									href="?p={e.p}"
 									data-sveltekit-noscroll
 									aria-current={ativo ? 'true' : undefined}
-									class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors {ativo ? 'bg-navy text-white' : 'text-grey hover:text-navy'}"
+									class="inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 {ativo ? 'bg-navy text-white' : 'text-grey hover:text-navy'}"
 								>
 									{e.rotulo}
 								</a>
@@ -136,7 +137,7 @@
 					<button
 						type="button"
 						onclick={() => window.print()}
-						class="inline-flex h-8 items-center gap-1.5 rounded-full border border-grey-200 bg-surface px-3 text-xs font-medium text-navy shadow-xs transition-colors hover:border-grey"
+						class="inline-flex h-8 items-center gap-1.5 rounded-full border border-grey-200 bg-surface px-3 text-xs font-medium text-navy shadow-xs transition-colors hover:border-grey pointer-coarse:h-11"
 					>
 						<Printer size={14} /> Salvar em PDF
 					</button>
@@ -144,7 +145,8 @@
 			</header>
 
 			<!-- Os números do período -->
-			<div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+			<!-- No celular (duas colunas), o quinto número ocupa a linha toda. -->
+			<div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">
 				{#each [
 					{ rotulo: 'Visitas', valor: numero(p.visitas), nota: 'cada pessoa conta uma vez por dia', icon: Users, atual: p.visitas, antes: comparavel ? d.anterior.visitas : null, d: `${numero(d.anterior.visitas)} visitas` },
 					{ rotulo: 'Páginas vistas', valor: numero(p.visualizacoes), nota: p.visitas ? `${(p.visualizacoes / p.visitas).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por visita` : '', icon: Eye, atual: p.visualizacoes, antes: comparavel ? d.anterior.visualizacoes : null, d: `${numero(d.anterior.visualizacoes)} páginas vistas` },
@@ -154,12 +156,12 @@
 				] as t (t.rotulo)}
 					{@const Ico = t.icon}
 					<Card padding="sm">
-						<p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grey"><Ico size={13} />{t.rotulo}</p>
+						<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey"><Ico size={13} />{t.rotulo}</p>
 						<div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
 							<p class="text-2xl font-bold tabular-nums text-navy-900">{t.valor}</p>
 							{#if t.antes !== null}<Variacao atual={t.atual} anterior={t.antes} dica={dica(t.d)} />{/if}
 						</div>
-						<p class="mt-0.5 truncate text-[11px] text-grey" title={t.nota}>{t.nota}</p>
+						<p class="mt-0.5 truncate text-xs text-grey" title={t.nota}>{t.nota}</p>
 					</Card>
 				{/each}
 			</div>
@@ -219,7 +221,7 @@
 				</div>
 			{/if}
 
-			<footer class="mt-8 border-t border-grey-200 pt-4 text-center text-[11px] leading-relaxed text-grey">
+			<footer class="mt-8 border-t border-grey-200 pt-4 text-center text-xs leading-relaxed text-grey">
 				<p>Relatório preparado pela <span class="font-semibold text-slate">Dunamis Company</span> com o DMetric · atualizado a cada visita.</p>
 				<p>Acessos de robôs e de servidores ficam de fora. Cada pessoa conta uma vez por dia{d.primeiro_dia ? ` · contando desde ${dataBr(d.primeiro_dia)}` : ''}.</p>
 			</footer>

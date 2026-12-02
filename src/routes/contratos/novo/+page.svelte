@@ -6,7 +6,8 @@
 
 <Breadcrumb items={[{ label: 'Contratos', href: '/contratos' }, { label: 'Novo' }]} />
 
-<Card>
+<!-- max-w-5xl: no computador largo o formulário não estica a 1200px+. -->
+<Card class="max-w-5xl">
 	<h1 class="text-sm font-semibold text-navy mb-4">Novo contrato</h1>
 	<ContratoForm
 		contrato={form?.values ?? null}

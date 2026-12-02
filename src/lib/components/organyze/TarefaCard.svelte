@@ -43,13 +43,22 @@
 	style:filter={aoFundo ? 'blur(2px)' : undefined}
 	style:opacity={arrastando ? '0.45' : aoFundo ? '0.55' : undefined}
 >
-	<span class="mt-0.5 cursor-grab text-grey/50 hover:text-grey active:cursor-grabbing" aria-hidden="true">
+	<!-- A pega some no toque: arrastar com o dedo não funciona no celular, e a
+	     troca de seção fica na Situação do modal (toque no título). -->
+	<span class="mt-0.5 cursor-grab text-grey/50 hover:text-grey active:cursor-grabbing pointer-coarse:hidden" aria-hidden="true">
 		<GripVertical size={18} />
 	</span>
 
-	<!-- Prioridade (clique cicla). Fica vermelha quando o prazo está chegando. -->
+	<!-- Prioridade (clique cicla). Fica vermelha quando o prazo está chegando.
+	     No toque vira só o ponto: 12px não é alvo de dedo, e errar o "concluir" ao
+	     lado mudava a prioridade sem querer. A prioridade continua no modal. -->
+	<span
+		class="mt-1 hidden size-3 shrink-0 rounded-full pointer-coarse:block"
+		style="background: {corPrioridadeEfetiva(t.prioridade, t.prazo, hoje)}"
+		aria-hidden="true"
+	></span>
 	<button
-		class="mt-1 size-3 shrink-0 rounded-full ring-2 ring-transparent transition-all hover:ring-grey-200"
+		class="mt-1 size-3 shrink-0 rounded-full ring-2 ring-transparent transition-all hover:ring-grey-200 pointer-coarse:hidden"
 		style="background: {corPrioridadeEfetiva(t.prioridade, t.prazo, hoje)}"
 		title={prazoUrgente(t.prazo, hoje)
 			? `Prioridade: ${t.prioridade} · prazo chegando`
@@ -58,23 +67,28 @@
 		onclick={() => organyze.setPrioridade(t.id, proximaPrioridade(t.prioridade))}
 	></button>
 
-	<!-- Checkbox -->
+	<!-- Checkbox. No toque o botão tem 44px e a margem negativa devolve o espaço:
+	     o quadrado desenhado continua com 20px. -->
 	<button
-		class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 transition-colors"
-		class:border-grey-200={t.status !== 'concluida'}
-		class:border-brand={t.status === 'concluida'}
-		class:bg-brand={t.status === 'concluida'}
-		class:text-white={t.status === 'concluida'}
+		class="mt-0.5 grid size-5 shrink-0 place-items-center pointer-coarse:-m-3 pointer-coarse:-mt-2.5 pointer-coarse:size-11"
 		aria-label={t.status === 'concluida' ? 'Reabrir tarefa' : 'Concluir tarefa'}
 		onclick={() => organyze.toggle(t.id)}
 	>
-		{#if t.status === 'concluida'}<Check size={13} strokeWidth={3} />{/if}
+		<span
+			class="grid size-5 place-items-center rounded-md border-2 transition-colors"
+			class:border-grey-200={t.status !== 'concluida'}
+			class:border-brand={t.status === 'concluida'}
+			class:bg-brand={t.status === 'concluida'}
+			class:text-white={t.status === 'concluida'}
+		>
+			{#if t.status === 'concluida'}<Check size={13} strokeWidth={3} />{/if}
+		</span>
 	</button>
 
 	<!-- Conteúdo (clique abre modal) -->
-	<button class="min-w-0 flex-1 text-left" onclick={onAbrir}>
+	<button class="min-w-0 flex-1 text-left pointer-coarse:min-h-11" onclick={onAbrir}>
 		<span
-			class="block text-sm transition-colors"
+			class="block break-words text-sm transition-colors"
 			class:text-navy={t.status !== 'concluida'}
 			class:text-grey={t.status === 'concluida'}
 			class:line-through={t.status === 'concluida'}
@@ -103,7 +117,7 @@
 				{#if t.hora}
 					<!-- Hora marcada vem primeiro: é o que decide a ordem do dia. -->
 					<span
-						class="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/5 px-2 py-0.5 text-[11px] font-semibold text-brand"
+						class="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/5 px-2 py-0.5 text-xs font-semibold text-brand"
 						title="Horário da tarefa"
 					>
 						<Clock size={11} />
@@ -112,7 +126,7 @@
 				{/if}
 				{#if t.prazo}
 					<span
-						class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+						class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium"
 						style="border-color: {u ? u.cor + '66' : 'var(--color-grey-200)'}; color: {u
 							? u.cor
 							: 'var(--color-grey)'}"
@@ -123,7 +137,7 @@
 				{/if}
 				{#if t.subtarefas.length}
 					<span
-						class="inline-flex items-center gap-1 rounded-full border border-grey-200 px-2 py-0.5 text-[11px] font-medium text-grey"
+						class="inline-flex items-center gap-1 rounded-full border border-grey-200 px-2 py-0.5 text-xs font-medium text-grey"
 					>
 						<Check size={11} />
 						{t.subtarefas.filter((s) => s.feita).length}/{t.subtarefas.length}
@@ -133,9 +147,11 @@
 		{/if}
 	</button>
 
-	<!-- Duplicar -->
+	<!-- Duplicar e excluir aparecem no hover do mouse. No toque ficavam invisíveis
+	     mas clicáveis (um toque na ponta do cartão excluía a tarefa): lá saem do
+	     cartão e ficam no rodapé do modal, a um toque no título. -->
 	<button
-		class="grid size-8 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-bg hover:text-navy group-hover:opacity-100"
+		class="grid size-8 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-bg hover:text-navy group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
 		aria-label="Duplicar tarefa"
 		title="Duplicar tarefa"
 		onclick={() => organyze.duplicarTarefa(t.id)}
@@ -145,7 +161,7 @@
 
 	<!-- Excluir rápido -->
 	<button
-		class="grid size-8 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover:opacity-100"
+		class="grid size-8 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
 		aria-label="Excluir tarefa"
 		onclick={() => organyze.removeTarefa(t.id)}
 	>

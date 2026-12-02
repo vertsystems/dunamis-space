@@ -40,7 +40,8 @@
 			{#each PROCESSO_SITUACAO as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 		</Select>
 
-		<Input label="Secretaria" name="secretaria" value={v('secretaria')} placeholder="ADM, CUL, EDU, OBR…" wrapperClass="md:col-span-4" />
+		<!-- A secretaria vai em sigla: o teclado do celular já abre em maiúsculas. -->
+		<Input label="Secretaria" name="secretaria" value={v('secretaria')} placeholder="ADM, CUL, EDU, OBR…" autocapitalize="characters" wrapperClass="md:col-span-4" />
 		<Input label="Responsável" name="responsavel" value={v('responsavel')} wrapperClass="md:col-span-5" />
 		<Input label="Prazo" type="date" name="prazo" value={v('prazo')} wrapperClass="md:col-span-3" />
 	</div>

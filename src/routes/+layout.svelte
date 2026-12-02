@@ -8,9 +8,12 @@
 	import '$lib/styles/design-system.css';
 	import favicon from '$lib/assets/favicon.svg';
 	import logo from '$lib/assets/dspace-logo.svg';
-	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { page, updated } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
+	import { travarRolagem } from '$lib/travaRolagem';
 	import { DTOOLS_FERRAMENTAS } from '$lib/dtools';
 	import { podeAcessarRota, podeEditar, type Permissoes } from '$lib/permissoes';
 	import { temaCss } from '$lib/tema';
@@ -135,6 +138,9 @@
 			id: 'marketing',
 			label: 'Marketing',
 			icon: 'marketing',
+			// /conteudo/* (abrir um post do calendário) é do Marketing: sem a base, o topo
+			// marcava "Home" enquanto a trilha da tela dizia Calendário Editorial.
+			base: '/conteudo',
 			// Tarefas, Conteúdo e Campanhas saíram do menu: dá para trabalhar tudo
 			// pelo Calendário Editorial. As ROTAS continuam existindo e funcionando —
 			// só o atalho na sidebar foi removido, então links vindos do dashboard,
@@ -151,6 +157,20 @@
 		const p = page.url.pathname;
 		if (href === '/') return p === '/';
 		return p === href || p.startsWith(href + '/');
+	}
+
+	/**
+	 * A área marcada numa lista: entre as que casam com a rota, a de endereço mais
+	 * longo. Só o prefixo acendia duas ao mesmo tempo: em /comercial/kanban,
+	 * "Dashboard" (/comercial) e "Kanban"; em /administrativo/ponto, "Visão Geral"
+	 * e "Ponto".
+	 */
+	function areaDaRota(lista: Area[]): string | undefined {
+		let melhor: string | undefined;
+		for (const a of lista) {
+			if (a.href && areaAtiva(a.href) && (!melhor || a.href.length > melhor.length)) melhor = a.href;
+		}
+		return melhor;
 	}
 
 	// Menu filtrado por permissão: esconde áreas sem acesso (rotas pessoais sempre
@@ -210,6 +230,75 @@
 		location.reload();
 	}
 
+	// ---- Gaveta de navegação (celular e tablet, abaixo de 1024 px) ----
+	// No computador a navegação é a barra de topo (departamentos) + a sidebar
+	// (áreas). Abaixo de 1024 px a sidebar some para o conteúdo usar a largura
+	// toda, e as duas listas passam a morar nesta gaveta, aberta pelo botão de menu.
+	let menuAberto = $state(false);
+	// Departamento mostrado na gaveta. Começa no da rota atual, mas trocar aqui só
+	// muda a lista de áreas (não navega): a "Visão Geral" de cada departamento
+	// já está na lista, então nada fica fora de alcance.
+	let deptGaveta = $state('home');
+	let botaoMenu = $state<HTMLButtonElement | null>(null);
+	let gavetaEl = $state<HTMLElement | null>(null);
+	const areasGaveta = $derived(departamentosVisiveis.find((d) => d.id === deptGaveta)?.areas ?? []);
+	const nomeUsuario = $derived(perfil?.nome ?? session?.user?.email ?? '');
+
+	async function abrirMenu() {
+		deptGaveta = deptAtivo;
+		menuAberto = true;
+		await tick();
+		gavetaEl?.querySelector<HTMLElement>('.gaveta-fechar')?.focus();
+	}
+
+	function fecharMenu(devolverFoco = true) {
+		if (!menuAberto) return;
+		menuAberto = false;
+		if (devolverFoco) botaoMenu?.focus();
+	}
+
+	// Trocou de página (inclusive pelo voltar do navegador): a gaveta fecha.
+	afterNavigate(() => fecharMenu(false));
+
+	// Fundo parado enquanto a gaveta está aberta (mesma trava dos modais).
+	$effect(() => {
+		if (!menuAberto) return;
+		return travarRolagem();
+	});
+
+	// Janela alargada para o tamanho de computador com a gaveta aberta: ela some
+	// pelo CSS, então fecha também, senão a trava de rolagem ficaria de pé.
+	$effect(() => {
+		if (!menuAberto) return;
+		const mq = matchMedia('(min-width: 1024px)');
+		const aoMudar = () => mq.matches && fecharMenu(false);
+		mq.addEventListener('change', aoMudar);
+		return () => mq.removeEventListener('change', aoMudar);
+	});
+
+	function teclaGaveta(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			fecharMenu();
+			return;
+		}
+		if (e.key !== 'Tab' || !gavetaEl) return;
+		// Tab circula dentro da gaveta, como no Modal.
+		const f = [...gavetaEl.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter(
+			(el) => el.offsetParent !== null
+		);
+		if (!f.length) return;
+		const primeiro = f[0];
+		const ultimo = f[f.length - 1];
+		if (e.shiftKey && document.activeElement === primeiro) {
+			e.preventDefault();
+			ultimo.focus();
+		} else if (!e.shiftKey && document.activeElement === ultimo) {
+			e.preventDefault();
+			primeiro.focus();
+		}
+	}
+
 	// Rotas "nuas" (sem o app shell): login e as páginas públicas (aprovação de
 	// conteúdo e o painel do financeiro do cliente).
 	const isBare = $derived(
@@ -224,11 +313,55 @@
 	);
 
 	async function signOut() {
+		menuAberto = false;
 		await supabase.auth.signOut();
 		// Navega para /login e re-roda todos os loads (limpa conteúdo protegido da tela).
 		await goto('/login', { invalidateAll: true });
 	}
 </script>
+
+{#snippet listaAreas(lista: Area[])}
+	<nav class="nav-areas" aria-label="Áreas">
+		{#each lista as a (a.label)}
+			{#if a.soon || !a.href}
+				<span class="area-soon" title="Em breve">
+					<Icon name={a.icon} size={17} />
+					<span class="area-label">{a.label}</span>
+					<span class="soon-pill">em breve</span>
+				</span>
+			{:else}
+				<a
+					href={a.href}
+					class:is-active={a.href === areaDaRota(lista)}
+					aria-current={a.href === areaDaRota(lista) ? 'page' : undefined}
+					title={a.label}
+				>
+					<Icon name={a.icon} size={17} />
+					<span class="area-label">{a.label}</span>
+					{#if a.href === '/sos' && sosAbertos > 0}
+						<span class="area-badge">{sosAbertos}</span>
+					{/if}
+				</a>
+			{/if}
+			{#if a.subitens?.length && a.href === areaDaRota(lista)}
+				<div class="area-subs">
+					{#each a.subitens as sub (sub.href)}
+						<a
+							href={sub.href}
+							class="area-sub"
+							class:is-active={page.url.pathname === sub.href}
+							aria-current={page.url.pathname === sub.href ? 'page' : undefined}
+							title={sub.label}
+						>
+							{#if sub.letra}<span class="area-sub-ico">{sub.letra}</span>{/if}
+							<span class="area-label">{sub.label}</span>
+						</a>
+					{/each}
+				</div>
+			{/if}
+		{/each}
+	</nav>
+{/snippet}
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -253,14 +386,34 @@
 		</a>
 		<header class="app-topbar">
 			<div class="topbar-inner">
-				<a class="brand" href="/">
-					<img class="brand-logo" src={logo} alt="Dunamis Space" />
-				</a>
+				<div class="topbar-inicio">
+					<!-- Só aparece abaixo de 1024 px (app.scss): lá a sidebar some e a
+					     navegação inteira vive na gaveta. -->
+					<button
+						bind:this={botaoMenu}
+						type="button"
+						class="menu-btn"
+						onclick={abrirMenu}
+						aria-label="Abrir menu"
+						aria-expanded={menuAberto}
+						aria-controls="menu-gaveta"
+					>
+						<Icon name="menu" size={22} />
+					</button>
+					<a class="brand" href="/">
+						<img class="brand-logo" src={logo} alt="Dunamis Space" />
+					</a>
+				</div>
 
-				<nav class="departments">
+				<nav class="departments" aria-label="Departamentos">
 					{#each departamentosVisiveis as d (d.id)}
 						{@const badge = badgeDe(d.id)}
-						<a href={deptHref(d)} class:is-active={deptAtivo === d.id} title={d.label}>
+						<a
+							href={deptHref(d)}
+							class:is-active={deptAtivo === d.id}
+							aria-current={deptAtivo === d.id ? 'true' : undefined}
+							title={d.label}
+						>
 							<Icon name={d.icon} size={14} />
 							<span class="dept-label">{d.label}</span>
 							{#if badge}<span class="badge">{badge}</span>{/if}
@@ -296,7 +449,8 @@
 								<span class="avatar-cargo"><CargoBadge funcao={cargoUsuario} /></span>
 							{/if}
 						</a>
-						<button class="icon-btn" onclick={signOut} title="Sair" aria-label="Sair">
+						<!-- No celular o Sair mora no pé da gaveta (sobra espaço no topo). -->
+						<button class="icon-btn icon-btn-sair" onclick={signOut} title="Sair" aria-label="Sair">
 							<Icon name="logout" size={14} />
 						</button>
 					{/if}
@@ -310,40 +464,7 @@
 					<div class="sidebar-title">
 						{departamentosVisiveis.find((d) => d.id === deptAtivo)?.label}
 					</div>
-					<nav>
-						{#each areas as a (a.label)}
-							{#if a.soon || !a.href}
-								<span class="area-soon" title="Em breve">
-									<Icon name={a.icon} size={17} />
-									<span class="area-label">{a.label}</span>
-									<span class="soon-pill">em breve</span>
-								</span>
-							{:else}
-								<a href={a.href} class:is-active={areaAtiva(a.href)} title={a.label}>
-									<Icon name={a.icon} size={17} />
-									<span class="area-label">{a.label}</span>
-									{#if a.href === '/sos' && sosAbertos > 0}
-										<span class="area-badge">{sosAbertos}</span>
-									{/if}
-								</a>
-							{/if}
-							{#if a.subitens?.length && areaAtiva(a.href)}
-								<div class="area-subs">
-									{#each a.subitens as sub (sub.href)}
-										<a
-											href={sub.href}
-											class="area-sub"
-											class:is-active={page.url.pathname === sub.href}
-											title={sub.label}
-										>
-											{#if sub.letra}<span class="area-sub-ico">{sub.letra}</span>{/if}
-											<span class="area-label">{sub.label}</span>
-										</a>
-									{/each}
-								</div>
-							{/if}
-						{/each}
-					</nav>
+					{@render listaAreas(areas)}
 				</aside>
 			{/if}
 			<main id="conteudo" tabindex="-1" class="app-content" class:is-full={!areas.length}>
@@ -351,6 +472,88 @@
 			</main>
 		</div>
 	</div>
+
+	<!-- Gaveta de navegação (abaixo de 1024 px). Mesmo conteúdo da barra de topo +
+	     sidebar do computador: departamentos em cima, áreas no meio, perfil e Sair
+	     no pé, com alvos de 44 px e respeitando a área segura do iPhone. -->
+	{#if menuAberto}
+		<div
+			class="gaveta-veu"
+			role="presentation"
+			onclick={() => fecharMenu()}
+			transition:fade={{ duration: 160 }}
+		></div>
+		<div
+			bind:this={gavetaEl}
+			id="menu-gaveta"
+			class="gaveta"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Menu"
+			tabindex="-1"
+			onkeydown={teclaGaveta}
+			transition:fly={{ x: -320, duration: 220, easing: cubicOut, opacity: 1 }}
+		>
+			<div class="gaveta-topo">
+				<a class="brand" href="/">
+					<img class="brand-logo" src={logo} alt="Dunamis Space" />
+				</a>
+				<button type="button" class="gaveta-fechar" onclick={() => fecharMenu()} aria-label="Fechar menu">
+					<Icon name="x" size={20} />
+				</button>
+			</div>
+
+			{#if departamentosVisiveis.length > 1}
+				<div class="gaveta-depts" role="group" aria-label="Departamentos">
+					{#each departamentosVisiveis as d (d.id)}
+						{@const badge = badgeDe(d.id)}
+						<button
+							type="button"
+							class:is-active={deptGaveta === d.id}
+							aria-pressed={deptGaveta === d.id}
+							onclick={() => (deptGaveta = d.id)}
+						>
+							<Icon name={d.icon} size={17} />
+							<span class="gaveta-dept-label">{d.label}</span>
+							{#if badge}<span class="badge">{badge}</span>{/if}
+						</button>
+					{/each}
+				</div>
+			{/if}
+
+			<!-- Um toque num link fecha a gaveta mesmo quando o destino é a própria
+			     página (aí o afterNavigate não dispara). -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div
+				class="gaveta-corpo"
+				onclick={(e) => (e.target as HTMLElement).closest('a') && fecharMenu(false)}
+			>
+				{@render listaAreas(areasGaveta)}
+			</div>
+
+			{#if session}
+				<div class="gaveta-pe">
+					<a class="gaveta-perfil" href="/perfil" onclick={() => fecharMenu(false)}>
+						<span class="gaveta-avatar">
+							{#if perfil?.avatar_url}
+								<img src={perfil.avatar_url} alt="" />
+							{:else}
+								{initials}
+							{/if}
+						</span>
+						<span class="gaveta-perfil-texto">
+							<span class="gaveta-perfil-nome" title={nomeUsuario}>{nomeUsuario}</span>
+							<span class="gaveta-perfil-sub">Meu perfil</span>
+						</span>
+					</a>
+					<button type="button" class="gaveta-sair" onclick={signOut}>
+						<Icon name="logout" size={17} />
+						Sair
+					</button>
+				</div>
+			{/if}
+		</div>
+	{/if}
 
 	<!-- O insert em sos_chamados exige `sos:editar` na RLS. Sem esta guarda, quem
 	     não tem o módulo via o botão flutuante e recebia "Não foi possível enviar",

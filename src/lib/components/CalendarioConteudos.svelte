@@ -3,8 +3,14 @@
 	// O desenho de cada post está em calendario/PostCard, e as duas janelas
 	// (agenda do dia e mover/copiar) são componentes — aqui fica a grade e o
 	// estado que elas compartilham.
+	//
+	// Celular e tablet (abaixo de lg): a grade de 7 colunas com cards não cabe
+	// (a 390px cada dia tinha 38px e o texto virava "Prog"). Lá o mês vira uma
+	// grade pequena, com bolinhas na cor do status, e a lista de posts do dia
+	// tocado fica embaixo (no tablet, ao lado); a semana vira uma coluna de dias.
+	// A partir de lg (computador, mouse) segue a grade de sempre.
 	import { goto, invalidateAll } from '$app/navigation';
-	import { Card, Button, Select, Modal } from '$lib/components/ui';
+	import { Card, Button, Select, Modal, EmptyState } from '$lib/components/ui';
 	import Icon from '$lib/components/Icon.svelte';
 	import ConteudoForm from '$lib/components/ConteudoForm.svelte';
 	import PostCard from '$lib/components/calendario/PostCard.svelte';
@@ -18,10 +24,11 @@
 		celulasMes,
 		colunaSemana,
 		diaLongo,
+		diaInicialDaAgenda,
 		inicioDaSemana,
 		parseChave
 	} from '$lib/calendario';
-	import { conteudoTipoLabel, conteudoStatusLabel } from '$lib/conteudo';
+	import { conteudoTipoLabel, conteudoStatusLabel, conteudoStatusPonto } from '$lib/conteudo';
 	import { chamarAction } from '$lib/acoesRemotas';
 	import { toast } from '$lib/toast.svelte';
 
@@ -174,6 +181,18 @@
 		[...conteudosPorDia.keys()].filter((k) => k.startsWith(mesAtual + '-')).sort()
 	);
 
+	// --- Agenda do mês no celular/tablet: o dia tocado na grade pequena ---
+	// Dia escolhido fora da grade do mês exibido (trocou de mês) cai no dia
+	// inicial: hoje, o primeiro dia com post ou o dia 1.
+	let diaEscolhido = $state<string | null>(null);
+	const diaAgenda = $derived(
+		diaEscolhido && celulasDoMes.some((d) => chaveDia(d) === diaEscolhido)
+			? diaEscolhido
+			: diaInicialDaAgenda(data.ano, data.mes, hojeKey, conteudosPorDia.keys())
+	);
+	const postsDaAgenda = $derived(doDia(diaAgenda));
+	const qtdPosts = (n: number) => `${n} ${n === 1 ? 'post' : 'posts'}`;
+
 	// --- URLs / navegação ---
 	function href(o: { view?: string; mes?: string; semana?: string; cliente?: string | undefined }) {
 		const p = new URLSearchParams();
@@ -202,6 +221,13 @@
 		data.view === 'semana' ? href({ semana: addDias(data.semanaInicio, 7) }) : href({ mes: data.next })
 	);
 	const navHoje = $derived(href({}));
+
+	// Trocar de período volta a agenda do celular para o dia inicial do mês novo
+	// (e o "Hoje" para hoje, mesmo sem sair do mês).
+	function irPara(destino: string) {
+		diaEscolhido = null;
+		goto(destino);
+	}
 
 	function trocarCliente(e: Event) {
 		const v = (e.currentTarget as HTMLSelectElement).value;
@@ -246,27 +272,32 @@
 	}
 </script>
 
+<!-- Um post, com as ações que valem em qualquer visão. -->
+{#snippet post(c: Record<string, any>)}
+	<PostCard
+		conteudo={c}
+		mostrarCliente={semCliente}
+		onAbrir={() => (editando = c)}
+		onExcluir={(e) => excluir(c, e)}
+		onStatus={(status, e) => definirStatusRapido(c, status, e)}
+		onDragStart={(e) => {
+			arrastando = c;
+			e.dataTransfer?.setData('text/plain', c.id);
+			if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copyMove';
+		}}
+		onDragEnd={() => {
+			arrastando = null;
+			sobreDia = null;
+		}}
+	/>
+{/snippet}
+
 <!-- Os posts do dia; `cap` limita quantos cabem na célula do mês. -->
 {#snippet pills(key: string, cap: number)}
 	{@const itens = doDia(key)}
 	{@const limite = cap && itens.length > cap ? cap - 1 : itens.length}
 	{#each itens.slice(0, limite) as c (c.id)}
-		<PostCard
-			conteudo={c}
-			mostrarCliente={semCliente}
-			onAbrir={() => (editando = c)}
-			onExcluir={(e) => excluir(c, e)}
-			onStatus={(status, e) => definirStatusRapido(c, status, e)}
-			onDragStart={(e) => {
-				arrastando = c;
-				e.dataTransfer?.setData('text/plain', c.id);
-				if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copyMove';
-			}}
-			onDragEnd={() => {
-				arrastando = null;
-				sobreDia = null;
-			}}
-		/>
+		{@render post(c)}
 	{/each}
 	{#if cap && itens.length > cap}
 		<button
@@ -275,10 +306,30 @@
 				e.stopPropagation();
 				diaAberto = key;
 			}}
-			class="mt-auto text-left text-[0.7rem] font-medium text-grey hover:text-navy"
+			class="mt-auto text-left text-xs font-medium text-grey hover:text-navy"
 			>+{itens.length - limite} mais</button
 		>
 	{/if}
+{/snippet}
+
+<!-- O "+" redondo de criar post no dia. Com mouse o ::after leva o alvo a 36px;
+     no toque o botão tem 44px e a margem negativa não deixa ele crescer a linha. -->
+{#snippet botaoMais(key: string)}
+	<button
+		type="button"
+		onclick={(e) => {
+			e.stopPropagation();
+			abrirNovo(key);
+		}}
+		title="Adicionar post"
+		aria-label={`Adicionar post em ${diaLongo(key)}`}
+		class="group/mais pointer-events-auto relative grid shrink-0 place-items-center after:absolute after:-inset-2 after:content-[''] pointer-coarse:-m-3 pointer-coarse:size-11 pointer-coarse:after:hidden"
+	>
+		<span
+			class="grid size-5 place-items-center rounded-full bg-brand text-white shadow-sm transition-opacity group-hover/mais:opacity-90 pointer-coarse:size-6"
+			><Icon name="plus" size={13} /></span
+		>
+	</button>
 {/snippet}
 
 {#if mostrarCabecalho}
@@ -295,24 +346,29 @@
 {/if}
 
 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-	<div class="inline-flex self-start rounded-full bg-bg p-0.5">
-		{#each VIEWS as v (v.key)}
-			<a
-				href={href({
-					view: v.key,
-					mes: v.key !== 'semana' ? mesAtual : undefined,
-					semana: v.key === 'semana' ? semanaSwitch : undefined
-				})}
-				aria-current={data.view === v.key ? 'page' : undefined}
-				class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium no-underline transition-colors {data.view ===
-				v.key
-					? 'bg-surface text-navy shadow-sm'
-					: 'text-grey hover:text-navy'}"
-			>
-				<Icon name={v.icon} size={15} />{v.label}
-			</a>
-		{/each}
-	</div>
+	<nav
+		aria-label="Visões do calendário"
+		class="max-w-full shrink-0 self-start overflow-x-auto rounded-full [scrollbar-width:none]"
+	>
+		<div class="inline-flex rounded-full bg-bg p-0.5">
+			{#each VIEWS as v (v.key)}
+				<a
+					href={href({
+						view: v.key,
+						mes: v.key !== 'semana' ? mesAtual : undefined,
+						semana: v.key === 'semana' ? semanaSwitch : undefined
+					})}
+					aria-current={data.view === v.key ? 'page' : undefined}
+					class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium no-underline transition-colors pointer-coarse:min-h-10 {data.view ===
+					v.key
+						? 'bg-surface text-navy shadow-sm'
+						: 'text-grey hover:text-navy'}"
+				>
+					<Icon name={v.icon} size={15} />{v.label}
+				</a>
+			{/each}
+		</div>
+	</nav>
 
 	{#if !clienteFixo}
 		<Select
@@ -327,23 +383,27 @@
 	{/if}
 </div>
 
+<!-- first-letter e não capitalize: "30 de nov. – 06 de dez. de 2026", sem
+     virar "De Nov. De". -->
 <div class="mb-4 flex items-center justify-between gap-2">
-	<h2 class="text-sm font-semibold capitalize text-navy">{periodoLabel}</h2>
-	<div class="flex gap-1">
-		<Button size="sm" variant="secondary" onclick={() => goto(navPrev)} aria-label="Período anterior">‹</Button>
-		<Button size="sm" variant="secondary" onclick={() => goto(navHoje)}>Hoje</Button>
-		<Button size="sm" variant="secondary" onclick={() => goto(navNext)} aria-label="Próximo período">›</Button>
+	<h2 class="min-w-0 text-sm font-semibold text-navy first-letter:uppercase">{periodoLabel}</h2>
+	<div class="flex shrink-0 gap-1">
+		<Button size="sm" variant="secondary" onclick={() => irPara(navPrev)} aria-label="Período anterior">‹</Button>
+		<Button size="sm" variant="secondary" onclick={() => irPara(navHoje)}>Hoje</Button>
+		<Button size="sm" variant="secondary" onclick={() => irPara(navNext)} aria-label="Próximo período">›</Button>
 	</div>
 </div>
 
 {#if data.view === 'mes'}
-	<Card>
-		<div class="mb-1.5 grid grid-cols-7 gap-1.5">
+	<!-- Computador (lg+): a grade do mês com os cards. Até xl o cartão e as
+	     células respiram menos, para sobrar largura ao card (1024px). -->
+	<Card padding="sm" class="max-lg:hidden xl:p-5">
+		<div class="mb-1.5 grid grid-cols-7 gap-1 xl:gap-1.5">
 			{#each SEMANA as dia (dia)}
 				<div class="text-center text-xs font-semibold uppercase tracking-wide text-grey">{dia}</div>
 			{/each}
 		</div>
-		<div class="grid grid-cols-7 gap-1.5">
+		<div class="grid grid-cols-7 gap-1 xl:gap-1.5">
 			{#each celulasDoMes as d (chaveDia(d))}
 				{@const key = chaveDia(d)}
 				{@const foraDoMes = d.getMonth() !== data.mes}
@@ -354,7 +414,7 @@
 					role="group"
 					aria-label={`Dia ${key}`}
 					{...dropProps(key)}
-					class="relative isolate flex min-h-40 cursor-pointer flex-col gap-1 overflow-hidden rounded-[var(--radius-sm)] border p-1.5 text-left transition-colors hover:border-brand/50 {foraDoMes
+					class="relative isolate flex min-h-40 min-w-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-[var(--radius-sm)] border p-1 text-left transition-colors hover:border-brand/50 xl:p-1.5 {foraDoMes
 						? 'border-grey-200/60 bg-bg'
 						: 'border-grey-200 bg-surface'} {key === hojeKey ? 'ring-1 ring-brand' : ''} {arrastando &&
 					sobreDia === key
@@ -363,7 +423,7 @@
 				>
 					<button
 						type="button"
-						aria-label={`Ver agenda de ${key}`}
+						aria-label={`Ver agenda de ${diaLongo(key)}`}
 						onclick={() => (diaAberto = key)}
 						class="absolute inset-0 -z-10 cursor-pointer rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60"
 					></button>
@@ -375,16 +435,7 @@
 							{d.getDate()}
 						</span>
 						{#if !foraDoMes}
-							<button
-								type="button"
-								onclick={(e) => {
-									e.stopPropagation();
-									abrirNovo(key);
-								}}
-								title="Adicionar post"
-								aria-label={`Adicionar post em ${key}`}
-								class="pointer-events-auto relative grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white shadow-sm transition-opacity after:absolute after:-inset-2 after:content-[''] hover:opacity-90"
-							><Icon name="plus" size={13} /></button>
+							{@render botaoMais(key)}
 						{/if}
 					</div>
 					{@render pills(key, MAX_CELULA)}
@@ -392,40 +443,124 @@
 			{/each}
 		</div>
 	</Card>
+
+	<!-- Celular e tablet: grade pequena do mês (cada dia um botão de 48px, com
+	     até três bolinhas na cor do status) e, embaixo ou ao lado, os posts do
+	     dia tocado. Soltar um card arrastado num dia da grade também move/copia. -->
+	<div class="md:grid md:grid-cols-[22rem_minmax(0,1fr)] md:items-start md:gap-4 lg:hidden">
+		<Card padding="sm">
+			<div class="mb-1 grid grid-cols-7">
+				{#each SEMANA as dia (dia)}
+					<div class="text-center text-xs font-semibold uppercase tracking-wide text-grey">{dia}</div>
+				{/each}
+			</div>
+			<div class="grid grid-cols-7">
+				{#each celulasDoMes as d (chaveDia(d))}
+					{@const key = chaveDia(d)}
+					{@const itens = doDia(key)}
+					{@const foraDoMes = d.getMonth() !== data.mes}
+					{@const escolhido = key === diaAgenda}
+					<button
+						type="button"
+						onclick={() => (diaEscolhido = key)}
+						aria-pressed={escolhido}
+						aria-label={`${diaLongo(key)}, ${itens.length ? qtdPosts(itens.length) : 'sem posts'}`}
+						{...dropProps(key)}
+						class="flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius)] transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/60 {arrastando &&
+						sobreDia === key
+							? 'bg-brand/10 ring-2 ring-inset ring-brand/40'
+							: ''}"
+					>
+						<span
+							class="grid size-7 place-items-center rounded-full text-sm tabular-nums {escolhido
+								? 'bg-brand font-semibold text-white'
+								: key === hojeKey
+									? 'font-semibold text-brand ring-1 ring-brand'
+									: foraDoMes
+										? 'text-grey'
+										: 'text-navy'}">{d.getDate()}</span
+						>
+						<span class="flex h-1.5 items-center gap-0.5" aria-hidden="true">
+							{#each itens.slice(0, 3) as c (c.id)}
+								<span class="size-1.5 rounded-full {conteudoStatusPonto(c.status)}"></span>
+							{/each}
+						</span>
+					</button>
+				{/each}
+			</div>
+		</Card>
+
+		<section class="mt-4 min-w-0 md:mt-0" aria-label="Posts do dia">
+			<div class="mb-2 flex items-center justify-between gap-3">
+				<h3 class="min-w-0 text-sm font-semibold text-navy">
+					<span class="inline-block first-letter:uppercase">{diaLongo(diaAgenda)}</span>
+					{#if diaAgenda === hojeKey}
+						<span class="ml-1 inline-flex rounded-full bg-brand/10 px-2 py-0.5 align-middle text-xs font-medium text-brand"
+							>hoje</span
+						>
+					{/if}
+				</h3>
+				<Button size="sm" class="shrink-0" onclick={() => abrirNovo(diaAgenda)}>
+					<Icon name="plus" size={15} /> Novo post
+				</Button>
+			</div>
+			{#if postsDaAgenda.length}
+				<div class="flex flex-col gap-2">
+					{#each postsDaAgenda as c (c.id)}
+						{@render post(c)}
+					{/each}
+				</div>
+			{:else}
+				<p
+					class="rounded-[var(--radius)] border border-dashed border-grey-200 px-4 py-6 text-center text-sm text-grey"
+				>
+					Nada programado neste dia.
+				</p>
+			{/if}
+		</section>
+	</div>
 {:else if data.view === 'semana'}
-	<Card>
-		<div class="grid grid-cols-1 gap-2 md:grid-cols-7">
+	<!-- lg+: as sete colunas lado a lado. Abaixo de lg: um dia embaixo do outro,
+	     com o nome do dia por extenso; no tablet os posts do dia em duas colunas. -->
+	<Card padding="sm" class="xl:p-5">
+		<div class="grid grid-cols-1 gap-2 lg:grid-cols-7 lg:gap-1 xl:gap-2">
 			{#each diasDaSemana as d (chaveDia(d))}
 				{@const key = chaveDia(d)}
+				{@const vazio = doDia(key).length === 0}
 				<div
 					role="group"
 					aria-label={`Dia ${key}`}
 					{...dropProps(key)}
-					class="flex min-h-20 flex-col gap-1 rounded-[var(--radius-sm)] border bg-surface p-2 md:min-h-40 {arrastando &&
+					class="flex min-w-0 flex-col gap-1 rounded-[var(--radius-sm)] border bg-surface p-2 lg:min-h-40 lg:p-1.5 xl:p-2 {arrastando &&
 					sobreDia === key
 						? 'border-brand ring-2 ring-brand/40'
 						: key === hojeKey
 							? 'border-brand ring-1 ring-brand'
 							: 'border-grey-200'}"
 				>
-					<div class="mb-1 flex items-baseline justify-between border-b border-grey-200/60 pb-1">
-						<span class="text-xs font-semibold uppercase tracking-wide text-grey">
+					<div class="mb-1 flex items-center justify-between gap-2 border-b border-grey-200/60 pb-1">
+						<span class="text-xs font-semibold uppercase tracking-wide text-grey max-lg:hidden">
 							{SEMANA[colunaSemana(d)]}
 						</span>
-						<span class="flex items-center gap-1.5">
-							<button
-								type="button"
-								onclick={() => abrirNovo(key)}
-								title="Adicionar post"
-								aria-label={`Adicionar post em ${key}`}
-								class="grid size-5 shrink-0 place-items-center self-center rounded-full bg-brand text-white shadow-sm transition-opacity hover:opacity-90"
-							><Icon name="plus" size={13} /></button>
-							<span class="text-sm font-bold {key === hojeKey ? 'text-brand' : 'text-navy'}">
+						<span
+							class="min-w-0 truncate text-sm font-semibold first-letter:uppercase lg:hidden {key ===
+							hojeKey
+								? 'text-brand'
+								: 'text-navy'}">{diaLongo(key)}{key === hojeKey ? ' · hoje' : ''}</span
+						>
+						<span class="flex shrink-0 items-center gap-1.5">
+							{@render botaoMais(key)}
+							<span class="text-sm font-bold max-lg:hidden {key === hojeKey ? 'text-brand' : 'text-navy'}">
 								{d.getDate()}
 							</span>
 						</span>
 					</div>
-					{@render pills(key, 0)}
+					<div class="flex flex-col gap-1 max-lg:gap-2 md:max-lg:grid md:max-lg:grid-cols-2">
+						{@render pills(key, 0)}
+					</div>
+					{#if vazio}
+						<p class="text-xs text-grey lg:hidden">Nada programado.</p>
+					{/if}
 				</div>
 			{/each}
 		</div>
@@ -433,7 +568,11 @@
 {:else}
 	<Card>
 		{#if diasComAcoes.length === 0}
-			<p class="text-sm text-grey">Nenhuma publicação neste mês.</p>
+			<EmptyState
+				icon="calendar"
+				title="Nenhuma publicação neste mês"
+				description="Os posts com data neste mês aparecem aqui, dia a dia."
+			/>
 		{:else}
 			<div class="flex flex-col divide-y divide-grey-200/60">
 				{#each diasComAcoes as key (key)}
@@ -445,25 +584,35 @@
 						</div>
 						<div class="flex flex-col gap-1">
 							{#each doDia(key) as c (c.id)}
-								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-								<div
-									onclick={() => editarDoDia(c)}
-									class="group flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1 text-sm transition-colors hover:bg-bg"
-								>
-									<span
-										class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-brand/10 text-brand"
-									><Icon name="edit" size={13} /></span>
-									<span class="w-10 shrink-0 tabular-nums text-xs text-grey">{c.hora}</span>
-									<span class="min-w-0 flex-1 truncate text-navy">
-										{c.titulo ?? conteudoTipoLabel(c.tipo)}
-									</span>
-									{#if semCliente && c.cliente_nome}
-										<span class="shrink-0 text-xs text-slate">{c.cliente_nome}</span>
-									{/if}
+								<!-- A linha é um botão de verdade (abre o post, também pelo
+								     teclado) e a lixeira é irmã dele, não filha. No celular o
+								     cliente desce para baixo do título, e a lixeira some no toque
+								     (o excluir fica dentro do post aberto). -->
+								<div class="flex items-center gap-1 rounded-[var(--radius)] transition-colors hover:bg-bg">
+									<button
+										type="button"
+										onclick={() => editarDoDia(c)}
+										class="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 pointer-coarse:min-h-11 pointer-coarse:py-1.5"
+									>
+										<span
+											class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-brand/10 text-brand"
+										><Icon name="edit" size={13} /></span>
+										<span class="w-10 shrink-0 tabular-nums text-xs text-grey">{c.hora}</span>
+										<span class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
+											<span class="truncate text-navy sm:flex-1">
+												{c.titulo ?? conteudoTipoLabel(c.tipo)}
+											</span>
+											{#if semCliente && c.cliente_nome}
+												<span class="truncate text-xs text-slate sm:max-w-[45%] sm:shrink-0">
+													{c.cliente_nome}
+												</span>
+											{/if}
+										</span>
+									</button>
 									<button
 										type="button"
 										onclick={(e) => excluir(c, e)}
-										class="shrink-0 text-grey/70 transition-colors hover:text-brand-danger"
+										class="grid size-7 shrink-0 place-items-center rounded-[var(--radius)] text-grey/70 transition-colors hover:text-brand-danger pointer-coarse:hidden"
 										title="Excluir conteúdo"
 										aria-label="Excluir conteúdo"
 									>

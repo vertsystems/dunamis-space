@@ -3,8 +3,10 @@
 	// Aqui elas PRECISAM ser absolutas: o drawer abre de qualquer tela do módulo,
 	// e um `?/acao` relativo resolveria para a rota atual — em /comercial/contatos
 	// isso vira uma rota sem action nenhuma, e salvar responde "Erro ao salvar".
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { ACTIONS } from '$lib/comercial.svelte';
+	import { travarRolagem } from '$lib/travaRolagem';
 	import { Badge, Button, Input, Select } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -139,20 +141,54 @@
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape') onClose();
 	}
+
+	// Painel aberto: o fundo não rola junto (no celular o dedo arrastava a lista de
+	// trás) — mesma trava contada dos modais.
+	$effect(() => {
+		if (!open) return;
+		return travarRolagem();
+	});
+
+	// Foco vai para o painel ao abrir e volta para quem abriu ao fechar (leitor de
+	// tela e teclado não ficam perdidos atrás do véu).
+	let painel = $state<HTMLElement | null>(null);
+	let gatilho: HTMLElement | null = null;
+	$effect(() => {
+		if (open) {
+			gatilho = document.activeElement as HTMLElement | null;
+			tick().then(() => painel?.focus());
+		} else if (gatilho) {
+			gatilho.focus();
+			gatilho = null;
+		}
+	});
+
+	// Classes comuns: ícone de acesso (32px no mouse, 44px no toque) e o X.
+	const iconeAcesso =
+		'grid size-8 place-items-center rounded-md transition hover:bg-bg pointer-coarse:size-11';
+	const botaoFechar =
+		'grid size-8 shrink-0 place-items-center rounded-[var(--radius)] text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:-mr-2 pointer-coarse:-mt-1.5 pointer-coarse:size-11';
 </script>
 
 <svelte:window onkeydown={open ? onKey : undefined} />
 
 {#if open}
-	<div class="fixed inset-0 z-40 bg-navy-900/40" role="presentation" onclick={onClose}></div>
-	<aside
-		class="fixed inset-y-0 right-0 z-50 w-full max-w-[480px] bg-surface shadow-2xl flex flex-col"
+	<!-- z-50 nos dois (camada de gaveta/modal): o botão SOS (z-40) fica por baixo
+	     do véu. No celular o painel ocupa a tela toda; o topo e o pé respeitam a área
+	     segura do iPhone e o corpo rola por dentro sem arrastar a página. -->
+	<div class="fixed inset-0 z-50 bg-navy-900/40" role="presentation" onclick={onClose}></div>
+	<div
+		bind:this={painel}
+		tabindex="-1"
+		role="dialog"
+		aria-modal="true"
+		class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col bg-surface pt-[var(--ds-safe-top)] shadow-2xl focus:outline-none"
 		aria-label="Detalhe"
 	>
 		{#if !existe}
 			<div class="flex items-center justify-between px-5 py-4 border-b border-grey-200">
 				<span class="text-navy font-semibold">Registro não encontrado</span>
-				<button type="button" class="text-grey hover:text-navy" onclick={onClose} aria-label="Fechar">
+				<button type="button" class={botaoFechar} onclick={onClose} aria-label="Fechar">
 					<Icon name="x" size={18} />
 				</button>
 			</div>
@@ -172,12 +208,12 @@
 					<h2 class="text-sm font-semibold text-navy mt-1 break-words">{negocio.titulo}</h2>
 					<div class="text-sm text-grey mt-0.5 tabular-nums">{formatBRL(negocio.valor)}</div>
 				</div>
-				<button type="button" class="text-grey hover:text-navy shrink-0" onclick={onClose} aria-label="Fechar">
+				<button type="button" class={botaoFechar} onclick={onClose} aria-label="Fechar">
 					<Icon name="x" size={20} />
 				</button>
 			</header>
 
-			<div class="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+			<div class="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1rem+var(--ds-safe-bottom))]">
 				<!-- Ganho / Perdido / Reabrir -->
 				<div class="flex flex-wrap gap-2">
 					{#if negocio.status !== 'ganho'}
@@ -204,10 +240,10 @@
 				</div>
 
 				{#if perderMode && negocio.status === 'aberto'}
-					<form method="POST" action="{ACTIONS}?/negocio_status" class="flex items-end gap-2" use:enhance={() => { statusSaving = true; return async ({ result, update }) => { await update(); statusSaving = false; if (result.type === 'success') perderMode = false; else if (result.type === 'failure') toast.error(erroDe(result)); }; }}>
+					<form method="POST" action="{ACTIONS}?/negocio_status" class="flex flex-wrap items-end gap-2" use:enhance={() => { statusSaving = true; return async ({ result, update }) => { await update(); statusSaving = false; if (result.type === 'success') perderMode = false; else if (result.type === 'failure') toast.error(erroDe(result)); }; }}>
 						<input type="hidden" name="id" value={negocio.id} />
 						<input type="hidden" name="status" value="perdido" />
-						<Select label="Motivo da perda" name="motivo_perda" wrapperClass="flex-1">
+						<Select label="Motivo da perda" name="motivo_perda" wrapperClass="min-w-0 flex-1 basis-48">
 							<option value="">Selecione…</option>
 							{#each MOTIVOS_PERDA as m (m)}<option value={m}>{m}</option>{/each}
 						</Select>
@@ -230,32 +266,29 @@
 					<div class="rounded-[var(--radius-lg)] border border-grey-200 p-3">
 						<div class="flex items-center justify-between gap-2">
 							<div class="min-w-0">
-								<div class="font-medium text-navy truncate">{c.nome}</div>
-								{#if c.empresa}<div class="text-xs text-grey truncate">{c.empresa}</div>{/if}
+								<div class="font-medium text-navy truncate" title={c.nome}>{c.nome}</div>
+								{#if c.empresa}<div class="text-xs text-grey truncate" title={c.empresa}>{c.empresa}</div>{/if}
 							</div>
-							<div class="flex shrink-0 items-center gap-0.5">
+							<div class="flex shrink-0 items-center gap-0.5 pointer-coarse:-my-1.5">
 								{#if wu}
-									<a href={wu} target="_blank" rel="noopener" title="Abrir WhatsApp" aria-label="Abrir WhatsApp" class="grid size-8 place-items-center rounded-md text-[#25D366] transition-transform hover:scale-110 hover:bg-bg">
+									<a href={wu} target="_blank" rel="noopener" title="Abrir WhatsApp" aria-label="Abrir WhatsApp" class="{iconeAcesso} text-[#25D366] hover:scale-110">
 										<WhatsappIcon size={18} />
 									</a>
 								{/if}
 								{#if iu}
-									<a href={iu} target="_blank" rel="noopener" title="Abrir Instagram" aria-label="Abrir Instagram" class="grid size-8 place-items-center rounded-md transition-transform hover:scale-110 hover:bg-bg">
+									<a href={iu} target="_blank" rel="noopener" title="Abrir Instagram" aria-label="Abrir Instagram" class="{iconeAcesso} hover:scale-110">
 										<InstagramIcon size={18} />
 									</a>
 								{/if}
 								{#if su}
-									<a href={su} target="_blank" rel="noopener" title="Abrir site" aria-label="Abrir site" class="grid size-8 place-items-center rounded-md text-grey transition-colors hover:bg-bg hover:text-brand">
+									<a href={su} target="_blank" rel="noopener" title="Abrir site" aria-label="Abrir site" class="{iconeAcesso} text-grey hover:text-brand">
 										<Globe size={17} strokeWidth={2.25} />
 									</a>
 								{/if}
-								<button type="button" class="ml-1 text-xs text-brand hover:underline" onclick={() => onOpenContato(c.id)}>Abrir</button>
+								<button type="button" class="ml-1 text-xs text-brand hover:underline pointer-coarse:ml-0 pointer-coarse:min-h-11 pointer-coarse:px-2 pointer-coarse:text-sm" onclick={() => onOpenContato(c.id)}>Abrir</button>
 							</div>
 						</div>
-						<div class="flex flex-wrap gap-3 mt-2 text-xs text-slate">
-							{#if c.email}<span class="inline-flex items-center gap-1"><Icon name="mail" size={13} />{c.email}</span>{/if}
-							{#if c.whatsapp}<span class="inline-flex items-center gap-1"><Icon name="message" size={13} />{c.whatsapp}</span>{/if}
-						</div>
+						{@render meiosDeContato(c.email, c.whatsapp, null, 'mt-2')}
 					</div>
 				{/if}
 
@@ -284,21 +317,17 @@
 			<header class="flex items-start justify-between gap-3 px-5 py-4 border-b border-grey-200">
 				<div class="min-w-0">
 					<h2 class="text-sm font-semibold text-navy break-words">{contato.nome}</h2>
-					<div class="text-sm text-grey mt-0.5">
+					<div class="text-sm text-grey mt-0.5 break-words">
 						{contato.empresa ?? ''}{contato.cargo ? ` · ${contato.cargo}` : ''}
 					</div>
-					<div class="flex flex-wrap gap-3 mt-1.5 text-xs text-slate">
-						{#if contato.email}<span class="inline-flex items-center gap-1"><Icon name="mail" size={13} />{contato.email}</span>{/if}
-						{#if contato.whatsapp}<span class="inline-flex items-center gap-1"><Icon name="message" size={13} />{contato.whatsapp}</span>{/if}
-						{#if contato.telefone}<span class="inline-flex items-center gap-1"><Icon name="phone" size={13} />{contato.telefone}</span>{/if}
-					</div>
+					{@render meiosDeContato(contato.email, contato.whatsapp, contato.telefone, 'mt-1.5')}
 				</div>
-				<button type="button" class="text-grey hover:text-navy shrink-0" onclick={onClose} aria-label="Fechar">
+				<button type="button" class={botaoFechar} onclick={onClose} aria-label="Fechar">
 					<Icon name="x" size={20} />
 				</button>
 			</header>
 
-			<div class="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+			<div class="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1rem+var(--ds-safe-bottom))]">
 				<!-- Negócios do contato -->
 				<div>
 					<div class="flex items-center justify-between mb-2">
@@ -345,8 +374,42 @@
 				{@render zonaPerigo(`${ACTIONS}?/contato_excluir`, contato.id, 'Excluir contato')}
 			</div>
 		{/if}
-	</aside>
+	</div>
 {/if}
+
+<!-- E-mail, WhatsApp e telefone viram links (escrever, conversar, ligar): no
+     celular é um toque em vez de copiar o número. -->
+{#snippet meiosDeContato(email: string | null, whatsapp: string | null, telefone: string | null, extra: string)}
+	{@const wa = whatsUrl(whatsapp)}
+	{@const tel = telefone?.replace(/[^\d+]/g, '') ?? ''}
+	{#if email || whatsapp || telefone}
+		<div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate {extra}">
+			{#if email}
+				<a href="mailto:{email}" class="inline-flex min-w-0 items-center gap-1 hover:text-brand pointer-coarse:min-h-10 [overflow-wrap:anywhere]">
+					<Icon name="mail" size={13} class="shrink-0" />{email}
+				</a>
+			{/if}
+			{#if whatsapp}
+				{#if wa}
+					<a href={wa} target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:text-brand pointer-coarse:min-h-10">
+						<Icon name="message" size={13} class="shrink-0" />{whatsapp}
+					</a>
+				{:else}
+					<span class="inline-flex items-center gap-1"><Icon name="message" size={13} class="shrink-0" />{whatsapp}</span>
+				{/if}
+			{/if}
+			{#if telefone}
+				{#if tel}
+					<a href="tel:{tel}" class="inline-flex items-center gap-1 hover:text-brand pointer-coarse:min-h-10">
+						<Icon name="phone" size={13} class="shrink-0" />{telefone}
+					</a>
+				{:else}
+					<span class="inline-flex items-center gap-1"><Icon name="phone" size={13} class="shrink-0" />{telefone}</span>
+				{/if}
+			{/if}
+		</div>
+	{/if}
+{/snippet}
 
 {#snippet blocoAtividades(negocioId: string | null, contatoId: string | null)}
 	<div>
@@ -387,19 +450,24 @@
 				{#each minhasAtividades as a (a.id)}
 					{@const t = atividadeTipo(a.tipo)}
 					<div class="flex items-start gap-2.5 px-3 py-2.5">
+						<!-- Caixa de 20px; no toque o botão tem 44px (margem negativa compensa). -->
 						<button
 							type="button"
-							class="relative mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors after:absolute after:-inset-3 after:content-[''] {a.concluida
-								? 'bg-brand-green border-brand-green text-white'
-								: 'border-grey-200 text-transparent hover:border-brand-green'}"
+							class="group/ok relative mt-0.5 grid size-5 shrink-0 place-items-center after:absolute after:-inset-3 after:content-[''] pointer-coarse:-m-3 pointer-coarse:size-11 pointer-coarse:after:inset-0"
 							aria-label={a.concluida ? 'Reabrir' : 'Concluir'}
 							onclick={() => onToggleAtividade(a.id, !a.concluida)}
 						>
-							<Icon name="check" size={12} />
+							<span
+								class="grid size-5 place-items-center rounded-md border transition-colors {a.concluida
+									? 'bg-brand-green border-brand-green text-white'
+									: 'border-grey-200 text-transparent group-hover/ok:border-brand-green'}"
+							>
+								<Icon name="check" size={12} />
+							</span>
 						</button>
 						<span class="mt-0.5 text-slate shrink-0"><Icon name={t.icon} size={14} /></span>
 						<div class="min-w-0 flex-1">
-							<div class="text-sm text-navy {a.concluida ? 'line-through text-grey' : ''}">{a.titulo || t.label}</div>
+							<div class="text-sm text-navy [overflow-wrap:anywhere] {a.concluida ? 'line-through text-grey' : ''}">{a.titulo || t.label}</div>
 							{#if a.data_hora}
 								<Badge tone={a.concluida ? 'neutral' : vencimentoTone(vencimentoDe(a.data_hora))} class="mt-0.5">
 									{formatDataHora(a.data_hora)}
@@ -409,7 +477,7 @@
 						{#if podeExcluir}
 							<form method="POST" action="{ACTIONS}?/atividade_excluir" use:enhance>
 								<input type="hidden" name="id" value={a.id} />
-								<button type="submit" class="text-grey hover:text-brand-danger" aria-label="Excluir atividade">
+								<button type="submit" class="grid size-6 place-items-center rounded-md text-grey hover:text-brand-danger pointer-coarse:-m-2.5 pointer-coarse:size-11" aria-label="Excluir atividade">
 									<Icon name="trash" size={14} />
 								</button>
 							</form>
@@ -427,7 +495,7 @@
 	{#if podeExcluir}
 	<div class="border-t border-grey-200 pt-4">
 		{#if confirmDel}
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<span class="text-sm text-slate">Tem certeza?</span>
 				<form method="POST" {action} use:enhance={() => { delSaving = true; return async ({ result, update }) => { await update(); delSaving = false; if (result.type === 'success') onClose(); else if (result.type === 'failure') toast.error(erroDe(result)); }; }}>
 					<input type="hidden" name="id" value={registroId} />
@@ -436,7 +504,7 @@
 				<Button variant="secondary" size="sm" type="button" onclick={() => (confirmDel = false)}>Cancelar</Button>
 			</div>
 		{:else}
-			<button type="button" class="inline-flex items-center gap-1.5 text-sm text-brand-danger hover:underline" onclick={() => (confirmDel = true)}>
+			<button type="button" class="inline-flex items-center gap-1.5 text-sm text-brand-danger hover:underline pointer-coarse:min-h-11" onclick={() => (confirmDel = true)}>
 				<Icon name="trash" size={14} /> {label}
 			</button>
 		{/if}

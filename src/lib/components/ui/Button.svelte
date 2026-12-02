@@ -27,8 +27,11 @@
 		...rest
 	}: Props = $props();
 
+	// pointer-coarse: em tela de toque o botão tem no mínimo 44×44px (o mínimo
+	// confortável para o dedo). Com mouse o tamanho segue o `size` escolhido.
 	const base =
 		'inline-flex items-center justify-center gap-2 font-semibold rounded-[var(--radius)] ' +
+		'pointer-coarse:min-h-11 pointer-coarse:min-w-11 ' +
 		'transition-all duration-150 ease-out active:scale-[0.98] whitespace-nowrap ' +
 		'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 focus-visible:ring-offset-2 focus-visible:ring-offset-bg ' +
 		'disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 disabled:shadow-none select-none';

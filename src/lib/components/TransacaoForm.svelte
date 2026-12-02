@@ -34,7 +34,7 @@
 				<option value={t.value}>{t.label}</option>
 			{/each}
 		</Select>
-		<Input label="Valor (R$) *" type="number" step="0.01" name="valor" required value={v('valor')} wrapperClass="md:col-span-4" />
+		<Input label="Valor (R$) *" type="number" inputmode="decimal" step="0.01" name="valor" required value={v('valor')} wrapperClass="md:col-span-4" />
 		<Select label="Status" name="status" value={transacao?.status ?? 'previsto'} wrapperClass="md:col-span-4">
 			{#each TRANSACAO_STATUS as s (s.value)}
 				<option value={s.value}>{s.label}</option>

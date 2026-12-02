@@ -194,7 +194,7 @@
 	const podeExcluirSites = $derived(podeExcluir(data.permissoes, 'dmetric'));
 
 	const selectCls =
-		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25';
+		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-11';
 </script>
 
 <svelte:head>
@@ -206,23 +206,26 @@
 		<p class="text-sm text-slate">O DMetric ainda não foi ativado no banco (migration 0072).</p>
 	</Card>
 {:else}
-	<!-- Linha 1: abas à esquerda, filtros à direita — os filtros valem para a tela toda. -->
-	<div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-		<div class="flex flex-wrap items-center gap-2">
-		<nav class="inline-flex shrink-0 self-start rounded-full bg-bg p-0.5" aria-label="Seções do DMetric">
+	<!-- Linha 1: abas à esquerda, filtros à direita — os filtros valem para a tela toda.
+	     Abaixo de 1280 px os dois não cabem lado a lado: os filtros descem inteiros para a
+	     linha de baixo, em vez de a caixa do período ficar sozinha numa segunda linha. -->
+	<div class="mb-5 flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+		<div class="flex min-w-0 flex-wrap items-center gap-2">
+		<!-- No celular as quatro abas dividem a largura, com o ícone em cima do nome (lado a
+		     lado elas passavam de 400 px e empurravam a página). -->
+		<nav class="grid w-full shrink-0 grid-cols-4 rounded-full bg-bg p-0.5 max-sm:rounded-[var(--radius-lg)] sm:inline-flex sm:w-auto sm:self-start" aria-label="Seções do DMetric">
 			{#each [{ id: 'painel', label: 'Painel', icon: ChartSpline }, { id: 'saude', label: 'Saúde', icon: HeartPulse }, { id: 'sites', label: 'Sites', icon: Globe }, { id: 'relatorios', label: 'Relatórios', icon: MessageCircle }] as const as item (item.id)}
 				{@const Ico = item.icon}
 				<button
 					type="button"
 					onclick={() => abrir(item.id)}
 					aria-current={aba === item.id ? 'page' : undefined}
-					class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors {aba === item.id
+					class="relative inline-flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 max-sm:min-h-11 max-sm:rounded-[var(--radius)] sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm {aba === item.id
 						? 'bg-surface text-navy shadow-sm'
 						: 'text-grey hover:text-navy'}"
 				>
-					<Ico size={15} />{item.label}
-					{#if item.id === 'sites'}<span class="tabular-nums text-grey">({data.sites.length})</span>{/if}
-					{#if item.id === 'relatorios' && pendentesRelatorio}<span class="rounded-full bg-[#fff4e5] px-1.5 text-[11px] font-bold tabular-nums text-[#9a6b16]">{pendentesRelatorio}</span>{/if}
+					<Ico size={15} class="shrink-0" /><span>{item.label}{#if item.id === 'sites'}<span class="tabular-nums text-grey">{' '}({data.sites.length})</span>{/if}</span>
+					{#if item.id === 'relatorios' && pendentesRelatorio}<span class="rounded-full bg-[#fff4e5] px-1.5 text-[11px] font-bold tabular-nums text-[#9a6b16] max-sm:absolute max-sm:right-1 max-sm:top-0.5">{pendentesRelatorio}</span>{/if}
 				</button>
 			{/each}
 		</nav>
@@ -232,25 +235,26 @@
 		</div>
 
 		{#if aba === 'painel' || aba === 'saude'}
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
 				<!-- Modo TV: só o ícone; a explicação aparece ao passar o mouse (ou focar). -->
 				<a
 					href="/dtools/dmetric/tv{data.site ? `?site=${data.site}` : ''}"
 					aria-label="Modo TV: tela cheia para a TV do escritório ou a reunião com o cliente"
-					class="group relative grid size-9 shrink-0 place-items-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25"
+					class="group relative grid size-9 shrink-0 place-items-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:size-11"
 				>
 					<Tv size={16} />
 					<span
 						role="tooltip"
-						class="pointer-events-none absolute left-0 top-full z-20 mt-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-[11px] font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+						class="pointer-events-none absolute left-0 top-full z-20 mt-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 					>
 						Modo TV: tela cheia para a TV do escritório ou a reunião com o cliente
 					</span>
 				</a>
-				<!-- Largura fixa: sem ela, a caixa cresce até o nome de site mais longo. -->
+				<!-- Largura fixa: sem ela, a caixa cresce até o nome de site mais longo. No celular
+				     ela ocupa o resto da linha, ao lado do botão da TV. -->
 				<select
 					aria-label="Site"
-					class="{selectCls} w-[17.5rem] max-w-full truncate"
+					class="{selectCls} min-w-0 flex-1 truncate md:w-[17.5rem] md:max-w-full md:flex-none"
 					value={data.site ?? ''}
 					onchange={(e) => filtrar('site', e.currentTarget.value)}
 				>
@@ -259,7 +263,7 @@
 				</select>
 				<select
 					aria-label="Período"
-					class={selectCls}
+					class="{selectCls} max-md:w-full"
 					value={data.periodo}
 					onchange={(e) => filtrar('periodo', e.currentTarget.value)}
 				>
@@ -294,7 +298,8 @@
 
 		<div class="transition-opacity duration-150 {carregando ? 'opacity-60' : ''}" aria-busy={carregando}>
 		<!-- Indicadores -->
-		<div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+		<!-- No celular (duas colunas), o quinto número ocupa a linha toda em vez de ficar sozinho pela metade. -->
+		<div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">
 			{#each [
 				{ rotulo: 'Visitas', valor: numero(visitas), nota: comHistorico ? `inclui ${numero(totalHistorico)} do GA (${data.resumoHistorico.anos})` : recente ? 'pessoas diferentes no período' : 'cada pessoa conta uma vez por dia', icon: Users,
 					atual: data.painel.visitas, antes: antes?.visitas ?? null, dica: antes ? dicaAntes(`${numero(antes.visitas)} visitas`) : '' },
@@ -307,14 +312,14 @@
 			] as t (t.rotulo)}
 				{@const Ico = t.icon}
 				<Card padding="sm">
-					<p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grey">
+					<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey">
 						<Ico size={13} />{t.rotulo}
 					</p>
 					<div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
 						<p class="text-2xl font-bold tabular-nums text-navy-900">{t.valor}</p>
 						{#if t.antes !== null}<Variacao atual={t.atual} anterior={t.antes} dica={t.dica} />{/if}
 					</div>
-					<p class="mt-0.5 truncate text-[11px] text-grey" title={t.nota}>{t.nota}</p>
+					<p class="mt-0.5 truncate text-xs text-grey" title={t.nota}>{t.nota}</p>
 				</Card>
 			{/each}
 		</div>
@@ -325,7 +330,7 @@
 				<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 					<h2 class="text-base font-bold text-navy">De onde vêm as visitas</h2>
 					{#if comHistorico}
-						<p class="flex items-center gap-1 text-[11px] text-grey">
+						<p class="flex items-center gap-1 text-xs text-grey">
 							<Info size={12} /> No histórico do GA, cada visita é um "usuário ativo".
 						</p>
 					{/if}
@@ -364,7 +369,7 @@
 		<Card padding="none" class="mb-5 overflow-hidden">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 px-5 pb-2 pt-4">
 				<h2 class="text-base font-bold text-navy">Sites</h2>
-				<p class="text-[11px] text-grey">
+				<p class="text-xs text-grey">
 					{data.filtrado ? 'Com os filtros' : 'Só o que o script do DMetric contou'} · clique num site para abrir a página dele{data.filtrado ? ' (os filtros vão junto)' : ''}
 				</p>
 			</div>
@@ -387,14 +392,14 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
 						<h2 class="text-base font-bold text-navy">{tituloSerie}</h2>
 						{#if !recente}
-							<p class="text-[11px] tabular-nums text-grey">
+							<p class="text-xs tabular-nums text-grey">
 								{numero(visitasDoGrafico)} {visitasDoGrafico === 1 ? 'visita' : 'visitas'}
 								{data.grafico.tipo === 'dias' ? `de ${data.grafico.rotulo}` : `em ${data.grafico.rotulo.replace(/^ano de /, '')}`}
 							</p>
 						{/if}
 					</div>
 					{#if data.periodo === '1h'}
-						<p class="text-[11px] text-grey">atualiza sozinho a cada minuto</p>
+						<p class="text-xs text-grey">atualiza sozinho a cada minuto</p>
 					{:else if !recente}
 						<!-- O gráfico por dia tem a própria escolha: mês, ano inteiro ou dias do calendário. -->
 						<EscolhaPeriodo
@@ -431,7 +436,7 @@
 				<Card class="mb-5">
 					<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
 						<h2 class="text-base font-bold text-navy">Horários de pico</h2>
-						<p class="text-[11px] text-grey">visitas por dia da semana e hora · horário de Brasília</p>
+						<p class="text-xs text-grey">visitas por dia da semana e hora · horário de Brasília</p>
 					</div>
 					<HorariosPico porHora={data.painel.por_hora} />
 				</Card>

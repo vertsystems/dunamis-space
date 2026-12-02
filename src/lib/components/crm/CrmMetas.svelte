@@ -39,13 +39,17 @@
 		</p>
 	</div>
 {:else}
+	<!-- Largura toda, como o cabeçalho e as outras telas do Comercial: com max-w-4xl o card
+	     ficava desalinhado das vizinhas, com um vão à direita no computador. -->
 	<Card padding="none" class="overflow-hidden">
 		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-grey-200 px-5 py-4">
-			<div>
+			<div class="min-w-0">
 				<h2 class="text-sm font-semibold text-navy">Ranking & metas</h2>
 				<p class="text-xs text-grey">Fechados no mês vs meta · {mesLabel}</p>
 			</div>
-			<div class="text-right">
+			<!-- No celular o total desce para baixo do título: alinhado à esquerda, não
+			     solto no meio da linha. -->
+			<div class="min-w-0 sm:text-right">
 				<div class="text-base font-semibold text-brand-green tabular-nums">{formatBRL(totalGanho)}</div>
 				<div class="text-xs text-grey">de {formatBRL(totalMeta)} em metas</div>
 			</div>
@@ -68,7 +72,7 @@
 						>
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center justify-between gap-2">
-								<span class="truncate font-medium text-navy">{l.nome}</span>
+								<span class="truncate font-medium text-navy" title={l.nome}>{l.nome}</span>
 								<span class="shrink-0 text-sm font-semibold text-navy tabular-nums"
 									>{formatBRL(l.valor_ganho)}</span
 								>
@@ -93,23 +97,11 @@
 										: 's'}</span
 								>
 								{#if editId === l.colaborador_id}
-									<span class="flex items-center gap-1">
-										<Input
-											type="number"
-											step="0.01"
-											min="0"
-											bind:value={editValor}
-											placeholder="Meta R$"
-											aria-label="Meta de {l.nome} em reais"
-											wrapperClass="w-28"
-										/>
-										<Button size="sm" onclick={() => salvar(l.colaborador_id)}>Salvar</Button>
-										<Button size="sm" variant="ghost" onclick={() => (editId = null)}>Cancelar</Button>
-									</span>
+									<span class="shrink-0 text-grey">Meta do mês</span>
 								{:else if l.editavel}
 									<button
 										type="button"
-										class="text-brand hover:underline"
+										class="shrink-0 text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
 										onclick={() => abrirEdicao(l)}
 									>
 										Meta: {l.meta ? formatBRL(l.meta) : 'definir'}
@@ -118,6 +110,27 @@
 									<span class="text-grey">sem meta</span>
 								{/if}
 							</div>
+							<!-- Editor numa linha própria: espremido ao lado do "negócios ganhos",
+							     o Cancelar saía do cartão no celular. -->
+							{#if editId === l.colaborador_id}
+								<div class="mt-2 flex flex-wrap items-center justify-end gap-2">
+									<Input
+										type="number"
+										inputmode="decimal"
+										step="0.01"
+										min="0"
+										bind:value={editValor}
+										placeholder="Meta R$"
+										aria-label="Meta de {l.nome} em reais"
+										wrapperClass="w-full sm:w-36"
+									/>
+									<!-- No celular o campo ocupa a linha e os botões dividem a de baixo. -->
+									<Button size="sm" class="max-sm:flex-1" onclick={() => salvar(l.colaborador_id)}>Salvar</Button>
+									<Button size="sm" variant="ghost" class="max-sm:flex-1" onclick={() => (editId = null)}
+										>Cancelar</Button
+									>
+								</div>
+							{/if}
 						</div>
 					</div>
 				{/each}

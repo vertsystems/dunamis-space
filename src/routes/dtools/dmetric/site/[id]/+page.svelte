@@ -131,7 +131,7 @@
 	const COR_FAIXA = { otima: '#107d4a', melhorar: '#9a6b16', ruim: '#b42318' } as const;
 
 	const selectCls =
-		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25';
+		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-11';
 </script>
 
 <svelte:head>
@@ -139,16 +139,17 @@
 </svelte:head>
 
 <!-- Cabeçalho: de quem é a página, onde está o site e o recorte -->
-<a href={voltar} class="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-grey transition-colors hover:text-navy">
+<a href={voltar} class="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-grey transition-colors hover:text-navy pointer-coarse:-mt-2 pointer-coarse:mb-1 pointer-coarse:min-h-11">
 	<ArrowLeft size={14} /> DMetric · todos os sites
 </a>
 
 <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
 	<div class="min-w-0 lg:flex-1">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<h1 class="min-w-0 truncate text-xl font-bold text-navy-900 sm:text-2xl" title={nome}>{nome}</h1>
+			<!-- No celular o nome comprido quebra em até duas linhas; do tablet em diante, reticências. -->
+			<h1 class="min-w-0 text-xl font-bold text-navy-900 max-sm:line-clamp-2 max-sm:break-words sm:truncate sm:text-2xl" title={nome}>{nome}</h1>
 			{#if !data.site.ativo}
-				<span class="rounded-full bg-grey-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate">Contagem pausada</span>
+				<span class="rounded-full bg-grey-200 px-2.5 py-0.5 text-xs font-semibold text-slate">Contagem pausada</span>
 			{/if}
 			<AgoraNoSite inicial={data.agora} site={data.site.id} {nomePagina} bind:paises={paisesAgora} />
 		</div>
@@ -158,7 +159,7 @@
 					href="https://{endereco}"
 					target="_blank"
 					rel="noopener noreferrer"
-					class="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+					class="inline-flex items-center gap-1 font-medium text-brand hover:underline pointer-coarse:min-h-11"
 				>
 					{endereco}
 					<ExternalLink size={12} />
@@ -169,16 +170,16 @@
 		</p>
 	</div>
 
-	<div class="flex shrink-0 items-center gap-2">
+	<div class="flex shrink-0 items-center gap-2 max-sm:w-full">
 		<a
 			href="/dtools/dmetric/tv?site={data.site.id}"
 			aria-label="Modo TV deste site"
 			title="Modo TV deste site"
-			class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs transition-colors hover:border-grey"
+			class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs transition-colors hover:border-grey pointer-coarse:size-11"
 		>
 			<Tv size={16} />
 		</a>
-		<select aria-label="Período" class={selectCls} value={data.periodo} onchange={(e) => filtrar('periodo', e.currentTarget.value)}>
+		<select aria-label="Período" class="{selectCls} max-sm:min-w-0 max-sm:flex-1" value={data.periodo} onchange={(e) => filtrar('periodo', e.currentTarget.value)}>
 			{#each PERIODOS as x (x.id)}<option value={x.id}>{x.rotulo}</option>{/each}
 		</select>
 	</div>
@@ -211,24 +212,24 @@
 	] as t (t.rotulo)}
 		{@const Ico = t.icon}
 		<Card padding="sm">
-			<p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grey"><Ico size={13} />{t.rotulo}</p>
+			<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey"><Ico size={13} />{t.rotulo}</p>
 			<div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
 				<p class="truncate text-2xl font-bold tabular-nums text-navy-900">{t.valor}</p>
 				{#if t.antes !== null}<Variacao atual={t.atual} anterior={t.antes} dica={t.dica} />{/if}
 			</div>
-			<p class="mt-0.5 truncate text-[11px] text-grey" title={t.nota}>{t.nota}</p>
+			<p class="mt-0.5 truncate text-xs text-grey" title={t.nota}>{t.nota}</p>
 		</Card>
 	{/each}
 	<Card padding="sm">
-		<p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grey"><HeartPulse size={13} />Saúde</p>
+		<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey"><HeartPulse size={13} />Saúde</p>
 		{#if data.saude?.nota != null && data.saude.faixa}
 			<p class="mt-1.5 text-2xl font-bold tabular-nums text-navy-900">
 				{data.saude.nota}<span class="text-sm font-semibold text-grey">/100</span>
 			</p>
-			<p class="mt-0.5 truncate text-[11px] font-semibold" style="color: {COR_FAIXA[data.saude.faixa]}">{ROTULO_FAIXA[data.saude.faixa]}</p>
+			<p class="mt-0.5 truncate text-xs font-semibold" style="color: {COR_FAIXA[data.saude.faixa]}">{ROTULO_FAIXA[data.saude.faixa]}</p>
 		{:else}
 			<p class="mt-1.5 text-2xl font-bold text-navy-900">—</p>
-			<p class="mt-0.5 truncate text-[11px] text-grey">sem medidas ainda</p>
+			<p class="mt-0.5 truncate text-xs text-grey">sem medidas ainda</p>
 		{/if}
 	</Card>
 </div>
@@ -253,14 +254,14 @@
 			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
 				<h2 class="text-base font-bold text-navy">{tituloSerie}</h2>
 				{#if !recente}
-					<p class="text-[11px] tabular-nums text-grey">
+					<p class="text-xs tabular-nums text-grey">
 						{numero(visitasDoGrafico)} {visitasDoGrafico === 1 ? 'visita' : 'visitas'}
 						{data.grafico.tipo === 'dias' ? `de ${data.grafico.rotulo}` : `em ${data.grafico.rotulo.replace(/^ano de /, '')}`}
 					</p>
 				{/if}
 			</div>
 			{#if data.periodo === '1h'}
-				<p class="text-[11px] text-grey">atualiza sozinho a cada minuto</p>
+				<p class="text-xs text-grey">atualiza sozinho a cada minuto</p>
 			{:else if !recente}
 				<EscolhaPeriodo
 					escolha={data.grafico}
@@ -322,7 +323,7 @@
 		<Card class="mb-5">
 			<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
 				<h2 class="text-base font-bold text-navy">Horários de pico</h2>
-				<p class="text-[11px] text-grey">visitas por dia da semana e hora · horário de Brasília</p>
+				<p class="text-xs text-grey">visitas por dia da semana e hora · horário de Brasília</p>
 			</div>
 			<HorariosPico porHora={p.por_hora} />
 		</Card>

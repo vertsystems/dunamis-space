@@ -26,7 +26,8 @@
 	const editar = $derived(podeEditar(perms, 'crm'));
 
 	// Cada tela se identifica pelo título — a sidebar já diz onde estamos.
-	const TITULOS: Record<string, { titulo: string; sub: string; icone: string }> = {
+	// `subToque`: o que muda numa tela de toque (lá não dá para arrastar).
+	const TITULOS: Record<string, { titulo: string; sub: string; subToque?: string; icone: string }> = {
 		'/comercial': {
 			titulo: 'Dashboard comercial',
 			sub: 'O funil, as metas e o que precisa de atenção hoje.',
@@ -35,6 +36,7 @@
 		'/comercial/kanban': {
 			titulo: 'Kanban',
 			sub: 'Arraste os negócios entre as etapas do funil.',
+			subToque: 'Toque em um negócio para abrir; o menu ⋮ muda a etapa.',
 			icone: 'funnel'
 		},
 		'/comercial/contatos': {
@@ -58,17 +60,22 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-	<div>
+	<div class="min-w-0">
 		<h1 class="flex items-center gap-2 text-base font-semibold text-navy">
 			<Icon name={cabecalho.icone} size={20} />
 			{cabecalho.titulo}
 		</h1>
-		<p class="text-sm text-grey">{cabecalho.sub}</p>
+		{#if cabecalho.subToque}
+			<p class="text-sm text-grey pointer-coarse:hidden">{cabecalho.sub}</p>
+			<p class="hidden text-sm text-grey pointer-coarse:block">{cabecalho.subToque}</p>
+		{:else}
+			<p class="text-sm text-grey">{cabecalho.sub}</p>
+		{/if}
 	</div>
 	{#if !loja.dados.crmPendente && editar}
 		<Dropdown
 			align="end"
-			triggerClass="inline-flex size-10 items-center justify-center rounded-[var(--radius)] bg-brand text-white shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] transition-all hover:brightness-[1.07] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+			triggerClass="inline-flex size-10 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-[var(--radius)] bg-brand text-white shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] transition-all hover:brightness-[1.07] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
 			items={[
 				{ label: 'Novo negócio', icon: 'funnel', onSelect: () => loja.abrirNovoNegocio() },
 				{ label: 'Novo contato', icon: 'contact', onSelect: () => (loja.novoContato = true) }
@@ -154,7 +161,8 @@
 		{#each MOTIVOS_PERDA as m (m)}
 			<button
 				type="button"
-				class="rounded-full border px-3 py-1.5 text-sm transition-colors {loja.perdaMotivo === m
+				aria-pressed={loja.perdaMotivo === m}
+				class="rounded-full border px-3 py-1.5 text-sm transition-colors pointer-coarse:min-h-11 {loja.perdaMotivo === m
 					? 'border-brand bg-brand/10 font-medium text-brand'
 					: 'border-grey-200 text-slate hover:border-grey'}"
 				onclick={() => (loja.perdaMotivo = loja.perdaMotivo === m ? '' : m)}
@@ -163,8 +171,9 @@
 			</button>
 		{/each}
 	</div>
-	<div class="mt-5 flex justify-end gap-2">
+	<!-- No rodapé do Modal: na folha do celular os botões ficam sempre à vista. -->
+	{#snippet rodape()}
 		<Button variant="secondary" onclick={() => (loja.perdaAberta = false)}>Cancelar</Button>
 		<Button variant="danger" onclick={() => loja.confirmarPerda()}>Confirmar perda</Button>
-	</div>
+	{/snippet}
 </Modal>

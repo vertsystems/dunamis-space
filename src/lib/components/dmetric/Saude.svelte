@@ -23,6 +23,16 @@
 
 	const sitesPorId = $derived(new Map(sites.map((s) => [s.id, s])));
 	let escolhido = $state<string | null>(null);
+	// No celular a lista fica em cima e o detalhe bem embaixo dela: ao escolher um site, a tela
+	// desce até o detalhe (sem isso, nada parecia mudar).
+	let detalhe = $state<HTMLDivElement>();
+	function escolher(id: string) {
+		escolhido = id;
+		if (detalhe && matchMedia('(max-width: 1023.98px)').matches) {
+			const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+			requestAnimationFrame(() => detalhe?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' }));
+		}
+	}
 	const atual = $derived(saude.find((s) => s.site_id === escolhido) ?? saude[0]);
 	const siteAtual = $derived(atual ? sitesPorId.get(atual.site_id) : undefined);
 
@@ -129,7 +139,7 @@
 	<div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 		<!-- Lista: o pior primeiro -->
 		<Card padding="none" class="self-start overflow-hidden">
-			<p class="border-b border-grey-200 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-grey">
+			<p class="border-b border-grey-200 px-4 py-3 text-xs font-bold uppercase tracking-wider text-grey">
 				{saude.length}
 				{saude.length === 1 ? 'site medido' : 'sites medidos'} · o pior primeiro
 			</p>
@@ -139,7 +149,7 @@
 					<li>
 						<button
 							type="button"
-							onclick={() => (escolhido = s.site_id)}
+							onclick={() => escolher(s.site_id)}
 							aria-current={atual?.site_id === s.site_id ? 'true' : undefined}
 							class="flex w-full items-center gap-3 border-b border-grey-200/70 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-bg focus-visible:bg-bg focus-visible:outline-none {atual?.site_id ===
 							s.site_id
@@ -149,7 +159,7 @@
 							{@render anel(s.nota, s.faixa, 40)}
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-sm font-semibold text-navy">{site ? nomeDoSite(site) : 'Site excluído'}</span>
-								<span class="block truncate text-[11px] text-grey">{site ? enderecoDoSite(site) : ''}</span>
+								<span class="block truncate text-xs text-grey">{site ? enderecoDoSite(site) : ''}</span>
 							</span>
 							{#if s.faixa}
 								{@const a = deFaixa(s.faixa)}
@@ -163,7 +173,7 @@
 		</Card>
 
 		{#if atual}
-			<div class="min-w-0 space-y-5">
+			<div class="min-w-0 scroll-mt-[calc(var(--ds-topbar-full,0px)+1rem)] space-y-5" bind:this={detalhe}>
 				<!-- Cabeçalho: a nota e as três partes -->
 				<Card>
 					<div class="flex flex-wrap items-center gap-4">
@@ -177,14 +187,14 @@
 								{:else}
 									<span class="text-xs text-grey">Sem nota: ainda não chegaram medidas de velocidade.</span>
 								{/if}
-								<span class="text-[11px] text-grey">
+								<span class="text-xs text-grey">
 									{numero(atual.amostra)}
 									{atual.amostra === 1 ? 'visita medida' : 'visitas medidas'} · {numero(atual.cargas)}
 									{atual.cargas === 1 ? 'página aberta' : 'páginas abertas'}
 								</span>
 							</div>
 							{#if atual.nota !== null && atual.amostra < AMOSTRA_MINIMA}
-								<p class="mt-1.5 text-[11px] text-[#9a6b16]">Poucas medidas ainda: a nota pode mudar bastante nos próximos dias.</p>
+								<p class="mt-1.5 text-xs text-[#9a6b16]">Poucas medidas ainda: a nota pode mudar bastante nos próximos dias.</p>
 							{/if}
 						</div>
 					</div>
@@ -197,12 +207,12 @@
 						] as p (p.rotulo)}
 							{@const Ico = p.icon}
 							<div class="rounded-[var(--radius)] border border-grey-200 px-3 py-2.5">
-								<p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grey"><Ico size={13} />{p.rotulo}</p>
+								<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey"><Ico size={13} />{p.rotulo}</p>
 								<p class="mt-1 flex items-baseline gap-2">
 									<span class="text-xl font-bold tabular-nums text-navy-900">{p.nota ?? '—'}</span>
 									{#if p.nota !== null}{@render selo(deNota(p.nota), p.nota >= 90 ? 'Bom' : p.nota >= 50 ? 'Atenção' : 'Ruim')}{/if}
 								</p>
-								<p class="mt-0.5 truncate text-[11px] text-grey">{p.nota2}</p>
+								<p class="mt-0.5 truncate text-xs text-grey">{p.nota2}</p>
 							</div>
 						{/each}
 					</div>
@@ -212,7 +222,7 @@
 				<Card>
 					<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 						<h3 class="text-base font-bold text-navy">Velocidade no aparelho de quem visitou</h3>
-						<div class="flex items-center gap-3 text-[11px] text-slate" aria-label="Legenda">
+						<div class="flex items-center gap-3 text-xs text-slate" aria-label="Legenda">
 							{#each (['bom', 'medio', 'ruim'] as const) as a (a)}
 								<span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-[2px]" style="background: {COR[a]}"></span>{ROTULO_AVALIACAO[a]}</span>
 							{/each}
@@ -227,16 +237,16 @@
 								<li class="grid grid-cols-1 gap-x-5 gap-y-2 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center">
 									<div class="min-w-0">
 										<p class="text-sm font-semibold text-navy">
-											{m.nome} <span class="text-[10px] font-medium text-grey">{m.sigla}</span>
+											{m.nome} <span class="text-xs font-medium text-grey">{m.sigla}</span>
 										</p>
-										<p class="text-[11px] text-grey">{m.explica}</p>
+										<p class="text-xs text-grey">{m.explica}</p>
 									</div>
 									{#if v}
 										<div class="min-w-0">
 											<div class="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
 												<p class="text-sm">
 													<b class="font-bold tabular-nums text-navy-900">{valorDaMedida(m.id, v.media)}</b>
-													<span class="text-[11px] text-grey">em média · {numero(v.n)} {v.n === 1 ? 'medida' : 'medidas'}</span>
+													<span class="text-xs text-grey">em média · {numero(v.n)} {v.n === 1 ? 'medida' : 'medidas'}</span>
 												</p>
 												{@render selo(v.avaliacao, ROTULO_AVALIACAO[v.avaliacao])}
 											</div>
@@ -247,13 +257,13 @@
 													{#if n}<span style="flex: {n} 1 0%; background: {COR[a]}"></span>{/if}
 												{/each}
 											</div>
-											<p class="mt-1 text-[11px] tabular-nums text-slate">
+											<p class="mt-1 text-xs tabular-nums text-slate">
 												{porcentagem(v.bons / v.n)} bom · {porcentagem(v.medios / v.n)} a melhorar · {porcentagem(v.ruins / v.n)} ruim
 												<span class="text-grey">({limites(m)})</span>
 											</p>
 										</div>
 									{:else}
-										<p class="text-[11px] text-grey">
+										<p class="text-xs text-grey">
 											{m.id === 'inp'
 												? 'Ninguém tocou ou clicou em nada ainda, ou o navegador não mede (Safari).'
 												: m.id === 'cls'
@@ -281,12 +291,12 @@
 										onclick={baixarPdf}
 										disabled={gerando}
 										aria-label="Baixar PDF com estes erros, para mandar a uma IA e pedir a correção"
-										class="group relative grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[#f04438]/10 text-[#b42318] transition-colors hover:bg-[#f04438]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f04438]/40 disabled:opacity-60"
+										class="group relative grid size-8 place-items-center rounded-[var(--radius-sm)] pointer-coarse:size-11 bg-[#f04438]/10 text-[#b42318] transition-colors hover:bg-[#f04438]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f04438]/40 disabled:opacity-60"
 									>
 										{#if gerando}<LoaderCircle size={15} class="animate-spin" />{:else}<FileDown size={15} />{/if}
 										<span
 											role="tooltip"
-											class="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-[11px] font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+											class="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 										>
 											Baixar PDF com estes erros, organizado para mandar a uma IA e pedir a correção
 										</span>
@@ -295,7 +305,7 @@
 							</div>
 						</div>
 						<!-- A lista anda sozinha: só as últimas 72 horas (migration 0083). -->
-						<p class="mb-3 mt-0.5 text-[11px] text-grey">
+						<p class="mb-3 mt-0.5 text-xs text-grey">
 							Últimas {HORAS_ERROS} horas · o que for corrigido some quando passar {HORAS_ERROS} h sem acontecer
 						</p>
 						{#if !atual.listaErros.length}
@@ -310,7 +320,7 @@
 											<p class="min-w-0 break-words font-mono text-xs text-navy-900">{e.mensagem}</p>
 											<span class="shrink-0 text-xs font-bold tabular-nums text-navy-900" title="vezes">{numero(e.ocorrencias)}×</span>
 										</div>
-										<p class="mt-1 text-[11px] text-grey">
+										<p class="mt-1 text-xs text-grey">
 											<span class="font-semibold text-slate">{e.tipo === 'js' ? 'Erro de JavaScript' : 'Arquivo não carregou'}</span>
 											· em {enderecoDaPagina(siteAtual, e.pagina)}
 											{#if e.origem && e.tipo === 'js'}· script de {e.origem}{/if}
@@ -320,7 +330,7 @@
 								{/each}
 							</ul>
 							{#if atual.nErros > atual.listaErros.length}
-								<p class="mt-2 text-[11px] text-grey">
+								<p class="mt-2 text-xs text-grey">
 									Mostrando os {atual.listaErros.length} mais frequentes de {numero(atual.nErros)} erros diferentes.
 								</p>
 							{/if}
@@ -345,7 +355,7 @@
 											<p class="min-w-0 break-all text-xs font-semibold text-navy-900">{enderecoDaPagina(siteAtual, e.mensagem)}</p>
 											<span class="shrink-0 text-xs font-bold tabular-nums text-navy-900">{numero(e.ocorrencias)}×</span>
 										</div>
-										<p class="mt-1 text-[11px] text-grey">
+										<p class="mt-1 text-xs text-grey">
 											{#if e.origem.startsWith('/')}
 												O link quebrado está em <span class="font-semibold text-slate">{enderecoDaPagina(siteAtual, e.origem)}</span>
 											{:else if e.origem && e.origem !== 'Direto'}
@@ -359,7 +369,7 @@
 								{/each}
 							</ul>
 							{#if atual.nQuebrados > atual.quebrados.length}
-								<p class="mt-2 text-[11px] text-grey">
+								<p class="mt-2 text-xs text-grey">
 									Mostrando os {atual.quebrados.length} mais frequentes de {numero(atual.nQuebrados)} endereços.
 								</p>
 							{/if}

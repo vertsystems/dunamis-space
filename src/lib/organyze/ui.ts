@@ -51,6 +51,16 @@ export function prazoEmDias(n: number): string {
 /** Cabeçalho da grade do mês. A semana começa na segunda. */
 export const DOW = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
+/**
+ * Resumo de um dia na grade do mês do celular, onde o título não cabe: até
+ * `max` pontos (um por tarefa, na ordem recebida) e quantas ficaram de fora,
+ * para o "+N" ao lado.
+ */
+export function pontosDoDia<T>(tarefas: readonly T[], max = 3): { pontos: T[]; resto: number } {
+	const n = Math.max(0, Math.floor(max));
+	return { pontos: tarefas.slice(0, n), resto: Math.max(0, tarefas.length - n) };
+}
+
 /** "2026-08-07" → "07/08". */
 export function fmtDiaMes(iso: string): string {
 	const [, m, d] = iso.split('-');

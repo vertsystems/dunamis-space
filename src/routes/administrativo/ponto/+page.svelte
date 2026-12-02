@@ -166,7 +166,7 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-	<div>
+	<div class="min-w-0">
 		<h1 class="text-base font-semibold text-navy">Ponto da equipe</h1>
 		<p class="text-sm text-grey">Quem está trabalhando agora, o fechamento do mês e os pedidos de correção.</p>
 	</div>
@@ -178,11 +178,12 @@
 		{#each CARTOES as c (c.status)}
 			<Card>
 				<div class="flex items-start justify-between gap-3">
-					<div>
+					<div class="min-w-0">
 						<div class="text-xs font-semibold tracking-wide text-grey uppercase">{STATUS_LABEL[c.status]}</div>
 						<div class="mt-1 text-3xl font-bold text-navy tabular-nums">{contagem[c.status]}</div>
 					</div>
-					<span class="grid size-10 shrink-0 place-items-center rounded-[var(--radius)] bg-bg text-slate">
+					<!-- Ícone decorativo: no celular estreito ele empurrava o rótulo para fora do cartão. -->
+					<span class="grid size-10 shrink-0 place-items-center rounded-[var(--radius)] bg-bg text-slate max-sm:hidden">
 						<Icon name={c.icon} size={20} />
 					</span>
 				</div>
@@ -191,48 +192,53 @@
 	</div>
 
 	<Card padding="none" class="overflow-hidden">
-		<div class="flex items-center justify-between gap-2 border-b border-grey-200 px-5 py-3.5">
+		<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-grey-200 px-4 py-3.5 sm:px-5">
 			<h2 class="flex items-center gap-2 font-semibold text-navy">
 				<Icon name="clock" size={16} /> {formatDateBR(data.hoje)} · {DIAS[diaSemana(data.hoje)].nome}
 			</h2>
 			<span class="text-xs text-grey">Atualiza sozinho</span>
 		</div>
 
-		<div class="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.8fr))_minmax(0,0.8fr)_auto] gap-2 border-b border-grey-200 px-5 py-2 text-[0.68rem] font-semibold tracking-wide text-grey uppercase lg:grid">
+		<!-- Última coluna com largura fixa (a do "Espelho") no cabeçalho e nas linhas: com `auto`
+		     ela era zero no cabeçalho e os títulos ficavam desalinhados dos números. -->
+		<div class="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.8fr))_minmax(0,0.8fr)_3rem] gap-2 border-b border-grey-200 px-5 py-2 text-xs font-semibold tracking-wide text-grey uppercase lg:grid">
 			<span>Colaborador</span>
 			{#each BATIDAS as b (b.campo)}<span class="text-center">{b.label}</span>{/each}
 			<span class="text-right">Trabalhado</span>
 			<span></span>
 		</div>
 
+		<!-- Abaixo de 1024px cada pessoa vira um bloco de duas linhas: nome e "Espelho" em cima,
+		     os quatro horários (com rótulo curto) e o total do dia embaixo. A linha inteira leva
+		     ao espelho: o link estica por cima dela (after:inset-0). -->
 		<ul class="divide-y divide-grey-200/60">
 			{#each linhasHojeOrdenadas as l (l.colab.id)}
-				<li class="grid grid-cols-2 items-center gap-2 px-5 py-2.5 hover:bg-bg lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.8fr))_minmax(0,0.8fr)_auto]">
-					<div class="col-span-2 min-w-0 lg:col-span-1">
-						<div class="flex items-center gap-2">
-							<span class="truncate text-sm text-navy">{l.colab.nome}</span>
-							<Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>
+				<li class="relative grid grid-cols-5 items-center gap-x-1 gap-y-2 px-4 py-3 hover:bg-bg sm:gap-x-2 sm:px-5 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.8fr))_minmax(0,0.8fr)_3rem] lg:py-2.5">
+					<div class="col-span-4 min-w-0 lg:col-span-1">
+						<div class="flex min-w-0 items-center gap-2">
+							<span class="truncate text-sm text-navy" title={l.colab.nome}>{l.colab.nome}</span>
+							<span class="shrink-0"><Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge></span>
 						</div>
 						<div class="truncate text-xs text-grey">{cargoDe(l.colab)}</div>
 					</div>
 
 					{#each BATIDAS as b (b.campo)}
-						<div class="text-center">
-							<span class="text-[0.65rem] text-grey lg:hidden">{b.label}: </span>
+						<div class="min-w-0 text-center">
+							<span class="block truncate text-xs text-grey lg:hidden">{b.curto}</span>
 							<span class="text-sm tabular-nums {l.registro?.[b.campo] ? 'text-navy' : 'text-grey/50'}">
 								{horaSP(l.registro?.[b.campo]) || '--:--'}
 							</span>
 						</div>
 					{/each}
 
-					<div class="text-right text-sm font-medium text-navy tabular-nums">
-						{l.minutos ? formatMinutos(l.minutos) : '—'}
+					<div class="min-w-0 text-right text-sm font-medium text-navy tabular-nums">
+						<span class="block text-xs font-normal text-grey lg:hidden">Total</span>{l.minutos ? formatMinutos(l.minutos) : '—'}
 					</div>
 					<a
 						href={`/administrativo/ponto/${l.colab.id}?mes=${data.mes}`}
-						class="justify-self-end text-xs text-brand hover:underline"
+						class="col-start-5 row-start-1 inline-flex items-center justify-self-end text-xs text-brand after:absolute after:inset-0 hover:underline lg:col-start-auto lg:row-start-auto pointer-coarse:min-h-11"
 					>
-						Espelho
+						Espelho<span class="lg:hidden" aria-hidden="true">&nbsp;›</span>
 					</a>
 				</li>
 			{/each}
@@ -244,19 +250,19 @@
 	</Card>
 {:else if aba === 'mes'}
 	<Card padding="none" class="overflow-hidden">
-		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-grey-200 px-5 py-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-grey-200 px-4 py-3 sm:px-5">
 			<div class="flex items-center gap-1">
 				<a
 					href={q({ mes: deslocaMes(data.mes, -1) })}
-					class="grid size-8 place-items-center rounded-[var(--radius)] text-slate transition-colors hover:bg-bg"
+					class="grid size-8 place-items-center rounded-[var(--radius)] text-slate transition-colors hover:bg-bg pointer-coarse:size-11"
 					aria-label="Mês anterior"
 				>
 					<span class="rotate-180"><Icon name="chevron" size={16} /></span>
 				</a>
-				<h2 class="min-w-40 text-center font-semibold text-navy">{labelMes(data.mes)}</h2>
+				<h2 class="min-w-36 text-center font-semibold text-navy sm:min-w-40">{labelMes(data.mes)}</h2>
 				<a
 					href={q({ mes: deslocaMes(data.mes, 1) })}
-					class="grid size-8 place-items-center rounded-[var(--radius)] text-slate transition-colors hover:bg-bg"
+					class="grid size-8 place-items-center rounded-[var(--radius)] text-slate transition-colors hover:bg-bg pointer-coarse:size-11"
 					aria-label="Próximo mês"
 				>
 					<Icon name="chevron" size={16} />
@@ -267,7 +273,7 @@
 			</Button>
 		</div>
 
-		<div class="hidden grid-cols-[minmax(0,1.8fr)_repeat(5,minmax(0,0.8fr))_auto] gap-2 border-b border-grey-200 px-5 py-2 text-[0.68rem] font-semibold tracking-wide text-grey uppercase lg:grid">
+		<div class="hidden grid-cols-[minmax(0,1.8fr)_repeat(5,minmax(0,0.8fr))_3rem] gap-2 border-b border-grey-200 px-5 py-2 text-xs font-semibold tracking-wide text-grey uppercase lg:grid">
 			<span>Colaborador</span>
 			<span class="text-right">Dias</span>
 			<span class="text-right">Faltas</span>
@@ -277,42 +283,44 @@
 			<span></span>
 		</div>
 
+		<!-- Abaixo de 1024px: nome e "Espelho" em cima, os cinco números numa faixa embaixo, cada
+		     um com o seu rótulo (antes "Esperado" e "Saldo" ficavam sem rótulo nenhum). -->
 		<ul class="divide-y divide-grey-200/60">
 			{#each data.colaboradores as c (c.id)}
 				{@const r = resumoDe(c.id)}
-				<li class="grid grid-cols-2 items-center gap-2 px-5 py-2.5 hover:bg-bg lg:grid-cols-[minmax(0,1.8fr)_repeat(5,minmax(0,0.8fr))_auto]">
-					<div class="col-span-2 min-w-0 lg:col-span-1">
-						<div class="truncate text-sm text-navy">{c.nome}</div>
+				<li class="relative grid grid-cols-5 items-center gap-x-1 gap-y-2 px-4 py-3 hover:bg-bg sm:gap-x-2 sm:px-5 lg:grid-cols-[minmax(0,1.8fr)_repeat(5,minmax(0,0.8fr))_3rem] lg:py-2.5">
+					<div class="col-span-4 min-w-0 lg:col-span-1">
+						<div class="truncate text-sm text-navy" title={c.nome}>{c.nome}</div>
 						<div class="truncate text-xs text-grey">
 							{cargoDe(c)} · jornada {formatMinutos(jornadaDe(c).minutos)}/dia
 						</div>
 					</div>
-					<div class="text-right text-sm text-navy tabular-nums">
-						<span class="text-[0.65rem] text-grey lg:hidden">Dias </span>{r?.diasTrabalhados ?? 0}
+					<div class="min-w-0 text-sm text-navy tabular-nums lg:text-right">
+						<span class="block text-xs text-grey lg:hidden">Dias</span>{r?.diasTrabalhados ?? 0}
 					</div>
-					<div class="text-right text-sm tabular-nums {r?.faltas ? 'text-brand-danger' : 'text-grey'}">
-						<span class="text-[0.65rem] text-grey lg:hidden">Faltas </span>{r?.faltas ?? 0}
+					<div class="min-w-0 text-sm tabular-nums lg:text-right {r?.faltas ? 'text-brand-danger' : 'text-grey'}">
+						<span class="block text-xs text-grey lg:hidden">Faltas</span>{r?.faltas ?? 0}
 					</div>
-					<div class="text-right text-sm text-navy tabular-nums">
-						<span class="text-[0.65rem] text-grey lg:hidden">Horas </span>{formatMinutos(r?.minutosTrabalhados ?? 0)}
+					<div class="min-w-0 text-sm text-navy tabular-nums lg:text-right">
+						<span class="block text-xs text-grey lg:hidden">Horas</span>{formatMinutos(r?.minutosTrabalhados ?? 0)}
 					</div>
-					<div class="text-right text-sm text-grey tabular-nums">
-						{formatMinutos(r?.minutosEsperados ?? 0)}
+					<div class="min-w-0 text-sm text-grey tabular-nums lg:text-right">
+						<span class="block text-xs text-grey lg:hidden">Esperado</span>{formatMinutos(r?.minutosEsperados ?? 0)}
 					</div>
-					<div class="text-right text-sm font-semibold tabular-nums {saldoTone(r?.saldo ?? 0) === 'danger' ? 'text-brand-danger' : saldoTone(r?.saldo ?? 0) === 'success' ? 'text-[#067647]' : 'text-grey'}">
-						{formatSaldo(r?.saldo ?? 0)}
+					<div class="min-w-0 text-sm font-semibold tabular-nums lg:text-right {saldoTone(r?.saldo ?? 0) === 'danger' ? 'text-brand-danger' : saldoTone(r?.saldo ?? 0) === 'success' ? 'text-[#067647]' : 'text-grey'}">
+						<span class="block text-xs font-normal text-grey lg:hidden">Saldo</span>{formatSaldo(r?.saldo ?? 0)}
 					</div>
 					<a
 						href={`/administrativo/ponto/${c.id}?mes=${data.mes}`}
-						class="justify-self-end text-xs text-brand hover:underline"
+						class="col-start-5 row-start-1 inline-flex items-center justify-self-end text-xs text-brand after:absolute after:inset-0 hover:underline lg:col-start-auto lg:row-start-auto pointer-coarse:min-h-11"
 					>
-						Espelho
+						Espelho<span class="lg:hidden" aria-hidden="true">&nbsp;›</span>
 					</a>
 				</li>
 			{/each}
 		</ul>
 
-		<div class="flex flex-wrap items-center justify-end gap-4 border-t border-grey-200 bg-bg/60 px-5 py-3 text-sm">
+		<div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-grey-200 bg-bg/60 px-4 py-3 text-sm sm:px-5">
 			<span class="text-grey">Total da equipe:</span>
 			<span class="text-navy">{formatMinutos(totalMes.minutosTrabalhados)} trabalhadas</span>
 			<span class={totalMes.faltas ? 'text-brand-danger' : 'text-grey'}>{totalMes.faltas} faltas</span>
@@ -337,8 +345,8 @@
 				{@const atual = registroDoPedido(a.colaborador_id, a.data)}
 				<Card>
 					<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-						<div>
-							<h3 class="font-semibold text-navy">{nomeDe(a.colaborador_id)}</h3>
+						<div class="min-w-0">
+							<h3 class="font-semibold break-words text-navy">{nomeDe(a.colaborador_id)}</h3>
 							<p class="text-xs text-grey">
 								{formatDateBR(a.data)} · {DIAS[diaSemana(a.data)].nome} · pedido em {formatDateBR(a.created_at.slice(0, 10))}
 							</p>
@@ -346,13 +354,13 @@
 						<Badge tone="warning">Aguardando decisão</Badge>
 					</div>
 
-					<div class="grid gap-2 sm:grid-cols-4">
+					<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 						{#each CAMPOS as campo (campo)}
 							{@const de = horaSP(atual?.[campo])}
 							{@const para = horaSP(a[campo])}
 							{@const mudou = de !== para}
 							<div class="rounded-[var(--radius)] px-3 py-2 {mudou ? 'bg-brand/5 ring-1 ring-brand/25' : 'bg-bg'}">
-								<div class="text-[0.68rem] font-semibold tracking-wide text-grey uppercase">{batida(campo).label}</div>
+								<div class="text-xs font-semibold tracking-wide text-grey uppercase">{batida(campo).label}</div>
 								<div class="mt-0.5 text-sm tabular-nums">
 									{#if mudou}
 										<span class="text-grey line-through">{de || '--:--'}</span>
@@ -366,35 +374,41 @@
 						{/each}
 					</div>
 
-					<p class="mt-3 rounded-[var(--radius)] bg-bg px-3 py-2 text-sm text-slate">
+					<p class="mt-3 rounded-[var(--radius)] bg-bg px-3 py-2 text-sm break-words text-slate">
 						<span class="text-xs font-semibold text-grey uppercase">Motivo:</span>
 						{a.motivo}
 					</p>
 
 					{#if data.podeEditar}
+						<!-- No celular a resposta ocupa a linha toda e os botões vão para a de baixo, com o
+						     Aprovar esticado; antes o campo ficava espremido em 50px ao lado deles. -->
 						<div class="mt-3 flex flex-wrap items-center justify-end gap-2">
 							<input
 								bind:value={respostaDe[a.id]}
 								placeholder="Resposta (opcional)"
-								class="h-9 min-w-0 flex-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy focus:border-brand focus:outline-none sm:max-w-xs"
+								aria-label="Resposta ao pedido de {nomeDe(a.colaborador_id)}"
+								class="h-9 w-full min-w-0 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy focus:border-brand focus:outline-none sm:w-auto sm:max-w-xs sm:flex-1 pointer-coarse:h-11"
 							/>
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={decidindo === a.id}
-								onclick={() => decidir(a.id, 'recusado')}
-							>
-								Recusar
-							</Button>
-							<Button
-								variant="success"
-								size="sm"
-								loading={decidindo === a.id}
-								disabled={decidindo === a.id}
-								onclick={() => decidir(a.id, 'aprovado')}
-							>
-								<Icon name="check" size={15} /> Aprovar e aplicar
-							</Button>
+							<div class="flex gap-2 max-sm:w-full">
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={decidindo === a.id}
+									onclick={() => decidir(a.id, 'recusado')}
+								>
+									Recusar
+								</Button>
+								<Button
+									variant="success"
+									size="sm"
+									class="max-sm:flex-1"
+									loading={decidindo === a.id}
+									disabled={decidindo === a.id}
+									onclick={() => decidir(a.id, 'aprovado')}
+								>
+									<Icon name="check" size={15} /> Aprovar e aplicar
+								</Button>
+							</div>
 						</div>
 					{/if}
 				</Card>
@@ -407,7 +421,7 @@
 			<h3 class="mb-2 text-sm font-semibold text-navy">Decididos recentemente</h3>
 			<ul class="divide-y divide-grey-200/60">
 				{#each decididos.slice(0, 20) as a (a.id)}
-					<li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+					<li class="flex items-center justify-between gap-2 py-2 text-sm">
 						<div class="min-w-0">
 							<span class="text-navy">{nomeDe(a.colaborador_id)}</span>
 							<span class="text-grey"> · {formatDateBR(a.data)}</span>

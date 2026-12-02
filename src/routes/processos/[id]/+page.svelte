@@ -19,7 +19,7 @@
 {/if}
 
 <Card>
-	<h1 class="text-sm font-semibold text-navy mb-4">
+	<h1 class="text-sm font-semibold text-navy mb-4 break-words">
 		{data.processo.nome}{data.processo.numero ? ` · ${data.processo.numero}` : ''}
 	</h1>
 	<ProcessoForm {processo} error={form?.error ?? null} submitLabel="Salvar alterações" action="?/update" />
@@ -31,7 +31,7 @@
 		{#if confirmDelete}
 			<form method="POST" action="?/delete" use:enhance>
 				<p class="mb-3 text-sm text-slate">Excluir este processo?</p>
-				<div class="flex gap-2">
+				<div class="flex flex-wrap gap-2">
 					<Button variant="danger" type="submit">Sim, excluir</Button>
 					<Button variant="secondary" onclick={() => (confirmDelete = false)}>Cancelar</Button>
 				</div>

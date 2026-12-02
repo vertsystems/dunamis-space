@@ -54,7 +54,7 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2 mb-4">
-	<Select bind:value={respFiltro} wrapperClass="w-48" aria-label="Responsável">
+	<Select bind:value={respFiltro} wrapperClass="w-full sm:w-56" aria-label="Responsável">
 		<option value="">Todos os responsáveis</option>
 		{#each colaboradores as col (col.id)}
 			<option value={col.id}>{col.nome}</option>
@@ -63,7 +63,7 @@
 	<span class="text-sm text-grey">{pendentes.length} pendente(s)</span>
 	<button
 		type="button"
-		class="ml-auto text-sm text-brand hover:underline"
+		class="ml-auto text-sm text-brand hover:underline pointer-coarse:min-h-11"
 		onclick={() => (mostrarConcluidas = !mostrarConcluidas)}
 	>
 		{mostrarConcluidas ? 'Ocultar concluídas' : `Ver concluídas (${concluidas.length})`}
@@ -73,29 +73,50 @@
 {#snippet linha(a: Atividade)}
 	{@const t = atividadeTipo(a.tipo)}
 	<div class="flex items-start gap-3 px-3 py-2.5 border-b border-grey-200/60 last:border-0 hover:bg-bg">
+		<!-- Caixa de 20px; no toque o botão tem 44px de verdade (a margem negativa
+		     compensa e a linha não cresce). No mouse segue a área extra do ::after. -->
 		<button
 			type="button"
-			class="relative mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors after:absolute after:-inset-3 after:content-[''] {a.concluida
-				? 'bg-brand-green border-brand-green text-white'
-				: 'border-grey-200 text-transparent hover:border-brand-green'}"
+			class="group/ok relative mt-0.5 grid size-5 shrink-0 place-items-center after:absolute after:-inset-3 after:content-[''] pointer-coarse:-m-3 pointer-coarse:size-11 pointer-coarse:after:inset-0"
 			aria-label={a.concluida ? 'Reabrir' : 'Concluir'}
 			onclick={() => onToggle(a.id, !a.concluida)}
 		>
-			<Icon name="check" size={13} />
+			<span
+				class="grid size-5 place-items-center rounded-md border transition-colors {a.concluida
+					? 'bg-brand-green border-brand-green text-white'
+					: 'border-grey-200 text-transparent group-hover/ok:border-brand-green'}"
+			>
+				<Icon name="check" size={13} />
+			</span>
 		</button>
 		<span class="mt-0.5 text-slate shrink-0" title={t.label}><Icon name={t.icon} size={15} /></span>
 		<div class="min-w-0 flex-1">
-			<div class="text-sm text-navy {a.concluida ? 'line-through text-grey' : ''}">
+			<div class="text-sm text-navy [overflow-wrap:anywhere] {a.concluida ? 'line-through text-grey' : ''}">
 				{a.titulo || t.label}
 			</div>
 			<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey mt-0.5">
+				<!-- No celular a data vem aqui, embaixo do título: à direita ela tirava
+				     quase um terço da largura e o texto quebrava em várias linhas. -->
+				{#if a.data_hora}
+					<Badge tone={a.concluida ? 'neutral' : vencimentoTone(vencimentoDe(a.data_hora))} class="sm:hidden">
+						{formatDataHora(a.data_hora)}
+					</Badge>
+				{/if}
 				{#if a.negocio_id && a.negocio_titulo}
-					<button type="button" class="text-brand hover:underline" onclick={() => onOpenNegocio(a.negocio_id!)}>
+					<button
+						type="button"
+						class="text-left text-brand hover:underline pointer-coarse:min-h-11"
+						onclick={() => onOpenNegocio(a.negocio_id!)}
+					>
 						{a.negocio_titulo}
 					</button>
 				{/if}
 				{#if a.contato_id && a.contato_nome}
-					<button type="button" class="hover:text-navy hover:underline" onclick={() => onOpenContato(a.contato_id!)}>
+					<button
+						type="button"
+						class="text-left hover:text-navy hover:underline pointer-coarse:min-h-11"
+						onclick={() => onOpenContato(a.contato_id!)}
+					>
 						{a.contato_nome}
 					</button>
 				{/if}
@@ -103,7 +124,7 @@
 			</div>
 		</div>
 		{#if a.data_hora}
-			<Badge tone={a.concluida ? 'neutral' : vencimentoTone(vencimentoDe(a.data_hora))}>
+			<Badge tone={a.concluida ? 'neutral' : vencimentoTone(vencimentoDe(a.data_hora))} class="shrink-0 max-sm:hidden">
 				{formatDataHora(a.data_hora)}
 			</Badge>
 		{/if}

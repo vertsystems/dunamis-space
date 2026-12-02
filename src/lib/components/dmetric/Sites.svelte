@@ -42,10 +42,10 @@
 	}
 
 	const fieldCls =
-		'h-8 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 text-sm text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25';
+		'h-8 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 text-sm text-navy-900 shadow-xs pointer-coarse:h-11 transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25';
 	// Ações da linha: pequenas, sem moldura, como um botão "fantasma".
 	const acaoCls =
-		'inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-medium text-slate transition-colors hover:bg-bg hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25';
+		'inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-medium text-slate pointer-coarse:h-11 transition-colors hover:bg-bg hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25';
 </script>
 
 <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -79,7 +79,7 @@
 			<Card padding="none" class="overflow-hidden">
 				<div class="flex items-baseline justify-between gap-2 border-b border-grey-200 px-4 py-2.5">
 					<h3 class="text-sm font-semibold text-navy">Sites</h3>
-					<p class="text-[11px] text-grey">{sites.length} {sites.length === 1 ? 'site' : 'sites'} · os do mesmo domínio ficam juntos</p>
+					<p class="text-xs text-grey">{sites.length} {sites.length === 1 ? 'site' : 'sites'} · os do mesmo domínio ficam juntos</p>
 				</div>
 				<ul class="divide-y divide-grey-200/70">
 					{#each ordenados as s (s.id)}
@@ -113,8 +113,8 @@
 											autofocus
 											class={fieldCls}
 										/>
-										<button type="submit" title="Salvar" class="rounded-[var(--radius-sm)] p-1 text-brand-green hover:bg-brand-green/10"><Check size={15} /></button>
-										<button type="button" title="Cancelar" onclick={() => (renomeando = null)} class="rounded-[var(--radius-sm)] p-1 text-grey hover:bg-bg"><X size={15} /></button>
+										<button type="submit" title="Salvar" class="grid shrink-0 place-items-center rounded-[var(--radius-sm)] p-1 text-brand-green hover:bg-brand-green/10 pointer-coarse:size-11"><Check size={15} /></button>
+										<button type="button" title="Cancelar" onclick={() => (renomeando = null)} class="grid shrink-0 place-items-center rounded-[var(--radius-sm)] p-1 text-grey hover:bg-bg pointer-coarse:size-11"><X size={15} /></button>
 									</form>
 								{:else}
 									<!-- O nome e, logo embaixo, o endereço pequeno: toda linha com a mesma altura. -->
@@ -127,11 +127,11 @@
 													onclick={() => (renomeando = s.id)}
 													title="Renomear (em branco, volta a usar o título da página)"
 													aria-label="Renomear {nome}"
-													class="shrink-0 rounded-[var(--radius-sm)] p-0.5 text-grey transition-colors hover:bg-bg hover:text-navy"
+													class="grid shrink-0 place-items-center rounded-[var(--radius-sm)] p-0.5 text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:-my-2 pointer-coarse:size-10"
 												><Pencil size={12} /></button>
 											{/if}
 										</span>
-										<span class="block min-w-0 truncate text-[11px] leading-tight text-slate">
+										<span class="block min-w-0 truncate text-xs leading-tight text-slate">
 											{endereco || 'qualquer domínio'}{#if s.juntar_paginas}<span class="text-grey">{' · todas as páginas do domínio'}</span>{/if}
 										</span>
 									</div>
@@ -140,20 +140,21 @@
 
 							<div class="justify-self-start">
 								{#if !s.ativo}
-									<span class="rounded-full bg-grey-200 px-2 py-0.5 text-[10.5px] font-semibold text-slate">Pausado</span>
+									<span class="rounded-full bg-grey-200 px-2 py-0.5 text-xs font-semibold text-slate">Pausado</span>
 								{:else if s.ultima_visita}
-									<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-green/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#107d4a]">
+									<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-green/12 px-2 py-0.5 text-xs font-semibold text-[#107d4a]">
 										<span class="size-1.5 rounded-full bg-brand-green"></span> Recebendo · {haQuanto(s.ultima_visita)}
 									</span>
 								{:else}
-									<span class="whitespace-nowrap rounded-full bg-brand-amber/15 px-2 py-0.5 text-[10.5px] font-semibold text-brand-brown">
+									<span class="whitespace-nowrap rounded-full bg-brand-amber/15 px-2 py-0.5 text-xs font-semibold text-brand-brown">
 										Aguardando a primeira visita
 									</span>
 								{/if}
 							</div>
 
 							{#if podeEditar || podeExcluir}
-								<div class="flex items-center gap-0.5 justify-self-end">
+								<!-- No celular as ações ganham a linha toda: ao lado do estado, não cabiam. -->
+								<div class="flex flex-wrap items-center gap-0.5 justify-self-end max-sm:col-span-2">
 									{#if podeEditar && s.dominio && (s.caminho || s.juntar_paginas)}
 										{@const legenda = s.juntar_paginas
 											? `Separar páginas: cada página de ${s.dominio} volta a ser um site (nas próximas visitas)`
@@ -166,12 +167,12 @@
 											<button
 												type="submit"
 												aria-label={legenda}
-												class="group relative grid size-7 place-items-center rounded-[var(--radius-sm)] bg-[#fce16c]/45 text-[#846047] transition-colors hover:bg-[#fce16c]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fce16c]"
+												class="group relative grid size-7 place-items-center rounded-[var(--radius-sm)] pointer-coarse:size-11 bg-[#fce16c]/45 text-[#846047] transition-colors hover:bg-[#fce16c]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fce16c]"
 											>
 												{#if s.juntar_paginas}<Split size={14} />{:else}<Merge size={14} />{/if}
 												<span
 													role="tooltip"
-													class="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-[11px] font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+													class="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-64 rounded-[var(--radius-sm)] bg-navy-900 px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 												>
 													{legenda}
 												</span>
@@ -179,7 +180,7 @@
 										</form>
 									{:else if podeEditar}
 										<!-- Sem o ícone de juntar, o espaço dele fica: os botões não andam. -->
-										<span class="mr-1 size-7" aria-hidden="true"></span>
+										<span class="mr-1 size-7 pointer-coarse:size-11" aria-hidden="true"></span>
 									{/if}
 									{#if podeEditar}
 										<form method="POST" action="?/alternarSite" use:enhance>
@@ -199,7 +200,7 @@
 							<!-- Excluir pede confirmação numa linha curta, embaixo do próprio site. -->
 							{#if podeExcluir && confirmando === s.id}
 								<div class="col-span-full flex flex-wrap items-center justify-end gap-2 rounded-[var(--radius)] bg-brand-danger/5 px-3 py-1.5">
-									<span class="mr-auto text-[11px] text-slate">
+									<span class="mr-auto text-xs text-slate">
 										Apaga o site e os números. Se o código continuar nele, ele volta na próxima visita — para bloquear, pause.
 									</span>
 									<form method="POST" action="?/excluirSite" use:enhance={() => async ({ update }) => { confirmando = null; await update(); }}>

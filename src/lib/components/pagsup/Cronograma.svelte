@@ -3,8 +3,9 @@
 	import { carregarExcel, erroExport } from '$lib/pagsup/exportacao';
 	import { LOJAS, lojaNome, type Provider, type ScheduledService } from '$lib/pagsup/types';
 	import BotaoWhatsApp from './BotaoWhatsApp.svelte';
+	import TabelaRolar from './TabelaRolar.svelte';
 	import { formatBRL } from '$lib/clientes';
-	import { Button, Card } from '$lib/components/ui';
+	import { Button, Card, Modal } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
 	import { hojeISO } from '$lib/datas';
 	import { Trash2, Calendar, DollarSign, Pencil, Check, X, FileSpreadsheet, Search } from '@lucide/svelte';
@@ -192,15 +193,18 @@
 </script>
 
 <div>
-	<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+	<!-- Barra: abas e cliente à esquerda, total e ação à direita (ml-auto). Quando
+	     não cabe, o bloco da direita desce inteiro; no celular cada um tem a sua
+	     linha e o botão divide a largura com o total. -->
+	<div class="mb-6 flex flex-wrap items-center gap-3">
 		{@render abas?.()}
-		<div class="flex flex-wrap items-center gap-2.5">
-			<div class="flex items-center gap-2.5 rounded-[var(--radius)] border border-grey-200 bg-surface px-4 h-10 shadow-xs">
-				<span class="grid size-6 place-items-center rounded-[var(--radius-sm)] bg-brand-green/12 text-brand-green"><DollarSign size={15} /></span>
-				<p class="text-[10px] font-bold text-grey uppercase tracking-wider leading-none">Total</p>
-				<p class="text-sm font-bold text-navy leading-none tabular-nums">{formatBRL(grandTotal)}</p>
+		<div class="ml-auto flex flex-wrap items-center gap-2.5 max-md:w-full">
+			<div class="flex h-10 items-center gap-2.5 rounded-[var(--radius)] border border-grey-200 bg-surface px-4 shadow-xs max-md:flex-1 pointer-coarse:h-11">
+				<span class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-brand-green/12 text-brand-green"><DollarSign size={15} /></span>
+				<p class="text-xs font-bold text-grey uppercase tracking-wider leading-none">Total</p>
+				<p class="text-sm font-bold text-navy leading-none tabular-nums whitespace-nowrap">{formatBRL(grandTotal)}</p>
 			</div>
-			<Button onclick={() => (isAddingExtra = !isAddingExtra)}>Novo Prestador</Button>
+			<Button class="shrink-0 max-md:grow" onclick={() => (isAddingExtra = !isAddingExtra)} aria-expanded={isAddingExtra}>Novo Prestador</Button>
 		</div>
 	</div>
 
@@ -274,7 +278,7 @@
 		<Card class="mb-6">
 			<div class="flex items-center justify-between mb-5">
 				<h3 class="text-sm font-semibold text-navy">Adicionar Novo Prestador</h3>
-				<button onclick={() => (isAddingExtra = false)} class="p-1 text-grey hover:text-navy transition-colors"><X size={20} /></button>
+				<button onclick={() => (isAddingExtra = false)} aria-label="Fechar" class="grid size-8 place-items-center rounded-[var(--radius-sm)] text-grey hover:text-navy transition-colors pointer-coarse:-mr-2 pointer-coarse:size-11"><X size={20} /></button>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
 				<div>
@@ -305,7 +309,7 @@
 				</div>
 				<div>
 					<label for="ex-doc" class="block text-xs font-medium text-slate mb-1">CPF / CNPJ</label>
-					<input id="ex-doc" bind:value={extra.cpf} placeholder="000.000.000-00" class={fieldCls} />
+					<input id="ex-doc" bind:value={extra.cpf} placeholder="000.000.000-00" inputmode="numeric" class={fieldCls} />
 				</div>
 				<div>
 					<label for="ex-pix" class="block text-xs font-medium text-slate mb-1">Chave PIX</label>
@@ -313,7 +317,7 @@
 				</div>
 				<div>
 					<label for="ex-zap" class="block text-xs font-medium text-slate mb-1">WhatsApp</label>
-					<input id="ex-zap" bind:value={extra.whatsapp} placeholder="(15) 99999-9999" class={fieldCls} />
+					<input id="ex-zap" type="tel" bind:value={extra.whatsapp} placeholder="(15) 99999-9999" autocomplete="off" class={fieldCls} />
 				</div>
 				<div>
 					<label for="ex-obs" class="block text-xs font-medium text-slate mb-1">Observações</label>
@@ -321,11 +325,13 @@
 				</div>
 				<div>
 					<label for="ex-val" class="block text-xs font-medium text-slate mb-1">Valor</label>
-					<input id="ex-val" type="number" min="0" step="0.01" placeholder="R$ 0,00" value={extra.price}
+					<input id="ex-val" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$ 0,00" value={extra.price}
 						oninput={(e) => (extra.price = e.currentTarget.value === '' ? '' : parseFloat(e.currentTarget.value))} class={fieldCls} />
 				</div>
-				<div class="flex items-end">
-					<Button block onclick={addExtra}>Adicionar ao Cronograma</Button>
+				<!-- Botão numa linha própria do tablet para cima: numa coluna de 170px
+				     (1024) o texto vazava do botão. -->
+				<div class="flex items-end md:col-span-2 md:justify-end lg:col-span-2">
+					<Button class="max-md:w-full" onclick={addExtra}>Adicionar ao Cronograma</Button>
 				</div>
 			</div>
 		</Card>
@@ -336,7 +342,7 @@
 			<span class="grid size-16 place-items-center rounded-full bg-bg text-grey mx-auto mb-4"><Calendar size={30} /></span>
 			<h3 class="text-base font-medium text-navy mb-1">Nenhum prestador escalado</h3>
 			<p class="text-sm text-grey max-w-sm mx-auto">Comece adicionando prestadores ao cronograma desta semana para calcular os custos.</p>
-			<button onclick={() => campoBusca?.focus()} class="mt-5 text-sm font-medium text-brand hover:underline">+ Escalar primeiro prestador</button>
+			<button onclick={() => campoBusca?.focus()} class="mt-5 text-sm font-medium text-brand hover:underline pointer-coarse:min-h-11 pointer-coarse:px-3">+ Escalar primeiro prestador</button>
 		</Card>
 	{:else}
 		<div class="space-y-5">
@@ -357,19 +363,18 @@
 			{#each scheduleGroups as [serviceType, items] (serviceType)}
 				{@const subtotal = items.reduce((s, i) => s + (Number(i.price) || 0), 0)}
 				<Card padding="none" class="overflow-hidden">
-					<div class="px-5 py-3.5 border-b border-grey-200 bg-bg/50 flex items-center justify-between gap-3">
-						<div class="flex items-center gap-3">
-							<span class="w-1.5 h-7 rounded-full bg-brand"></span>
-							<h3 class="text-base font-bold text-navy">{serviceType}</h3>
-							<span class="rounded-full bg-grey-200 text-slate text-xs font-bold px-2.5 py-0.5">{items.length} {items.length === 1 ? 'prestador' : 'prestadores'}</span>
+					<div class="px-5 py-3.5 border-b border-grey-200 bg-bg/50 flex items-center justify-between gap-3 max-md:px-4">
+						<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+							<span class="w-1.5 h-7 shrink-0 rounded-full bg-brand"></span>
+							<h3 class="min-w-0 text-base font-bold text-navy">{serviceType}</h3>
+							<span class="whitespace-nowrap rounded-full bg-grey-200 text-slate text-xs font-bold px-2.5 py-0.5">{items.length} {items.length === 1 ? 'prestador' : 'prestadores'}</span>
 						</div>
-						<div class="text-right">
-							<p class="text-[10px] font-semibold text-grey uppercase tracking-wider">Subtotal</p>
+						<div class="shrink-0 text-right">
+							<p class="text-xs font-semibold text-grey uppercase tracking-wider">Subtotal</p>
 							<p class="text-base font-bold text-navy tabular-nums">{formatBRL(subtotal)}</p>
 						</div>
 					</div>
-					<div class="overflow-x-auto">
-						<table class="w-full text-left border-collapse">
+					<TabelaRolar>
 							<thead>
 								<tr class="text-grey text-xs uppercase tracking-wider border-b border-grey-200">
 									<th scope="col" class="px-5 py-3 font-semibold">Prestador</th>
@@ -392,17 +397,17 @@
 													{#each LOJAS as l (l.sigla)}<option value={l.sigla} title={l.nome}>{l.sigla}</option>{/each}
 												</select>
 											</td>
-											<td class="px-5 py-3"><input bind:value={editNotes} onkeydown={(e) => teclaEdicao(e, item)} placeholder="Observações..." class="{fieldCls} h-9" /></td>
+											<td class="px-5 py-3"><input bind:value={editNotes} onkeydown={(e) => teclaEdicao(e, item)} placeholder="Observações..." aria-label="Observações" class="{fieldCls} h-9 min-w-40" /></td>
 											<td class="px-5 py-3">
-												<input type="number" min="0" step="0.01" value={editPrice}
+												<input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Valor" value={editPrice}
 													oninput={(e) => (editPrice = e.currentTarget.value === '' ? '' : parseFloat(e.currentTarget.value))}
 													onkeydown={(e) => teclaEdicao(e, item)}
-													class="{fieldCls} h-9 max-w-[120px] ml-auto text-right font-mono" />
+													class="{fieldCls} h-9 min-w-24 max-w-[120px] ml-auto text-right font-mono" />
 											</td>
 											<td class="px-5 py-3">
 												<div class="flex justify-end gap-1">
-													<button onclick={() => saveEdit(item)} title="Salvar" class="p-2 rounded-[var(--radius-sm)] text-brand-green hover:bg-brand-green/10 transition-colors"><Check size={18} /></button>
-													<button onclick={() => (editingId = null)} title="Cancelar" class="p-2 rounded-[var(--radius-sm)] text-grey hover:bg-bg transition-colors"><X size={18} /></button>
+													<button onclick={() => saveEdit(item)} title="Salvar" aria-label="Salvar" class="grid place-items-center p-2 rounded-[var(--radius-sm)] text-brand-green hover:bg-brand-green/10 transition-colors pointer-coarse:size-11"><Check size={18} /></button>
+													<button onclick={() => (editingId = null)} title="Cancelar" aria-label="Cancelar" class="grid place-items-center p-2 rounded-[var(--radius-sm)] text-grey hover:bg-bg transition-colors pointer-coarse:size-11"><X size={18} /></button>
 												</div>
 											</td>
 										</tr>
@@ -433,9 +438,9 @@
 											<td class="px-5 py-3.5 text-right font-mono text-navy font-medium">{item.price === '' ? '-' : formatBRL(item.price)}</td>
 											<td class="px-5 py-3.5">
 												<div class="flex items-center justify-end gap-1">
-													<div class="flex gap-1 opacity-40 transition-opacity group-hover:opacity-100">
-														<button onclick={() => startEdit(item)} title="Editar" class="p-2 rounded-[var(--radius-sm)] text-grey hover:text-brand hover:bg-brand/10 transition-colors"><Pencil size={17} /></button>
-														<button onclick={(e) => { e.stopPropagation(); pagsup.deleteScheduled(item.id); }} title="Remover" class="p-2 rounded-[var(--radius-sm)] text-grey hover:text-brand-danger hover:bg-brand-danger/10 transition-colors"><Trash2 size={17} /></button>
+													<div class="flex gap-1 opacity-40 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
+														<button onclick={() => startEdit(item)} title="Editar" aria-label="Editar {item.provider.name}" class="grid place-items-center p-2 rounded-[var(--radius-sm)] text-grey hover:text-brand hover:bg-brand/10 transition-colors pointer-coarse:size-11"><Pencil size={17} /></button>
+														<button onclick={(e) => { e.stopPropagation(); pagsup.deleteScheduled(item.id); }} title="Remover" aria-label="Remover {item.provider.name}" class="grid place-items-center p-2 rounded-[var(--radius-sm)] text-grey hover:text-brand-danger hover:bg-brand-danger/10 transition-colors pointer-coarse:size-11"><Trash2 size={17} /></button>
 													</div>
 												</div>
 											</td>
@@ -443,36 +448,32 @@
 									{/if}
 								{/each}
 							</tbody>
-						</table>
-					</div>
+					</TabelaRolar>
 				</Card>
 			{/each}
 
 			<div class="flex flex-wrap justify-end gap-3 pt-2">
-				<Button variant="danger" onclick={() => (showResetModal = true)}><Check size={18} /> Finalizar</Button>
-				<Button onclick={gerarPlanilha}><FileSpreadsheet size={18} /> Gerar Planilha</Button>
+				<Button class="shrink-0 max-sm:grow" variant="danger" onclick={() => (showResetModal = true)}><Check size={18} /> Finalizar</Button>
+				<Button class="shrink-0 max-sm:grow" onclick={gerarPlanilha}><FileSpreadsheet size={18} /> Gerar Planilha</Button>
 			</div>
 		</div>
 	{/if}
 </div>
 
-{#if showResetModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-navy-900/50 p-4">
-		<Card class="max-w-md w-full shadow-xl">
-			<h3 class="text-sm font-semibold text-navy mb-2">Finalizar Cronograma</h3>
-			<p class="text-slate mb-4">
-				Os {pagsup.filteredScheduledServices.length}
-				{pagsup.filteredScheduledServices.length === 1 ? 'item vai' : 'itens vão'} para a
-				<b class="font-medium text-navy">Planilha Mensal</b> como pagamentos, e o cronograma fica limpo para a próxima semana.
-			</p>
-			<div class="mb-6">
-				<label for="fin-data" class="mb-1 block text-xs font-medium text-slate">Data do pagamento</label>
-				<input id="fin-data" type="date" bind:value={dataFinalizacao} class={fieldCls} />
-			</div>
-			<div class="flex justify-end gap-3">
-				<Button variant="ghost" onclick={() => (showResetModal = false)}>Cancelar</Button>
-				<Button onclick={finalizar}>Sim, finalizar</Button>
-			</div>
-		</Card>
+<!-- Era um overlay feito à mão: no celular não virava folha nem travava o fundo.
+     Agora é o Modal do sistema, com os botões no rodapé. -->
+<Modal open={showResetModal} title="Finalizar Cronograma" size="sm" onClose={() => (showResetModal = false)}>
+	<p class="text-slate mb-4">
+		Os {pagsup.filteredScheduledServices.length}
+		{pagsup.filteredScheduledServices.length === 1 ? 'item vai' : 'itens vão'} para a
+		<b class="font-medium text-navy">Planilha Mensal</b> como pagamentos, e o cronograma fica limpo para a próxima semana.
+	</p>
+	<div>
+		<label for="fin-data" class="mb-1 block text-xs font-medium text-slate">Data do pagamento</label>
+		<input id="fin-data" type="date" bind:value={dataFinalizacao} class="{fieldCls} pointer-coarse:h-11" />
 	</div>
-{/if}
+	{#snippet rodape()}
+		<Button variant="ghost" onclick={() => (showResetModal = false)}>Cancelar</Button>
+		<Button onclick={finalizar}>Sim, finalizar</Button>
+	{/snippet}
+</Modal>

@@ -6,6 +6,7 @@
 	import PlanilhaMensal from '$lib/components/pagsup/PlanilhaMensal.svelte';
 	import ClienteSelector from '$lib/components/pagsup/ClienteSelector.svelte';
 	import { Button } from '$lib/components/ui';
+	import { mostrarAtiva } from '$lib/components/ui/Tabs.svelte';
 	import { Calendar, Users, Briefcase, FileSpreadsheet } from '@lucide/svelte';
 	import type { PageData } from './$types';
 
@@ -38,6 +39,13 @@
 		if (typeof localStorage !== 'undefined') localStorage.setItem(K_ABA, id);
 	}
 
+	// No celular a faixa de abas rola: a aba aberta é trazida para a vista.
+	let faixaAbas = $state<HTMLElement | null>(null);
+	$effect(() => {
+		void active;
+		mostrarAtiva(faixaAbas);
+	});
+
 	// Inicializa o store com o cliente Supabase (autenticado) do layout.
 	$effect(() => {
 		if (data.supabase) pagsup.init(data.supabase);
@@ -53,27 +61,34 @@
 	     por isso são passadas como snippet em vez de renderizadas aqui: cada tela
 	     as coloca à esquerda da própria barra, no lugar do antigo título.
 	     O seletor de cliente vem junto: estava repetido em três telas e faltando
-	     justamente na Planilha Mensal, que era onde dava para se perder. -->
-	<div class="flex flex-wrap items-center gap-2">
-	<nav class="inline-flex shrink-0 self-start rounded-full bg-bg p-0.5" aria-label="Módulos do Pag's Up">
+	     justamente na Planilha Mensal, que era onde dava para se perder.
+	     Abas e cliente saem como dois itens soltos da barra (sem caixa em volta):
+	     assim, quando falta espaço, o que desce de linha é o bloco inteiro, e não
+	     o Total separado do botão como acontecia em 1366px.
+	     No celular as abas mostram o nome (só o ícone não dizia onde se estava) e
+	     a faixa rola de lado dentro de si, trazendo a aba aberta para a vista. -->
+	<nav
+		bind:this={faixaAbas}
+		class="flex min-w-0 max-w-full shrink-0 overflow-x-auto rounded-full bg-bg p-0.5 [scrollbar-width:none] max-md:w-full [&::-webkit-scrollbar]:hidden"
+		aria-label="Módulos do Pag's Up"
+	>
 		{#each NAV as item (item.id)}
 			{@const Ico = item.icon}
 			<button
 				type="button"
 				onclick={() => abrir(item.id)}
 				aria-current={active === item.id ? 'page' : undefined}
-				class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors {active ===
+				class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-10 {active ===
 				item.id
 					? 'bg-surface text-navy shadow-sm'
 					: 'text-grey hover:text-navy'}"
 			>
-				<Ico size={15} />
-				<span class="hidden sm:inline">{item.label}</span>
+				<Ico size={15} class="shrink-0" />
+				<span>{item.label}</span>
 			</button>
 		{/each}
 	</nav>
 	<ClienteSelector />
-	</div>
 {/snippet}
 
 {#if pagsup.loading}

@@ -162,11 +162,12 @@
 
 	const APARELHO = { Celular: Smartphone, Tablet: Tablet, Computador: Monitor } as const;
 
-	// O mapa ocupa a altura que sobrar, sem esticar: largura = altura × proporção.
+	// O mapa ocupa a altura que sobrar, sem esticar: largura = altura × proporção. Embaixo dele
+	// fica a legenda, que na TV (texto de 12 px × a escala da tela) pode ocupar duas linhas: 72 px.
 	const grande = new MediaQuery('min-width: 1024px');
 	let mapaW = $state(0);
 	let mapaH = $state(0);
-	const larguraMapa = $derived(grande.current && mapaH ? Math.min(mapaW, Math.max(0, mapaH - 48) * (960 / 464)) : null);
+	const larguraMapa = $derived(grande.current && mapaH ? Math.min(mapaW, Math.max(0, mapaH - 72) * (960 / 464)) : null);
 </script>
 
 <svelte:head>
@@ -175,7 +176,7 @@
 <svelte:window onpointermove={acordar} onpointerdown={acordar} onkeydown={teclas} />
 <svelte:document onfullscreenchange={() => (cheia = !!document.fullscreenElement)} />
 
-<div class="flex min-h-dvh flex-col gap-4 bg-bg p-4 text-navy lg:h-dvh lg:overflow-hidden lg:p-5 {mexeu ? '' : 'cursor-none'}">
+<div class="flex min-h-dvh flex-col gap-4 bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] text-navy lg:h-dvh lg:overflow-hidden lg:p-5 {mexeu ? '' : 'cursor-none'}">
 	<!-- Cabeçalho -->
 	<!-- No celular, os botões descem para a linha de baixo. -->
 	<header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -203,7 +204,7 @@
 		>
 				<select
 					aria-label="Site"
-					class="h-9 min-w-0 flex-1 rounded-[var(--radius)] sm:max-w-[16rem] sm:flex-none border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+					class="h-9 min-w-0 flex-1 rounded-[var(--radius)] pointer-coarse:h-11 sm:max-w-[16rem] sm:flex-none border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
 					value={data.site ?? ''}
 					onchange={(e) => trocarSite(e.currentTarget.value)}
 				>
@@ -213,14 +214,14 @@
 				<button
 					type="button"
 					onclick={alternarTela}
-					class="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs hover:border-grey"
+					class="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] pointer-coarse:h-11 border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs hover:border-grey"
 					title="Tecla F"
 				>
 					{#if cheia}<Minimize size={15} />Sair da tela cheia{:else}<Maximize size={15} />Tela cheia{/if}
 				</button>
 				<a
 					href={voltar}
-					class="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs hover:border-grey"
+					class="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius)] pointer-coarse:size-11 border border-grey-200 bg-surface text-navy shadow-xs hover:border-grey"
 					aria-label="Sair do modo TV"
 					title="Sair (Esc)"><X size={16} /></a
 				>
@@ -273,7 +274,7 @@
 					{#each horas as h (h.hora)}
 						<div class="flex h-full flex-1 flex-col justify-end" title="{h.hora}h: {h.visitas} {h.visitas === 1 ? 'visita' : 'visitas'}">
 							{#if h.hora === horaAtual || (h.hora === pico.hora && h.visitas)}
-								<span class="mb-0.5 text-center text-[0.65rem] font-semibold tabular-nums text-navy-900">{h.visitas}</span>
+								<span class="mb-0.5 text-center text-xs font-semibold tabular-nums text-navy-900">{h.visitas}</span>
 							{/if}
 							{#if h.futura}
 								<span class="h-[2px] rounded-full bg-grey-200"></span>
@@ -286,7 +287,7 @@
 						</div>
 					{/each}
 				</div>
-				<div class="mt-1 flex gap-[2px] text-[0.65rem] tabular-nums text-grey" aria-hidden="true">
+				<div class="mt-1 flex gap-[2px] text-xs tabular-nums text-grey" aria-hidden="true">
 					{#each horas as h (h.hora)}
 						<span class="flex-1 text-center {h.hora === horaAtual ? 'font-bold text-navy' : ''}">
 							{h.hora === horaAtual ? 'agora' : h.hora % 3 === 0 ? `${h.hora}h` : ''}
@@ -321,7 +322,7 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-sm">
-					<p class="text-[0.65rem] font-bold uppercase tracking-wider text-grey">Visitas hoje</p>
+					<p class="text-xs font-bold uppercase tracking-wider text-grey">Visitas hoje</p>
 					<p class="mt-1 text-4xl font-bold leading-none tabular-nums text-navy-900">{numero(Math.round(visitasHoje.current))}</p>
 					{#if comparacao !== null}
 						{@const sobe = comparacao >= 0}
@@ -329,13 +330,13 @@
 						<p class="mt-1.5 flex items-center gap-1 text-xs font-semibold" style="color: {sobe ? '#107d4a' : '#b42318'}">
 							<Seta size={14} />{sobe ? '+' : '−'}{porcentagem(Math.abs(comparacao))}
 						</p>
-						<p class="truncate text-[0.7rem] text-grey">que ontem até esta hora ({numero(tv.ontem.visitas)})</p>
+						<p class="truncate text-xs text-grey">que ontem até esta hora ({numero(tv.ontem.visitas)})</p>
 					{:else}
 						<p class="mt-1.5 text-xs text-grey">ontem a esta hora: {numero(tv.ontem.visitas)}</p>
 					{/if}
 				</div>
 				<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-sm">
-					<p class="text-[0.65rem] font-bold uppercase tracking-wider text-grey">Páginas vistas</p>
+					<p class="text-xs font-bold uppercase tracking-wider text-grey">Páginas vistas</p>
 					<p class="mt-1 text-4xl font-bold leading-none tabular-nums text-navy-900">{numero(tv.hoje.visualizacoes)}</p>
 					<p class="mt-1.5 truncate text-xs text-grey">
 						{tempoMedio ? `${duracao(tempoMedio)} na tela, em média` : 'hoje, até agora'}
@@ -344,7 +345,7 @@
 			</div>
 
 			<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-sm">
-				<p class="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-grey">
+				<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-grey">
 					<Trophy size={13} class="text-[#9a6b16]" />Página do momento
 				</p>
 				{#if melhor}
@@ -362,7 +363,7 @@
 			</div>
 
 			<div class="flex min-h-[14rem] flex-1 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-sm lg:min-h-0">
-				<p class="mb-2 text-[0.65rem] font-bold uppercase tracking-wider text-grey">Últimos acessos</p>
+				<p class="mb-2 text-xs font-bold uppercase tracking-wider text-grey">Últimos acessos</p>
 				{#if !tv.ultimos.length}
 					<p class="text-sm text-grey">Ninguém nas últimas 48 horas.</p>
 				{:else}
@@ -378,7 +379,7 @@
 								<div class="min-w-0 flex-1">
 									<p class="flex items-baseline justify-between gap-2">
 										<span class="truncate text-sm font-semibold text-navy">{u.cidade || (u.pais ? nomePais(u.pais) : 'Lugar desconhecido')}</span>
-										<span class="shrink-0 text-[0.7rem] tabular-nums text-grey">{haQuantoCurto(u.em, relogio)}</span>
+										<span class="shrink-0 text-xs tabular-nums text-grey">{haQuantoCurto(u.em, relogio)}</span>
 									</p>
 									<p class="flex items-center gap-1.5 text-xs text-slate">
 										<Ap size={12} class="shrink-0 text-grey" />

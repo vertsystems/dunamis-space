@@ -53,7 +53,7 @@
 			: 'border-grey-200 bg-surface'}"
 	>
 		{#if filtrado}
-			<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand">
+			<span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-brand">
 				<Funnel size={13} />Filtrando
 			</span>
 			{#each ligados as f (f.d)}
@@ -62,7 +62,7 @@
 					data-sveltekit-noscroll
 					aria-label="Tirar o filtro {f.rotulo}: {f.valor}"
 					title="Tirar este filtro"
-					class="group inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-brand/10 py-1 pl-2.5 pr-1.5 text-xs text-navy transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+					class="group inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-brand/10 py-1 pl-2.5 pr-1.5 text-xs text-navy transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 pointer-coarse:min-h-10"
 				>
 					<span class="shrink-0 text-slate">{f.rotulo}:</span>
 					<span class="truncate font-semibold">{f.valor}</span>
@@ -70,18 +70,19 @@
 				</a>
 			{/each}
 			{#if ligados.length > 1}
-				<a href={semFiltros(page.url.searchParams)} data-sveltekit-noscroll class="px-1 text-xs font-medium text-brand hover:underline">
+				<a href={semFiltros(page.url.searchParams)} data-sveltekit-noscroll class="inline-flex items-center px-1 text-xs font-medium text-brand hover:underline pointer-coarse:min-h-10 pointer-coarse:px-2">
 					Limpar filtros
 				</a>
 			{/if}
 		{:else}
-			<span class="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-grey">
+			<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-grey">
 				<MousePointerClick size={13} class="shrink-0" />
-				<span class="truncate">Clique numa origem, cidade, página ou clique das listas para filtrar a tela toda.</span>
+				<!-- No celular a dica quebra linha: cortada com reticências ela não dizia nada. -->
+				<span class="md:truncate">Clique numa origem, cidade, página ou clique das listas para filtrar a tela toda.</span>
 			</span>
 		{/if}
 
-		<label class="ml-auto inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-grey">
+		<label class="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-grey">
 			<GitCompareArrows size={14} />
 			<span class="hidden sm:inline">Comparar com</span>
 			<select
@@ -90,7 +91,7 @@
 				title={podeComparar ? undefined : '“Desde o começo” não tem período anterior'}
 				value={podeComparar ? comparacao : 'nao'}
 				onchange={(e) => oncomparar(e.currentTarget.value as Comparacao)}
-				class="h-7 rounded-[var(--radius-sm)] border border-grey-200 bg-surface px-2 text-xs font-medium text-navy transition-colors hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
+				class="h-7 rounded-[var(--radius-sm)] border border-grey-200 bg-surface px-2 text-xs font-medium text-navy transition-colors hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11"
 			>
 				{#each COMPARACOES as c (c.id)}<option value={c.id}>{c.rotulo}</option>{/each}
 			</select>
@@ -98,5 +99,5 @@
 	</div>
 </div>
 {#if nota}
-	<p class="mb-4 px-1 text-[11px] leading-snug text-grey">{nota}</p>
+	<p class="mb-4 px-1 text-xs leading-snug text-grey">{nota}</p>
 {/if}

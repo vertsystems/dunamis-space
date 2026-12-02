@@ -35,7 +35,7 @@
 		id={fieldId}
 		{name}
 		bind:value
-		class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3.5 text-sm text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 disabled:opacity-60 disabled:bg-bg"
+		class="h-10 w-full rounded-[var(--radius)] pointer-coarse:h-11 border border-grey-200 bg-surface px-3.5 text-sm text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 disabled:opacity-60 disabled:bg-bg"
 		{...rest}
 		{...a11yErro}
 	>

@@ -28,7 +28,8 @@
 	const uid = $props.id();
 	let largura = $state(0);
 	const ALTURA = 190;
-	const M = { t: 14, r: 14, b: 26, l: 40 };
+	// À esquerda, espaço para o eixo em 12 px: "10.000" cabe sem cortar.
+	const M = { t: 14, r: 14, b: 26, l: 48 };
 
 	/** Teto "redondo" do eixo: 7 → 10, 34 → 40, 1.234 → 1.500. */
 	function teto(v: number): number {
@@ -128,7 +129,7 @@
 				{@const meio = (M.l + fimFaixa) / 2}
 				<rect x={M.l} y={M.t} width={Math.max(0, fimFaixa - M.l)} height={y(0) - M.t} fill="url(#sem-dados-{uid})" />
 				{#if fimFaixa - M.l > 190}
-					<text x={meio} y={(M.t + y(0)) / 2} text-anchor="middle" class="fill-grey text-[11px]">
+					<text x={meio} y={(M.t + y(0)) / 2} text-anchor="middle" class="fill-grey text-xs">
 						<tspan x={meio} class="font-semibold">Sem dados</tspan>
 						<tspan x={meio} dy="15">
 							{textoSemDados ??
@@ -140,14 +141,14 @@
 
 			{#each [0, maxY / 2, maxY] as g (g)}
 				<line x1={M.l} x2={largura - M.r} y1={y(g)} y2={y(g)} stroke="#e6e9f1" stroke-width="1" />
-				<text x={M.l - 8} y={y(g) + 3.5} text-anchor="end" class="fill-grey text-[10px] tabular-nums">{numero(g)}</text>
+				<text x={M.l - 8} y={y(g) + 3.5} text-anchor="end" class="fill-grey text-xs tabular-nums">{numero(g)}</text>
 			{/each}
 			{#each marcasX as i (i)}
 				<text
 					x={x(i)}
 					y={ALTURA - 8}
 					text-anchor={ancora(i)}
-					class="text-[10px] tabular-nums {serie[i]?.hoje
+					class="text-xs tabular-nums {serie[i]?.hoje
 						? 'fill-navy-900 font-bold'
 						: serie[i]?.futuro
 							? 'fill-grey/60'
@@ -206,7 +207,7 @@
 
 {#if comAnterior && legenda}
 	<!-- Duas linhas: a legenda diz qual é qual (a cor nunca fala sozinha). -->
-	<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate" aria-label="Legenda do gráfico">
+	<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate" aria-label="Legenda do gráfico">
 		<span class="inline-flex items-center gap-1.5">
 			<svg width="18" height="2" aria-hidden="true"><line x1="0" y1="1" x2="18" y2="1" stroke="#2a78d6" stroke-width="2" /></svg>
 			{legenda.atual}

@@ -110,10 +110,10 @@
 			{#if tipo === 'carrossel' && midias.length > 1}
 				<span class="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">{indice + 1}/{midias.length}</span>
 				{#if indice > 0}
-					<button class="absolute left-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-navy shadow" onclick={() => indice--} aria-label="Anterior">‹</button>
+					<button class="absolute left-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 pointer-coarse:size-10 text-navy shadow" onclick={() => indice--} aria-label="Anterior">‹</button>
 				{/if}
 				{#if indice < midias.length - 1}
-					<button class="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-navy shadow" onclick={() => indice++} aria-label="Próxima">›</button>
+					<button class="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 pointer-coarse:size-10 text-navy shadow" onclick={() => indice++} aria-label="Próxima">›</button>
 				{/if}
 			{/if}
 		</div>

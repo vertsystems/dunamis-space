@@ -24,7 +24,7 @@
 	<span
 		title={dica}
 		aria-label="{textoVariacao(v)} — {dica}"
-		class="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {p > 0
+		class="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums {p > 0
 			? 'bg-[#e7f6ee] text-[#107d4a]'
 			: p < 0
 				? 'bg-[#fdecea] text-[#b42318]'
@@ -35,5 +35,5 @@
 	</span>
 {:else if atual > 0}
 	<!-- Antes era zero: não há porcentagem que diga isso direito. -->
-	<span title={dica} class="shrink-0 text-[11px] font-medium text-grey">antes, 0</span>
+	<span title={dica} class="shrink-0 text-xs font-medium text-grey">antes, 0</span>
 {/if}

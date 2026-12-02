@@ -77,11 +77,12 @@
 
 	{#each comentarios as c (c.id)}
 		<div class="mb-3 pl-3 border-l-2 border-grey-200">
-			<div class="flex justify-between">
-				<strong class="text-navy">{c.colaborador?.nome ?? 'Equipe'}</strong>
-				<small class="text-grey">{fmt(c.created_at)}</small>
+			<!-- flex-wrap + break-words: nome comprido ou link colado não vazam do cartão no celular. -->
+			<div class="flex flex-wrap items-baseline justify-between gap-x-2">
+				<strong class="min-w-0 truncate text-navy">{c.colaborador?.nome ?? 'Equipe'}</strong>
+				<small class="shrink-0 text-xs text-grey">{fmt(c.created_at)}</small>
 			</div>
-			<p class="mb-0 whitespace-pre-wrap text-slate">{c.texto}</p>
+			<p class="mb-0 whitespace-pre-wrap break-words text-slate">{c.texto}</p>
 		</div>
 	{:else}
 		{#if carregando}

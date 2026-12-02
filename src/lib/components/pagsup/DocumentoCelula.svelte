@@ -39,8 +39,10 @@
 		return iso ? new Date(iso).toLocaleDateString('pt-BR') : '';
 	}
 
+	// Só no hover com mouse. No toque ficam à vista e com alvo de dedo: invisíveis
+	// eles continuavam clicáveis, e um toque na célula removia o PDF sem aviso.
 	const acaoCls =
-		'grid size-5 place-items-center rounded-[var(--radius-sm)] text-grey opacity-0 transition-all hover:bg-bg hover:text-navy focus-visible:opacity-100 group-hover:opacity-100';
+		'grid size-5 place-items-center rounded-[var(--radius-sm)] text-grey opacity-0 transition-all hover:bg-bg hover:text-navy focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100';
 </script>
 
 <!-- Os cliques aqui não abrem a edição da linha (a linha inteira é clicável). -->
@@ -53,7 +55,7 @@
 	<input bind:this={input} type="file" accept="application/pdf,.pdf" class="hidden" onchange={escolher} />
 
 	{#if etapa}
-		<span class="inline-flex items-center gap-1.5 text-[10px] font-medium text-grey" aria-live="polite">
+		<span class="inline-flex items-center gap-1.5 text-xs font-medium text-grey" aria-live="polite">
 			<span class="size-3 shrink-0 rounded-full border-2 border-grey-200 border-t-brand animate-spin"></span>
 			{etapa}
 		</span>
@@ -63,7 +65,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 			title="Abrir {p.doc.nome || 'o PDF'} · {formatarBytes(p.doc.bytes)}"
-			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-brand-green/12 px-1.5 py-0.5 text-[10px] font-bold text-brand-green transition-colors hover:bg-brand-green/20"
+			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-brand-green/12 px-1.5 py-0.5 text-xs font-bold text-brand-green transition-colors hover:bg-brand-green/20 pointer-coarse:min-h-10 pointer-coarse:px-2.5"
 		>
 			<FileText size={11} />{DOC_ROTULO[p.doc.tipo]}
 		</a>
@@ -92,7 +94,7 @@
 		<!-- O PDF saiu pela faxina, mas o pagamento teve documento: não é pendência. -->
 		<span
 			title="PDF apagado em {fmtData(p.doc.apagadoEm)}: os documentos ficam {MESES_DE_RETENCAO} meses no sistema"
-			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-bg px-1.5 py-0.5 text-[10px] font-semibold text-grey"
+			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-bg px-1.5 py-0.5 text-xs font-semibold text-grey"
 		>
 			<FileText size={11} />{DOC_ROTULO[p.doc.tipo]} apagad{DOC_GENERO[p.doc.tipo]}
 		</span>
@@ -109,7 +111,7 @@
 			onclick={() => input?.click()}
 			title="Anexar a NF ou o recibo (PDF). Também dá para arrastar o arquivo até a linha."
 			aria-label="Anexar NF ou recibo de {p.providerName}"
-			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-brand-amber/70 px-1.5 py-0.5 text-[10px] font-semibold text-brand-brown transition-colors hover:border-brand-amber hover:bg-brand-amber/10"
+			class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-brand-amber/70 px-1.5 py-0.5 text-xs font-semibold text-brand-brown transition-colors hover:border-brand-amber hover:bg-brand-amber/10 pointer-coarse:min-h-10 pointer-coarse:px-2.5"
 		>
 			<Paperclip size={11} />Anexar
 		</button>

@@ -50,7 +50,7 @@
 
 		<!-- Barra de ações -->
 		<div
-			class="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-grey-200 bg-surface px-5 py-3.5 shadow-xs"
+			class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-grey-200 bg-surface px-5 py-3.5 shadow-xs max-md:px-4 max-md:py-3"
 		>
 			<div class="flex items-center gap-2 text-grey">
 				<Trash2 size={18} />
@@ -60,7 +60,7 @@
 			</div>
 			{#if organyze.lixeira.length}
 				<button
-					class="text-xs font-semibold text-grey transition-colors hover:text-brand-danger"
+					class="text-xs font-semibold text-grey transition-colors hover:text-brand-danger pointer-coarse:min-h-10 pointer-coarse:px-2 pointer-coarse:text-sm"
 					onclick={() => organyze.esvaziarLixeira()}
 				>
 					Esvaziar lixeira
@@ -90,8 +90,10 @@
 		{:else}
 			<ul class="space-y-2">
 				{#each organyze.lixeira as t (t.id)}
+					<!-- No celular os botões descem para uma linha própria, à direita: ao
+					     lado deles o título ficava com ~130px e quebrava em quatro linhas. -->
 					<li
-						class="group flex items-start gap-2.5 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-3 shadow-xs transition-colors hover:border-grey"
+						class="group flex flex-wrap items-start gap-x-2.5 gap-y-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 py-3 shadow-xs transition-colors hover:border-grey"
 					>
 						<span
 							class="mt-1 size-3 shrink-0 rounded-full"
@@ -100,8 +102,8 @@
 						></span>
 
 						<div class="min-w-0 flex-1">
-							<span class="block text-sm text-navy">{t.titulo}</span>
-							<span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-grey">
+							<span class="block break-words text-sm text-navy">{t.titulo}</span>
+							<span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-grey">
 								<span
 									class="rounded-full bg-bg px-1.5 py-0.5 font-medium"
 								>
@@ -116,16 +118,16 @@
 							</span>
 						</div>
 
-						<div class="flex shrink-0 items-center gap-1">
+						<div class="flex shrink-0 items-center gap-1 max-sm:basis-full max-sm:justify-end">
 							<button
-								class="inline-flex items-center gap-1 rounded-[var(--radius)] px-2 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-brand/10"
+								class="inline-flex items-center gap-1 rounded-[var(--radius)] px-2 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-brand/10 pointer-coarse:min-h-11 pointer-coarse:text-sm"
 								title="Restaurar tarefa"
 								onclick={() => organyze.restaurarTarefa(t.id)}
 							>
 								<RotateCcw size={15} /> Restaurar
 							</button>
 							<button
-								class="grid size-8 place-items-center rounded-[var(--radius)] text-grey/70 transition-colors hover:bg-brand-danger/10 hover:text-brand-danger"
+								class="grid size-8 place-items-center rounded-[var(--radius)] text-grey/70 transition-colors hover:bg-brand-danger/10 hover:text-brand-danger pointer-coarse:size-11"
 								aria-label="Excluir em definitivo"
 								title="Excluir em definitivo"
 								onclick={() => organyze.excluirDefinitivo(t.id)}

@@ -10,7 +10,8 @@
 	const fieldId = $derived(id ?? name);
 </script>
 
-<label class="inline-flex items-center gap-2 text-sm text-navy cursor-pointer {wrapperClass}">
+<!-- O rótulo inteiro é o alvo: no toque ele tem 44px de altura, não só a caixinha de 16px. -->
+<label class="inline-flex items-center gap-2 text-sm text-navy cursor-pointer pointer-coarse:min-h-11 {wrapperClass}">
 	<input
 		id={fieldId}
 		{name}

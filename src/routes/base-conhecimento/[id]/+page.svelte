@@ -19,7 +19,7 @@
 {/if}
 
 <Card>
-	<h1 class="text-sm font-semibold text-navy mb-4">{data.artigo.titulo}</h1>
+	<h1 class="text-sm font-semibold text-navy mb-4 break-words">{data.artigo.titulo}</h1>
 	<KbForm {artigo} clientes={data.clientes} error={form?.error ?? null} submitLabel="Salvar alterações" action="?/update" />
 </Card>
 
@@ -29,7 +29,7 @@
 		{#if confirmDelete}
 			<form method="POST" action="?/delete" use:enhance>
 				<p class="mb-3 text-sm text-slate">Excluir este artigo?</p>
-				<div class="flex gap-2">
+				<div class="flex flex-wrap gap-2">
 					<Button variant="danger" type="submit">Sim, excluir</Button>
 					<Button variant="secondary" onclick={() => (confirmDelete = false)}>Cancelar</Button>
 				</div>

@@ -121,9 +121,11 @@
 	}
 </script>
 
-<div class="min-h-screen w-full md:grid md:grid-cols-2">
+<div class="min-h-dvh w-full md:grid md:grid-cols-2">
 	<!-- ===== Coluna do formulário ===== -->
-	<div class="flex min-h-screen items-center justify-center p-6 md:min-h-0 md:p-10">
+	<!-- min-h-dvh: no celular "100vh" inclui a área sob a barra do navegador e o
+	     formulário centrado ficava baixo demais. Área segura para o iPhone deitado. -->
+	<div class="flex min-h-dvh items-center justify-center p-6 pr-[max(1.5rem,env(safe-area-inset-right))] pl-[max(1.5rem,env(safe-area-inset-left))] md:min-h-0 md:p-10">
 		<div class="w-full max-w-[350px]">
 			<div class="mb-8 flex items-center">
 				<img src={logo} alt="Dunamis Space" class="h-[23px] w-auto" />
@@ -176,7 +178,7 @@
 								<label for="senha-perfil" class="text-sm font-medium text-navy">
 									Senha de {escolhido.nome.split(' ')[0]}
 								</label>
-								<button type="button" onclick={irParaReset} class="text-xs font-medium text-brand hover:underline">
+								<button type="button" onclick={irParaReset} class="text-xs font-medium text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:text-sm">
 									Esqueceu sua senha?
 								</button>
 							</div>
@@ -212,13 +214,13 @@
 						{/if}
 
 						<Button type="submit" block loading={loading}>Entrar</Button>
-						<button type="button" onclick={trocarPerfil} class="text-center text-sm font-medium text-slate hover:text-navy">
+						<button type="button" onclick={trocarPerfil} class="text-center text-sm font-medium text-slate hover:text-navy pointer-coarse:min-h-11">
 							← Escolher outro perfil
 						</button>
 					</form>
 				{/if}
 
-				<button type="button" onclick={irParaEmail} class="mt-6 text-sm font-medium text-slate hover:text-navy">
+				<button type="button" onclick={irParaEmail} class="mt-6 text-sm font-medium text-slate hover:text-navy pointer-coarse:min-h-11">
 					Entrar com e-mail
 				</button>
 			{:else if modo === 'login' || modo === 'perfis'}
@@ -250,7 +252,7 @@
 							<button
 								type="button"
 								onclick={irParaReset}
-								class="text-xs font-medium text-brand hover:underline"
+								class="text-xs font-medium text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:text-sm"
 							>
 								Esqueceu sua senha?
 							</button>
@@ -295,7 +297,7 @@
 
 					<Button type="submit" block loading={loading} class="mt-2">Entrar</Button>
 					{#if perfis.length}
-						<button type="button" onclick={voltarAosPerfis} class="text-center text-sm font-medium text-slate hover:text-navy">
+						<button type="button" onclick={voltarAosPerfis} class="text-center text-sm font-medium text-slate hover:text-navy pointer-coarse:min-h-11">
 							← Escolher usuário
 						</button>
 					{/if}
@@ -347,7 +349,7 @@
 					<button
 						type="button"
 						onclick={voltarLogin}
-						class="w-full text-center text-sm font-medium text-slate hover:text-navy"
+						class="w-full text-center text-sm font-medium text-slate hover:text-navy pointer-coarse:min-h-11"
 					>
 						← Voltar ao login
 					</button>

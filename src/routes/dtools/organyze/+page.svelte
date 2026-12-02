@@ -88,18 +88,21 @@
 	<div class="space-y-4">
 		<CabecalhoPerfil legenda="Tarefas do dia" />
 
-		<!-- Período + modos de visualização -->
-		<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-5 shadow-xs">
+		<!-- Período + modos de visualização. No celular cada um ganha a linha
+		     inteira: os três modos dividem a largura e as setas ficam nas pontas,
+		     com alvo de dedo; no computador segue tudo numa linha. -->
+		<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-5 shadow-xs max-md:p-4">
 			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="inline-flex rounded-[var(--radius)] bg-bg p-0.5">
+				<div class="inline-flex rounded-[var(--radius)] bg-bg p-0.5 max-sm:grid max-sm:w-full max-sm:grid-cols-3">
 					{#each MODOS as mo (mo.v)}
 						{@const Ico = mo.icon}
 						<button
-							class="inline-flex items-center gap-1.5 rounded-[calc(var(--radius)-0.15rem)] px-3 py-1.5 text-xs font-semibold transition-colors"
+							class="inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--radius)-0.15rem)] px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10 pointer-coarse:text-sm"
 							class:bg-surface={organyze.modo === mo.v}
 							class:text-navy={organyze.modo === mo.v}
 							class:shadow-xs={organyze.modo === mo.v}
 							class:text-grey={organyze.modo !== mo.v}
+							aria-pressed={organyze.modo === mo.v}
 							onclick={() => organyze.setModo(mo.v)}
 						>
 							<Ico size={15} />
@@ -107,19 +110,19 @@
 						</button>
 					{/each}
 				</div>
-				<div class="flex items-center gap-1">
+				<div class="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
 					<button
-						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors"
+						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors pointer-coarse:size-11"
 						aria-label="Anterior"
 						onclick={() => organyze.passar(-1)}
 					>
 						<ChevronLeft size={18} />
 					</button>
-					<div class="min-w-[9rem] text-center text-sm font-semibold text-navy capitalize">
+					<div class="min-w-[9rem] text-center text-sm font-semibold text-navy first-letter:uppercase">
 						{periodoLabel}
 					</div>
 					<button
-						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors"
+						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors pointer-coarse:size-11"
 						aria-label="Próximo"
 						onclick={() => organyze.passar(1)}
 					>
@@ -130,7 +133,7 @@
 
 			{#if organyze.dia !== hoje}
 				<button
-					class="mt-3 text-xs font-semibold text-brand hover:underline"
+					class="mt-3 text-xs font-semibold text-brand hover:underline pointer-coarse:min-h-10 pointer-coarse:text-sm"
 					onclick={() => organyze.irParaHoje()}
 				>
 					← Voltar para hoje

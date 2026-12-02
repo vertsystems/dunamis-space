@@ -2,6 +2,8 @@
 	// Histórico do post (roteiro, tela 5): painel lateral com a linha do tempo. Mostra quem
 	// fez cada ação; quando foi o robô, aparece "Robô". Abre por plany.historicoDe.
 	import { fade, fly } from 'svelte/transition';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { travarRolagem } from '$lib/travaRolagem';
 	import { Bot, CalendarClock, CircleCheck, CircleX, ExternalLink, Pencil, Plus, RefreshCw, Ban, X } from '@lucide/svelte';
 	import { plany } from '$lib/plany/estado.svelte';
 	import { STATUS_POST, TIPO, dataHoraCurta, dataHoraLonga } from '$lib/plany/regras';
@@ -14,6 +16,13 @@
 	const eventos = $derived(post ? [...plany.eventosDo(post.id)].reverse() : []);
 
 	const fechar = () => (plany.historicoDe = null);
+
+	// No celular o painel vira folha de baixo (como o Modal); aberto, o fundo não rola.
+	const celular = new MediaQuery('max-width: 767.98px');
+	$effect(() => {
+		if (!post) return;
+		return travarRolagem();
+	});
 
 	const ROTULO: Record<PostEvento['evento'], { texto: string; icone: typeof Plus; cor: string }> = {
 		criado: { texto: 'Criado', icone: Plus, cor: 'text-slate bg-bg' },
@@ -44,13 +53,13 @@
 <svelte:window onkeydown={tecla} />
 
 {#if post}
-	<div class="fixed inset-0 z-40 bg-navy/30" transition:fade={{ duration: 150 }} onclick={fechar} aria-hidden="true"></div>
+	<div class="fixed inset-0 z-50 bg-navy/30" transition:fade={{ duration: 150 }} onclick={fechar} aria-hidden="true"></div>
 	<aside
-		class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-grey-200 bg-surface shadow-2xl"
-		transition:fly={{ x: 420, duration: 200 }}
+		class="fixed z-50 flex flex-col border-grey-200 bg-surface shadow-2xl max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[calc(100dvh-0.75rem)] max-md:rounded-t-[var(--radius-xl)] max-md:border-t md:inset-y-0 md:right-0 md:w-full md:max-w-[420px] md:border-l"
+		transition:fly={celular.current ? { y: 420, duration: 200 } : { x: 420, duration: 200 }}
 		aria-label="Histórico do post"
 	>
-		<header class="flex items-start gap-3 border-b border-grey-200 p-4">
+		<header class="flex shrink-0 items-start gap-3 border-b border-grey-200 p-4">
 			<Miniatura {post} tamanho={44} />
 			<div class="min-w-0 flex-1">
 				<p class="text-sm font-semibold text-navy">{TIPO[post.tipo].rotulo} · @{conta?.usuario}</p>
@@ -59,7 +68,7 @@
 				</p>
 				<div class="mt-1.5"><Badge tone={STATUS_POST[post.status].tom}>{STATUS_POST[post.status].rotulo}</Badge></div>
 			</div>
-			<button class="rounded-[var(--radius-sm)] p-1.5 text-grey hover:bg-bg hover:text-navy" onclick={fechar} aria-label="Fechar histórico">
+			<button class="grid shrink-0 place-items-center rounded-[var(--radius-sm)] p-1.5 text-grey hover:bg-bg hover:text-navy pointer-coarse:-mr-2 pointer-coarse:-mt-1.5 pointer-coarse:size-11" onclick={fechar} aria-label="Fechar histórico">
 				<X size={18} />
 			</button>
 		</header>
@@ -78,7 +87,7 @@
 			<p class="mx-4 mt-3 rounded-[var(--radius)] bg-brand-danger/10 px-3 py-2 text-sm text-[#b42318]">{post.erro_mensagem}</p>
 		{/if}
 
-		<ol class="flex-1 space-y-0 overflow-y-auto p-4">
+		<ol class="min-h-0 flex-1 space-y-0 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+var(--ds-safe-bottom,0px))]">
 			{#each eventos as e, i (e.id)}
 				{@const r = ROTULO[e.evento]}
 				{@const Ico = r.icone}
@@ -94,7 +103,7 @@
 						{#if e.evento === 'publicado' && (e.detalhes as { link?: string }).link}
 							<a href={(e.detalhes as { link: string }).link} target="_blank" rel="noopener" class="text-xs text-brand">abrir o post</a>
 						{/if}
-						<p class="mt-0.5 flex items-center gap-1 text-[11px] text-grey">
+						<p class="mt-0.5 flex items-center gap-1 text-xs text-grey">
 							{#if e.usuario_id === null}<Bot size={12} /> Robô{:else}{e.usuario_nome}{/if}
 							· {dataHoraLonga(e.criado_em)}
 						</p>

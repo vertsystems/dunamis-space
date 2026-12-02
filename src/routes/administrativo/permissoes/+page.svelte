@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { deserialize } from '$app/forms';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { invalidateAll } from '$app/navigation';
-	import { Card, Badge } from '$lib/components/ui';
+	import { Card, Badge, Tabs } from '$lib/components/ui';
 	import CargoBadge from '$lib/components/CargoBadge.svelte';
 	import { FUNCAO } from '$lib/equipe';
 	import { MODULOS, NIVEIS, rank, type Nivel } from '$lib/permissoes';
@@ -58,7 +59,18 @@
 		Object.fromEntries(data.colaboradores.map((c) => [c.id, !!c.super_admin]))
 	);
 
-	let aba = $state<'cargos' | 'pessoas'>('cargos');
+	let aba = $state('cargos');
+	const ABAS = [
+		{ value: 'cargos', label: 'Por cargo' },
+		{ value: 'pessoas', label: 'Por pessoa (exceções)' }
+	];
+	// Celular: a matriz de 8 cargos não cabe (só uma coluna e meia ficava à vista e cada linha
+	// pedia rolagem lateral). Lá a tela mostra um cargo por vez, escolhido nas fichas.
+	let cargoCelular = $state<string>(FUNCAO[0].value);
+	const cargoCelularLabel = $derived(FUNCAO.find((f) => f.value === cargoCelular)?.label ?? '');
+	// No celular o nível herdado já aparece embaixo do módulo; no seletor (estreito) basta
+	// "Herdar". Do tablet para cima segue "Herdar (Ver)", que cabe.
+	const celular = new MediaQuery('max-width: 767.98px', false);
 	let pessoaId = $derived<string>(data.colaboradores[0]?.id ?? '');
 	const pessoa = $derived(data.colaboradores.find((c) => c.id === pessoaId) ?? null);
 
@@ -154,25 +166,67 @@
 	</div>
 {/if}
 
-<div class="mb-4 inline-flex rounded-[var(--radius)] border border-grey-200 p-0.5">
-	<button
-		class="rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-sm font-medium"
-		class:bg-brand={aba === 'cargos'}
-		class:text-white={aba === 'cargos'}
-		class:text-grey={aba !== 'cargos'}
-		onclick={() => (aba = 'cargos')}>Por cargo</button
-	>
-	<button
-		class="rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-sm font-medium"
-		class:bg-brand={aba === 'pessoas'}
-		class:text-white={aba === 'pessoas'}
-		class:text-grey={aba !== 'pessoas'}
-		onclick={() => (aba = 'pessoas')}>Por pessoa (exceções)</button
-	>
+<div class="mb-4">
+	<Tabs items={ABAS} bind:value={aba} />
 </div>
 
 {#if aba === 'cargos'}
-	<Card padding="none" class="overflow-x-auto">
+	<!-- Celular (até 767px): um cargo por vez. Mesmos dados e mesma ação da matriz. -->
+	<div class="md:hidden">
+		<div
+			class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			role="group"
+			aria-label="Cargo"
+		>
+			{#each FUNCAO as f (f.value)}
+				<button
+					type="button"
+					aria-pressed={cargoCelular === f.value}
+					onclick={() => (cargoCelular = f.value)}
+					class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors {cargoCelular === f.value
+						? 'border-brand bg-brand/10 text-navy'
+						: 'border-grey-200 bg-surface text-slate'}"
+				>
+					<CargoBadge funcao={f.value} />
+					{f.label}
+				</button>
+			{/each}
+		</div>
+
+		<Card padding="none" class="overflow-hidden">
+			{#each GRUPOS as g (g.id)}
+				{@const mods = modulos.filter((m) => m.grupo === g.id)}
+				{#if mods.length}
+					<div class="border-b border-grey-200/70 bg-bg/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-grey uppercase">
+						{g.label}
+					</div>
+					<ul class="divide-y divide-grey-200/60 border-b border-grey-200/70 last:border-0">
+						{#each mods as m (m.id)}
+							{@const nivel = nivelCargo(cargoCelular, m.id)}
+							<li class="flex items-center justify-between gap-3 px-4 py-2">
+								<span class="min-w-0 text-sm font-medium break-words text-navy">{m.label}</span>
+								<select
+									class="nivel-sel !w-36 shrink-0"
+									data-n={nivel}
+									value={nivel}
+									aria-label="{m.label} — {cargoCelularLabel}"
+									onchange={(e) => mudarCargo(cargoCelular, m.id, e.currentTarget.value as Nivel)}
+								>
+									{#each NIVEIS as n (n)}
+										<option value={n}>{NIVEL_LABEL[n]}</option>
+									{/each}
+								</select>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/each}
+		</Card>
+	</div>
+
+	<!-- Tablet e computador: a matriz inteira. Onde não cabe (768 a 1279px) ela rola dentro do
+	     próprio quadro, com a coluna dos módulos presa à esquerda. -->
+	<Card padding="none" class="overflow-x-auto max-md:hidden">
 		<table class="perm-matriz w-full min-w-[860px] text-sm">
 			<thead>
 				<tr class="border-b border-grey-200 bg-bg">
@@ -181,7 +235,7 @@
 						<th scope="col" class="px-3 py-3 text-center font-medium">
 							<div class="flex flex-col items-center gap-1">
 								<CargoBadge funcao={f.value} />
-								<span class="whitespace-nowrap text-[11px] text-grey">{f.label}</span>
+								<span class="whitespace-nowrap text-xs text-grey">{f.label}</span>
 							</div>
 						</th>
 					{/each}
@@ -192,7 +246,7 @@
 					{@const mods = modulos.filter((m) => m.grupo === g.id)}
 					{#if mods.length}
 						<tr class="bg-bg/60">
-							<td colspan={FUNCAO.length + 1} class="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-grey">{g.label}</td>
+							<td colspan={FUNCAO.length + 1} class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-grey">{g.label}</td>
 						</tr>
 						{#each mods as m (m.id)}
 							<tr class="border-b border-grey-200/60 last:border-0 hover:bg-bg/40">
@@ -224,7 +278,8 @@
 	<Card class="mb-4">
 		<div class="flex flex-wrap items-center gap-3">
 			<label class="text-sm font-medium text-navy" for="pessoa">Colaborador</label>
-			<select id="pessoa" class="nivel-sel !w-auto min-w-[220px]" bind:value={pessoaId}>
+			<!-- Largura toda no celular; do sm para cima, a do nome. -->
+			<select id="pessoa" class="nivel-sel max-w-full sm:!w-auto" bind:value={pessoaId}>
 				{#each data.colaboradores as c (c.id)}
 					<option value={c.id}>{c.nome}{c.ativo ? '' : ' (inativo)'}</option>
 				{/each}
@@ -237,15 +292,15 @@
 		</div>
 
 		{#if pessoa}
-			<div class="mt-4 flex items-center gap-3 rounded-[var(--radius)] bg-bg px-4 py-3">
-				<div class="flex-1">
+			<div class="mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius)] bg-bg px-4 py-3">
+				<div class="min-w-0 flex-1 basis-48">
 					<div class="text-sm font-medium text-navy">Super-admin</div>
 					<div class="text-xs text-grey">Acesso total a tudo, incluindo esta tela de permissões.</div>
 				</div>
 				{#if ehSuperPorCargo(pessoa)}
 					<Badge tone="warning">Sempre (cargo CEO/ADM)</Badge>
 				{:else}
-					<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
+					<label class="inline-flex cursor-pointer items-center gap-2 text-sm pointer-coarse:min-h-11">
 						<input
 							type="checkbox"
 							checked={superAdmin[pessoa.id]}
@@ -260,38 +315,44 @@
 
 	{#if pessoa}
 		{@const superAtivo = ehSuperPorCargo(pessoa) || superAdmin[pessoa.id]}
+		<!-- Celular: a tabela vira lista (módulo e exceção na mesma linha, o nível herdado embaixo);
+		     antes a coluna da exceção ficava fora da tela e cada linha pedia rolagem lateral. -->
 		<Card padding="none" class="overflow-x-auto">
-			<table class="w-full min-w-[560px] text-sm">
-				<thead>
+			<table class="w-full text-sm max-md:block md:min-w-[560px]">
+				<thead class="max-md:hidden">
 					<tr class="border-b border-grey-200 bg-bg">
 						<th scope="col" class="px-4 py-3 text-left font-semibold text-navy">Módulo</th>
 						<th scope="col" class="px-4 py-3 text-left font-medium text-grey">Herdado do cargo</th>
 						<th scope="col" class="px-4 py-3 text-left font-medium text-navy">Exceção</th>
 					</tr>
 				</thead>
-				<tbody>
+				<tbody class="max-md:block">
 					{#each GRUPOS as g (g.id)}
 						{@const mods = modulos.filter((m) => m.grupo === g.id)}
 						{#if mods.length}
-							<tr class="bg-bg/60"><td colspan="3" class="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-grey">{g.label}</td></tr>
+							<tr class="bg-bg/60 max-md:block"><td colspan="3" class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-grey max-md:block">{g.label}</td></tr>
 							{#each mods as m (m.id)}
 								{@const herd = nivelHerdado(pessoa, m.id)}
 								{@const exc = excecao[pessoa.id]?.[m.id]}
-								<tr class="border-b border-grey-200/60 last:border-0">
-									<td class="px-4 py-2 font-medium text-navy">{m.label}</td>
-									<td class="px-4 py-2 text-grey">{NIVEL_LABEL[herd]}</td>
-									<td class="px-4 py-2">
+								<tr
+									class="border-b border-grey-200/60 last:border-0 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:px-4 max-md:py-2"
+								>
+									<td class="px-4 py-2 font-medium break-words text-navy max-md:p-0">{m.label}</td>
+									<td class="px-4 py-2 text-grey max-md:col-start-1 max-md:p-0 max-md:text-xs">
+										<span class="md:hidden">Herdado do cargo:</span> {NIVEL_LABEL[herd]}
+									</td>
+									<td class="px-4 py-2 max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:p-0">
 										{#if superAtivo}
 											<span class="text-xs text-grey">— (super-admin tem tudo)</span>
 										{:else}
 											<select
-												class="nivel-sel !w-auto min-w-[150px]"
+												class="nivel-sel !w-36 md:!w-auto"
 												data-n={exc ?? 'herdar'}
 												value={exc ?? 'herdar'}
 												aria-label="{m.label} — exceção para {pessoa.nome}"
 												onchange={(e) => mudarExcecao(pessoa!.id, m.id, e.currentTarget.value)}
 											>
-												<option value="herdar">Herdar ({NIVEL_LABEL[herd]})</option>
+												<option value="herdar">{celular.current ? 'Herdar' : `Herdar (${NIVEL_LABEL[herd]})`}</option>
 												<option value="nenhum">Bloquear</option>
 												<option value="ver">Ver</option>
 												<option value="editar">Editar</option>
@@ -340,4 +401,13 @@
 	.nivel-sel[data-n='editar'] { background: #d1fae5; border-color: #34d399; color: #047857; }
 	.nivel-sel[data-n='excluir'] { background: #fee2e2; border-color: #f87171; color: #b91c1c; }
 	.nivel-sel[data-n='herdar'] { background: #fff; border-color: var(--color-grey-200); color: #64748b; }
+
+	/* Toque: alvo de 44px. Celular: 16px, senão o iPhone dá zoom ao abrir o seletor (esta regra
+	   local vence a regra global de campos, que fica numa camada do Tailwind). */
+	@media (pointer: coarse) {
+		.nivel-sel { min-height: 44px; }
+	}
+	@media (max-width: 767.98px) {
+		.nivel-sel { font-size: 16px; padding: 6px 8px; }
+	}
 </style>

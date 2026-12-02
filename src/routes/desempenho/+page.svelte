@@ -30,12 +30,15 @@
 <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
 	{#each stats as s (s.label)}
 		<Card padding="sm">
+			<!-- No celular o valor ganha a largura do ícone (só enfeite) e desce de
+			     tamanho: em text-2xl, "R$ 12.345,00" passava da borda do cartão. Valor
+			     comprido ("R$ 1.234.567,89") vai a text-base para caber numa linha. -->
 			<div class="flex items-start justify-between gap-2">
 				<div class="min-w-0">
 					<div class="text-xs uppercase tracking-wide text-grey font-semibold leading-tight">{s.label}</div>
-					<div class="text-2xl font-bold mt-1 tabular-nums {s.accent}">{s.value}</div>
+					<div class="{s.value.length > 12 ? 'text-base' : 'text-lg'} sm:text-2xl font-bold mt-1 tabular-nums [overflow-wrap:anywhere] {s.accent}">{s.value}</div>
 				</div>
-				<span class="grid size-8 shrink-0 place-items-center rounded-[var(--radius)] bg-bg text-slate">
+				<span class="grid size-8 shrink-0 place-items-center rounded-[var(--radius)] bg-bg text-slate max-sm:hidden">
 					<Icon name={s.icon} size={16} />
 				</span>
 			</div>
@@ -44,12 +47,15 @@
 </div>
 
 <Card class="mt-6">
-	<div class="flex items-center justify-between gap-2 mb-4">
-		<div>
+	<div class="flex items-start justify-between gap-2 mb-4">
+		<div class="min-w-0">
 			<h2 class="text-sm font-semibold text-navy">Funil de vendas</h2>
 			<p class="text-sm text-grey">Negócios em aberto por etapa</p>
 		</div>
-		<a class="text-sm text-brand hover:underline" href="/comercial">Abrir Comercial</a>
+		<a
+			class="inline-flex shrink-0 items-center text-sm text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11"
+			href="/comercial">Abrir Comercial</a
+		>
 	</div>
 
 	{#if data.crmPendente}
@@ -60,20 +66,23 @@
 	{:else if !totalFunil}
 		<p class="py-6 text-center text-sm text-grey">Nenhum negócio em aberto ainda. Cadastre no CRM.</p>
 	{:else}
-		<div class="space-y-2.5">
+		<!-- Celular: nome e valor numa linha e a barra embaixo, com a largura toda.
+		     Em três colunas de 96px, "3 · R$ 120.000,00" quebrava em pedaços e a
+		     barra sobrava espremida. Do sm para cima, a linha de sempre. -->
+		<div class="space-y-3 sm:space-y-2.5">
 			{#each data.funil as f (f.nome)}
-				<div class="flex items-center gap-3">
-					<div class="w-24 sm:w-40 shrink-0 flex items-center gap-2 text-sm text-navy truncate">
+				<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:flex sm:gap-3">
+					<div class="min-w-0 sm:w-40 shrink-0 flex items-center gap-2 text-sm text-navy">
 						<span class="size-2.5 rounded-full shrink-0 {stageDot(f.cor)}"></span>
-						<span class="truncate">{f.nome}</span>
+						<span class="truncate" title={f.nome}>{f.nome}</span>
 					</div>
-					<div class="flex-1 h-6 rounded-[var(--radius-sm)] bg-bg overflow-hidden">
+					<div class="col-span-2 h-6 rounded-[var(--radius-sm)] bg-bg overflow-hidden max-sm:order-last max-sm:h-3 sm:flex-1">
 						<div
 							class="h-full rounded-[var(--radius-sm)] {stageDot(f.cor)} transition-all"
 							style="width: {Math.round((f.count / maxCount) * 100)}%"
 						></div>
 					</div>
-					<div class="w-24 sm:w-40 shrink-0 text-right text-sm tabular-nums text-slate">
+					<div class="sm:w-40 shrink-0 text-right text-sm tabular-nums whitespace-nowrap text-slate">
 						{f.count} · {formatBRL(f.valor)}
 					</div>
 				</div>

@@ -41,7 +41,7 @@
 			<div class="mb-1 flex flex-wrap items-start justify-between gap-2">
 				<div class="min-w-0">
 					<h2 class="flex items-center gap-1.5 text-base font-bold text-navy"><MousePointerClick size={17} /> Botões da página</h2>
-					<p class="mt-0.5 text-[11px] text-grey">
+					<p class="mt-0.5 text-xs text-grey">
 						{numero(r.total)} {r.total === 1 ? 'clique' : 'cliques'} contados pelo PageLinks{d.semOrigem
 							? ` · ${numero(d.semOrigem)} de robôs fora da conta`
 							: ''}
@@ -53,7 +53,7 @@
 							type="button"
 							aria-pressed={ordem === id}
 							onclick={() => (ordem = id)}
-							class="rounded-full px-3 py-1 text-xs font-medium transition-colors {ordem === id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
+							class="rounded-full px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-10 {ordem === id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
 						>
 							{rotulo}
 						</button>
@@ -84,13 +84,13 @@
 							type={temItens ? 'button' : undefined}
 							onclick={temItens ? () => (abertos[b.id] = !aberto) : undefined}
 							aria-expanded={temItens ? aberto : undefined}
-							class="relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-sm)] px-2 py-1.5 text-left {temItens
+							class="relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-sm)] px-2 py-1.5 text-left pointer-coarse:min-h-11 {temItens
 								? 'transition-colors hover:bg-bg'
 								: ''}"
 						>
 							<!-- A barra no fundo: a proporção do maior. -->
 							<span class="pointer-events-none absolute inset-y-0 left-0 rounded-[var(--radius-sm)] bg-[#2a78d6]/10" style="width: {(b.cliques / maior) * 100}%"></span>
-							<span class="relative grid size-6 shrink-0 place-items-center rounded-full bg-surface text-[11px] font-bold tabular-nums text-navy shadow-xs" title={b.posicao ? `${b.posicao}º botão da página` : 'Fora da página agora'}>
+							<span class="relative grid size-6 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold tabular-nums text-navy shadow-xs" title={b.posicao ? `${b.posicao}º botão da página` : 'Fora da página agora'}>
 								{b.posicao ?? '–'}
 							</span>
 							{#if b.imagem}
@@ -99,11 +99,11 @@
 							{/if}
 							<span class="relative min-w-0 flex-1">
 								<span class="block truncate text-xs font-semibold text-navy" title={nomeDoBotao(b)}>{nomeDoBotao(b)}</span>
-								<span class="block truncate text-[10px] text-grey">{tipoDoBotao(b.tipo)}{b.noAr ? '' : ' · fora da página agora'}</span>
+								<span class="block truncate text-xs text-grey">{tipoDoBotao(b.tipo)}{b.noAr ? '' : ' · fora da página agora'}</span>
 							</span>
 							<span class="relative text-right">
 								<span class="block text-xs font-bold tabular-nums text-navy-900">{numero(b.cliques)}</span>
-								{#if comTaxa}<span class="block text-[10px] tabular-nums text-grey">{porcentagem(b.cliques / visualizacoes)} das vistas</span>{/if}
+								{#if comTaxa}<span class="block text-xs tabular-nums text-grey">{porcentagem(b.cliques / visualizacoes)} das vistas</span>{/if}
 							</span>
 							{#if temItens}<ChevronDown size={14} class="relative shrink-0 text-grey transition-transform {aberto ? 'rotate-180' : ''}" />{/if}
 						</svelte:element>
@@ -119,7 +119,7 @@
 									</li>
 								{/each}
 								{#if b.semItem > 0}
-									<li class="py-0.5 text-[11px] leading-snug text-grey">
+									<li class="py-0.5 text-xs leading-snug text-grey">
 										+ {numero(b.semItem)} {b.semItem === 1 ? 'clique' : 'cliques'} de antes de o PageLinks guardar qual foi (desde 23/10/2026 ele guarda)
 									</li>
 								{/if}
@@ -129,9 +129,9 @@
 				{/each}
 			</ol>
 			{#if filtrado}
-				<p class="mt-3 text-[11px] leading-snug text-grey">Os cliques dos botões vêm do PageLinks, que não sabe quem clicou: eles não passam pelos filtros.</p>
+				<p class="mt-3 text-xs leading-snug text-grey">Os cliques dos botões vêm do PageLinks, que não sabe quem clicou: eles não passam pelos filtros.</p>
 			{:else if comTaxa}
-				<p class="mt-3 text-[11px] leading-snug text-grey">Taxa de clique: cliques no botão sobre as {numero(visualizacoes)} páginas vistas do período.</p>
+				<p class="mt-3 text-xs leading-snug text-grey">Taxa de clique: cliques no botão sobre as {numero(visualizacoes)} páginas vistas do período.</p>
 			{/if}
 		</Card>
 	{/if}

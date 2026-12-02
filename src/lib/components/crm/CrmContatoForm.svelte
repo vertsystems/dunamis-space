@@ -78,15 +78,19 @@
 
 	<Input label="Cargo" name="cargo" value={contato?.cargo ?? ''} wrapperClass="md:col-span-4" />
 	<Input label="E-mail" name="email" type="email" value={contato?.email ?? ''} wrapperClass="md:col-span-4" />
-	<Input label="WhatsApp" name="whatsapp" value={contato?.whatsapp ?? ''} wrapperClass="md:col-span-4" />
+	<!-- type="tel": teclado de números no celular. -->
+	<Input label="WhatsApp" name="whatsapp" type="tel" value={contato?.whatsapp ?? ''} wrapperClass="md:col-span-4" />
 
-	<Input label="Telefone" name="telefone" value={contato?.telefone ?? ''} wrapperClass="md:col-span-4" />
+	<Input label="Telefone" name="telefone" type="tel" value={contato?.telefone ?? ''} wrapperClass="md:col-span-4" />
 	<Input
 		label="Instagram"
 		name="instagram"
 		value={contato?.instagram ?? ''}
 		wrapperClass="md:col-span-4"
 		placeholder="@usuario ou link"
+		autocapitalize="none"
+		autocorrect="off"
+		spellcheck="false"
 	/>
 	<Input
 		label="Site"
@@ -134,7 +138,9 @@
 		wrapperClass="md:col-span-12"
 	/>
 
-	<div class="md:col-span-12 flex items-center gap-2 pt-1">
+	<!-- data-form-rodape: dentro do Modal, no celular, Criar/Cancelar grudam no pé
+	     da folha (mesmo comportamento do FormShell). -->
+	<div data-form-rodape class="md:col-span-12 flex flex-wrap items-center gap-2 pt-1">
 		{#if editando}
 			<AutosaveStatus status={saveStatus} />
 			<div class="flex-1"></div>

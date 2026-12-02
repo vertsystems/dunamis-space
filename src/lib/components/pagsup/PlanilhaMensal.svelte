@@ -12,6 +12,7 @@
 	import DocumentoCelula from './DocumentoCelula.svelte';
 	import BotaoWhatsApp from './BotaoWhatsApp.svelte';
 	import LinkFinanceiro from './LinkFinanceiro.svelte';
+	import TabelaRolar from './TabelaRolar.svelte';
 	import { Search, Trash2, FileSpreadsheet, Plus, X, DollarSign, Pencil, Check, Link2, FileText } from '@lucide/svelte';
 
 	// As abas do Pag's Up vêm do +page.svelte para ficarem nesta mesma barra.
@@ -227,26 +228,33 @@
 	/** O mesmo campo, na altura da linha da tabela. Trocar a classe dentro da
 	    string é o que garante a altura: h-8 e h-10 juntas dependeriam da ordem em
 	    que o Tailwind as emite no CSS. */
-	const fieldRowCls = fieldCls.replace('h-10', 'h-7').replace('text-sm', 'text-xs');
+	const fieldRowCls = fieldCls.replace('h-10', 'h-7 pointer-coarse:h-10').replace('text-sm', 'text-xs');
 </script>
 
 <div>
-	<!-- Linha 1: abas à esquerda, total + mês à direita. -->
-	<div class="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+	<!-- Linha 1: abas à esquerda, total + mês à direita (ml-auto: quando não cabe,
+	     o bloco desce inteiro). No celular o bloco ocupa a linha toda. -->
+	<div class="mb-4 flex flex-wrap items-center gap-3">
 		{@render abas?.()}
 
 		<!-- Total e mês no mesmo bloco: o valor só faz sentido junto do período a
 		     que se refere, e o seletor separado ficava do tamanho de um botão. -->
-		<div class="flex h-10 shrink-0 items-center gap-2.5 rounded-[var(--radius)] border border-grey-200 bg-surface pl-4 pr-1.5 shadow-xs">
-			<span class="grid size-6 place-items-center rounded-[var(--radius-sm)] bg-brand-green/12 text-brand-green"><DollarSign size={15} /></span>
-			<p class="text-[10px] font-bold uppercase leading-none tracking-wider text-grey">Total do mês</p>
-			<p class="text-sm font-bold leading-none tabular-nums text-navy">{formatBRL(total)}</p>
-			<span class="h-5 w-px bg-grey-200"></span>
+		<!-- No celular o bloco não tem altura fixa: se o mês não couber ao lado do
+		     valor (360px), ele desce para uma segunda linha dentro do mesmo quadro. -->
+		<div class="ml-auto flex shrink-0 flex-wrap items-center gap-x-2.5 rounded-[var(--radius)] border border-grey-200 bg-surface pl-4 pr-1.5 shadow-xs max-md:w-full max-sm:py-0.5 sm:h-10 sm:flex-nowrap sm:pointer-coarse:h-11">
+			<!-- No celular o mês (campo de 16px) toma espaço: sai o ícone e o rótulo
+			     encurta para "Total", para o bloco caber numa linha. -->
+			<span class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-brand-green/12 text-brand-green max-sm:hidden"><DollarSign size={15} /></span>
+			<p class="text-xs font-bold uppercase leading-none tracking-wider text-grey whitespace-nowrap">
+				<span class="sm:hidden">Total</span><span class="max-sm:hidden">Total do mês</span>
+			</p>
+			<p class="text-sm font-bold leading-none tabular-nums text-navy whitespace-nowrap max-md:mr-auto">{formatBRL(total)}</p>
+			<span class="h-5 w-px shrink-0 bg-grey-200 max-sm:hidden"></span>
 			<input
 				type="month"
 				bind:value={mes}
 				aria-label="Mês da planilha"
-				class="h-7 w-[7.5rem] rounded-[var(--radius-sm)] border-0 bg-transparent px-1 text-xs font-medium text-slate transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+				class="h-7 w-[8.75rem] rounded-[var(--radius-sm)] border-0 bg-transparent px-1 text-xs font-medium text-slate transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-10 pointer-coarse:w-[10.5rem] max-sm:min-w-[11rem] max-sm:flex-1"
 			/>
 		</div>
 	</div>
@@ -255,7 +263,7 @@
 	     ações — alinhadas com o bloco de total que fica logo acima. -->
 	<div class="mb-6 flex flex-wrap items-center justify-end gap-2.5">
 		{#if pagsup.docsAtivos && doMes.length}
-			<div class="mr-auto flex flex-wrap items-center gap-2 text-xs">
+			<div class="mr-auto flex flex-wrap items-center gap-2 text-xs max-sm:basis-full">
 				<span class="inline-flex h-8 items-center gap-1.5 rounded-full bg-bg px-3 font-medium text-slate">
 					<FileText size={14} class="text-grey" />
 					NF / Recibo
@@ -266,7 +274,7 @@
 						type="button"
 						onclick={() => (soPendentes = !soPendentes)}
 						aria-pressed={soPendentes}
-						class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors {soPendentes
+						class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors pointer-coarse:h-10 {soPendentes
 							? 'border-brand-amber bg-brand-amber/15 text-brand-brown'
 							: 'border-grey-200 text-slate hover:border-brand-amber hover:text-brand-brown'}"
 					>
@@ -276,12 +284,14 @@
 					</button>
 				{/if}
 			</div>
-			<Button variant="secondary" onclick={() => (compartilhando = !compartilhando)} aria-expanded={compartilhando}>
+			<Button class="max-sm:w-full" variant="secondary" onclick={() => (compartilhando = !compartilhando)} aria-expanded={compartilhando}>
 				<Link2 size={16} /> Link do financeiro
 			</Button>
 		{/if}
-		<Button variant="secondary" onclick={abrirLancamento}><Plus size={16} /> Lançar pagamento</Button>
-		<Button onclick={gerarPlanilha}><FileSpreadsheet size={16} /> Gerar Planilha</Button>
+		<!-- No celular um botão por linha: lado a lado, com a largura dividida, o
+		     texto saía de dentro do botão. -->
+		<Button class="max-sm:w-full" variant="secondary" onclick={abrirLancamento}><Plus size={16} /> Lançar pagamento</Button>
+		<Button class="max-sm:w-full" onclick={gerarPlanilha}><FileSpreadsheet size={16} /> Gerar Planilha</Button>
 	</div>
 
 	{#if compartilhando && pagsup.docsAtivos}
@@ -292,7 +302,7 @@
 		<Card class="mb-6">
 			<div class="mb-4 flex items-center justify-between">
 				<h3 class="text-sm font-semibold text-navy">Lançar pagamento avulso</h3>
-				<button onclick={() => (lancando = false)} class="p-1 text-grey transition-colors hover:text-navy"><X size={20} /></button>
+				<button onclick={() => (lancando = false)} aria-label="Fechar" class="grid size-8 place-items-center rounded-[var(--radius-sm)] text-grey transition-colors hover:text-navy pointer-coarse:-mr-2 pointer-coarse:size-11"><X size={20} /></button>
 			</div>
 
 			{#if escolhido}
@@ -300,7 +310,7 @@
 					<span class="text-sm font-medium text-navy">{escolhido.name}</span>
 					<span class="text-xs text-grey">{escolhido.service} · {escolhido.region}</span>
 					<span class="text-xs text-slate">Loja: {nomeLoja(escolhido.clientId ?? '')}</span>
-					<button onclick={() => (escolhido = null)} class="ml-auto text-xs font-medium text-brand hover:underline">Trocar</button>
+					<button onclick={() => (escolhido = null)} class="ml-auto text-xs font-medium text-brand hover:underline pointer-coarse:min-h-10 pointer-coarse:px-2 pointer-coarse:text-sm">Trocar</button>
 				</div>
 			{:else}
 				<div class="relative mb-4">
@@ -335,10 +345,12 @@
 				</div>
 			{/if}
 
-			<div class="grid grid-cols-1 gap-3 md:grid-cols-5">
+			<!-- Campos em até quatro colunas e o botão numa linha própria, à direita:
+			     em cinco colunas, "Registrar pagamento" vazava do botão em 1024px. -->
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
 				<div>
 					<label for="pg-valor" class="mb-1 block text-xs font-medium text-slate">Valor pago</label>
-					<input id="pg-valor" type="number" min="0" step="0.01" placeholder="R$ 0,00" value={valor}
+					<input id="pg-valor" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$ 0,00" value={valor}
 						oninput={(e) => (valor = e.currentTarget.value === '' ? '' : parseFloat(e.currentTarget.value))}
 						class={fieldCls} />
 				</div>
@@ -357,8 +369,8 @@
 					<label for="pg-obs" class="mb-1 block text-xs font-medium text-slate">Observações</label>
 					<input id="pg-obs" bind:value={obs} placeholder="Opcional…" class={fieldCls} />
 				</div>
-				<div class="flex items-end">
-					<Button block onclick={registrar}>Registrar pagamento</Button>
+				<div class="flex items-end md:col-span-2 md:justify-end lg:col-span-4">
+					<Button class="max-md:w-full" onclick={registrar}>Registrar pagamento</Button>
 				</div>
 			</div>
 		</Card>
@@ -382,81 +394,82 @@
 		<Card class="border-dashed py-12 text-center">
 			<span class="mx-auto mb-4 grid size-16 place-items-center rounded-full bg-brand-green/12 text-brand-green"><Check size={30} /></span>
 			<h3 class="mb-1 text-base font-medium text-navy">Todos os pagamentos de {rotuloMes(mes)} têm NF ou recibo</h3>
-			<button type="button" onclick={() => (soPendentes = false)} class="text-sm font-medium text-brand hover:underline">Ver todos</button>
+			<button type="button" onclick={() => (soPendentes = false)} class="text-sm font-medium text-brand hover:underline pointer-coarse:min-h-11 pointer-coarse:px-3">Ver todos</button>
 		</Card>
 	{:else}
 		<div class="space-y-5">
 			{#each porLoja as [loja, itens] (loja)}
 				{@const subtotal = itens.reduce((s, p) => s + (Number(p.value) || 0), 0)}
 				<Card padding="none" class="overflow-hidden">
-					<div class="flex items-center justify-between gap-3 border-b border-grey-200 bg-bg/50 px-5 py-3.5">
-						<div class="flex items-center gap-3">
-							<span class="h-7 w-1.5 rounded-full bg-brand"></span>
-							<h3 class="text-base font-bold text-navy">{loja}</h3>
-							<span class="rounded-full bg-grey-200 px-2.5 py-0.5 text-xs font-bold text-slate">
+					<div class="flex items-center justify-between gap-3 border-b border-grey-200 bg-bg/50 px-5 py-3.5 max-md:px-4">
+						<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+							<span class="h-7 w-1.5 shrink-0 rounded-full bg-brand"></span>
+							<h3 class="min-w-0 text-base font-bold text-navy">{loja}</h3>
+							<span class="whitespace-nowrap rounded-full bg-grey-200 px-2.5 py-0.5 text-xs font-bold text-slate">
 								{itens.length} {itens.length === 1 ? 'pagamento' : 'pagamentos'}
 							</span>
 						</div>
-						<div class="text-right">
-							<p class="text-[10px] font-semibold uppercase tracking-wider text-grey">Subtotal</p>
+						<div class="shrink-0 text-right">
+							<p class="text-xs font-semibold uppercase tracking-wider text-grey">Subtotal</p>
 							<p class="text-base font-bold tabular-nums text-navy">{formatBRL(subtotal)}</p>
 						</div>
 					</div>
-					<div class="overflow-x-auto">
-						<table class="w-full border-collapse text-left">
+					<!-- No celular a planilha rola de lado dentro do quadro, com o nome do
+					     prestador preso à esquerda (TabelaRolar). -->
+					<TabelaRolar>
 							<thead>
-								<tr class="border-b border-grey-200 text-[10px] uppercase tracking-wider text-grey">
-									<th scope="col" class="px-5 py-2 font-semibold">Prestador</th>
-									<th scope="col" class="px-5 py-2 font-semibold">Serviço</th>
-									<th scope="col" class="px-5 py-2 font-semibold">Região</th>
-									<th scope="col" class="w-32 px-5 py-2 font-semibold">LJ</th>
-									<th scope="col" class="px-5 py-2 font-semibold">Data</th>
-									<th scope="col" class="px-5 py-2 text-right font-semibold">Valor</th>
+								<tr class="border-b border-grey-200 text-xs uppercase tracking-wider text-grey">
+									<th scope="col" class="px-3 xl:px-5 py-2 font-semibold">Prestador</th>
+									<th scope="col" class="px-3 xl:px-5 py-2 font-semibold">Serviço</th>
+									<th scope="col" class="px-3 xl:px-5 py-2 font-semibold">Região</th>
+									<th scope="col" class="w-32 px-3 xl:px-5 py-2 font-semibold">LJ</th>
+									<th scope="col" class="px-3 xl:px-5 py-2 font-semibold">Data</th>
+									<th scope="col" class="px-3 xl:px-5 py-2 text-right font-semibold">Valor</th>
 									{#if pagsup.docsAtivos}
 										<th scope="col" class="w-36 px-3 py-2 font-semibold">NF / Recibo</th>
 									{/if}
-									<th scope="col" class="w-24 px-5 py-2"><span class="sr-only">Ações</span></th>
+									<th scope="col" class="w-24 px-3 xl:px-5 py-2"><span class="sr-only">Ações</span></th>
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-grey-200/70">
 								{#each itens as p (p.id)}
 									{#if editandoId === p.id}
 										<tr class="bg-brand/[0.04]">
-											<td class="px-5 py-1.5 text-xs font-medium text-navy">{p.providerName}</td>
-											<td class="px-5 py-1.5 text-[11px] text-slate">{p.service}</td>
-											<td class="px-5 py-1.5 text-[11px] text-slate">{p.region || '-'}</td>
-											<td class="px-5 py-1.5">
-												<select bind:value={editLj} onkeydown={escOuNada} aria-label="LJ (loja)" class="h-7 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25">
+											<td class="px-3 xl:px-5 py-1.5 text-xs font-medium text-navy">{p.providerName}</td>
+											<td class="px-3 xl:px-5 py-1.5 text-xs text-slate">{p.service}</td>
+											<td class="px-3 xl:px-5 py-1.5 text-xs text-slate">{p.region || '-'}</td>
+											<td class="px-3 xl:px-5 py-1.5">
+												<select bind:value={editLj} onkeydown={escOuNada} aria-label="LJ (loja)" class="h-7 pointer-coarse:h-10 w-full min-w-20 rounded-[var(--radius)] border border-grey-200 bg-surface px-2 text-xs text-navy-900 shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25">
 													<option value="">—</option>
 													{#each LOJAS as l (l.sigla)}<option value={l.sigla} title={l.nome}>{l.sigla}</option>{/each}
 												</select>
 											</td>
-											<td class="px-5 py-1.5">
+											<td class="px-3 xl:px-5 py-1.5">
 												<input type="date" bind:value={editData} onkeydown={(e) => teclaEdicao(e, p.id)} aria-label="Data do pagamento" class={fieldRowCls} />
 											</td>
-											<td class="px-5 py-1.5">
+											<td class="px-3 xl:px-5 py-1.5">
 												<input
-													type="number" min="0" step="0.01" value={editValor}
+													type="number" min="0" step="0.01" inputmode="decimal" value={editValor}
 													oninput={(e) => (editValor = e.currentTarget.value === '' ? '' : parseFloat(e.currentTarget.value))}
 													onkeydown={(e) => teclaEdicao(e, p.id)}
 													aria-label="Valor pago"
-													class="{fieldRowCls} ml-auto max-w-[130px] text-right font-mono"
+													class="{fieldRowCls} ml-auto min-w-24 max-w-[130px] text-right font-mono"
 												/>
 											</td>
 											{#if pagsup.docsAtivos}
 												<td class="px-3 py-1.5"><DocumentoCelula {p} /></td>
 											{/if}
-											<td class="px-5 py-1.5">
+											<td class="px-3 xl:px-5 py-1.5">
 												<div class="flex justify-end gap-1">
-													<button onclick={() => salvarEdicao(p.id)} title="Salvar" class="rounded-[var(--radius-sm)] p-1 text-brand-green transition-colors hover:bg-brand-green/10"><Check size={14} /></button>
-													<button onclick={() => (editandoId = null)} title="Cancelar" class="rounded-[var(--radius-sm)] p-1 text-grey transition-colors hover:bg-bg"><X size={14} /></button>
+													<button onclick={() => salvarEdicao(p.id)} title="Salvar" aria-label="Salvar" class="grid place-items-center rounded-[var(--radius-sm)] p-1 text-brand-green transition-colors hover:bg-brand-green/10 pointer-coarse:size-10"><Check size={14} /></button>
+													<button onclick={() => (editandoId = null)} title="Cancelar" aria-label="Cancelar" class="grid place-items-center rounded-[var(--radius-sm)] p-1 text-grey transition-colors hover:bg-bg pointer-coarse:size-10"><X size={14} /></button>
 												</div>
 											</td>
 										</tr>
 									{:else}
 										<!-- A linha toda abre a edição, como no cronograma. -->
 										<tr
-											class="group cursor-pointer transition-colors hover:bg-bg/50 {alvoDrop === p.id
+											class="group cursor-pointer transition-colors hover:bg-bg/50 pointer-coarse:h-11 {alvoDrop === p.id
 												? 'bg-brand/[0.06] outline-2 -outline-offset-2 outline-dashed outline-brand'
 												: ''}"
 											onclick={() => abrirEdicao(p)}
@@ -474,37 +487,37 @@
 											role="button"
 											aria-label="Editar pagamento de {p.providerName}"
 										>
-											<td class="px-5 py-1.5 text-xs font-medium text-navy">
+											<td class="px-3 xl:px-5 py-1.5 text-xs font-medium text-navy">
 												<span class="inline-flex items-center gap-1">
 													{p.providerName}
 													{#if prestadorDe(p)}<BotaoWhatsApp prestador={prestadorDe(p)!} nome={p.providerName} size={13} tom="discreto" />{/if}
 												</span>
 											</td>
-											<td class="px-5 py-1.5 text-[11px] text-slate">{p.service}</td>
-											<td class="px-5 py-1.5 text-[11px] text-slate">{p.region || '-'}</td>
-											<td class="px-5 py-1.5">
+											<td class="px-3 xl:px-5 py-1.5 text-xs text-slate">{p.service}</td>
+											<td class="px-3 xl:px-5 py-1.5 text-xs text-slate">{p.region || '-'}</td>
+											<td class="px-3 xl:px-5 py-1.5">
 												{#if p.lj}
-													<span class="inline-flex items-center rounded-[var(--radius-sm)] bg-bg px-1.5 py-0.5 text-[10px] font-bold text-slate" title={lojaNome(p.lj)}>{p.lj}</span>
-												{:else}<span class="text-[11px] text-grey">-</span>{/if}
+													<span class="inline-flex items-center rounded-[var(--radius-sm)] bg-bg px-1.5 py-0.5 text-xs font-bold text-slate" title={lojaNome(p.lj)}>{p.lj}</span>
+												{:else}<span class="text-xs text-grey">-</span>{/if}
 											</td>
-											<td class="px-5 py-1.5 text-[11px] tabular-nums text-slate">{fmtData(p.date)}</td>
-											<td class="px-5 py-1.5 text-right font-mono text-[11px] font-medium text-navy">{formatBRL(p.value)}</td>
+											<td class="px-3 xl:px-5 py-1.5 text-xs tabular-nums text-slate">{fmtData(p.date)}</td>
+											<td class="px-3 xl:px-5 py-1.5 text-right font-mono text-xs font-medium text-navy">{formatBRL(p.value)}</td>
 											{#if pagsup.docsAtivos}
 												<td class="px-3 py-1.5"><DocumentoCelula {p} /></td>
 											{/if}
-											<td class="px-5 py-1.5">
+											<td class="px-3 xl:px-5 py-1.5">
 												<div class="flex justify-end gap-1">
 													<button
 														onclick={(e) => { e.stopPropagation(); abrirEdicao(p); }}
 														title="Editar"
 														aria-label="Editar pagamento de {p.providerName}"
-														class="rounded-[var(--radius-sm)] p-1 text-grey opacity-0 transition-all hover:bg-brand/10 hover:text-brand group-hover:opacity-100"
+														class="grid place-items-center rounded-[var(--radius-sm)] p-1 text-grey opacity-0 transition-all hover:bg-brand/10 hover:text-brand group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100"
 													><Pencil size={14} /></button>
 													<button
 														onclick={(e) => { e.stopPropagation(); pagsup.deletePayment(p.id); }}
 														title="Excluir pagamento"
 														aria-label="Excluir pagamento de {p.providerName}"
-														class="rounded-[var(--radius-sm)] p-1 text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover:opacity-100"
+														class="grid place-items-center rounded-[var(--radius-sm)] p-1 text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100"
 													><Trash2 size={14} /></button>
 												</div>
 											</td>
@@ -512,8 +525,7 @@
 									{/if}
 								{/each}
 							</tbody>
-						</table>
-					</div>
+					</TabelaRolar>
 				</Card>
 			{/each}
 		</div>

@@ -45,15 +45,16 @@
 					href={link?.(l.valor)}
 					data-sveltekit-noscroll={link ? '' : undefined}
 					aria-label={link ? (marcada ? `Tirar o filtro ${l.valor}` : `Filtrar o painel por ${l.valor}: ${numero(l.visitas)} visitas`) : undefined}
-					class="block rounded-[var(--radius-sm)] px-2 py-1.5 {marcada ? 'bg-brand/10 ring-1 ring-brand/40' : ''} {link
+					class="block rounded-[var(--radius-sm)] px-2 py-1.5 pointer-coarse:py-2.5 {marcada ? 'bg-brand/10 ring-1 ring-brand/40' : ''} {link
 						? 'transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30'
 						: ''}"
 				>
 					<div class="flex items-baseline gap-2 text-xs">
 						<span class="w-5 shrink-0 text-right tabular-nums text-grey">{i + 1}</span>
-						<span class="min-w-0 flex-1 truncate font-medium text-navy" title={l.valor}>{l.valor}</span>
+						<span class="min-w-0 flex-1 truncate font-medium text-navy" title="{l.valor} · {porcentagem(l.visitas / total)}">{l.valor}</span>
 						<span class="font-semibold tabular-nums text-navy-900">{numero(l.visitas)}</span>
-						<span class="w-12 shrink-0 text-right tabular-nums text-grey">{porcentagem(l.visitas / total)}</span>
+						<!-- De 1280 a 1535 px a coluna é estreita: a porcentagem sai (fica na dica) e o nome da cidade aparece. -->
+						<span class="w-12 shrink-0 text-right tabular-nums text-grey xl:max-2xl:hidden">{porcentagem(l.visitas / total)}</span>
 						{#if marcada}<X size={12} class="shrink-0 self-center text-grey" />{/if}
 					</div>
 					<div class="ml-7 mt-1 h-1 rounded-full bg-grey-200/70">
@@ -63,7 +64,7 @@
 			</li>
 		{/each}
 		{#if fora}
-			<li class="px-2 pb-1 pt-2 text-[11px] text-grey">
+			<li class="px-2 pb-1 pt-2 text-xs text-grey">
 				e mais {numero(fora)} {fora === 1 ? 'cidade' : 'cidades'} com menos visitas
 			</li>
 		{/if}

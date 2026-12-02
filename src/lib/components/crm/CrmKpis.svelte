@@ -36,11 +36,16 @@
 
 <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
 	{#each cards as s (s.label)}
-		<Card padding="sm">
-			<div class="text-[0.49rem] uppercase tracking-wide text-grey font-semibold leading-tight">
+		<!-- Rótulo em 12px (era 7,8px, ilegível) e o valor encostado no pé: quando um
+		     rótulo quebra em duas linhas, os valores da fileira continuam alinhados.
+		     overflow-wrap: valor de milhões não vaza do cartão estreito do celular. -->
+		<Card padding="sm" class="flex min-w-0 flex-col">
+			<div class="text-xs uppercase tracking-wide text-grey font-semibold leading-tight">
 				{s.label}
 			</div>
-			<div class="text-base font-semibold mt-1 tabular-nums {s.accent}">{s.value}</div>
+			<div class="mt-auto pt-1 text-base font-semibold tabular-nums [overflow-wrap:anywhere] {s.accent}">
+				{s.value}
+			</div>
 		</Card>
 	{/each}
 </div>

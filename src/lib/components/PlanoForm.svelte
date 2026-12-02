@@ -30,7 +30,16 @@
 	<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 		<Input label="Nome do plano *" name="nome" required value={v('nome')} placeholder="Starter, Gold, Premium…" wrapperClass="md:col-span-8" />
 		{#if podeValores}
-			<Input label="Valor mensal (R$)" type="number" step="0.01" name="valor_mensal" value={v('valor_mensal')} wrapperClass="md:col-span-4" />
+			<!-- inputmode: no celular abre o teclado numérico com a vírgula decimal. -->
+			<Input
+				label="Valor mensal (R$)"
+				type="number"
+				step="0.01"
+				inputmode="decimal"
+				name="valor_mensal"
+				value={v('valor_mensal')}
+				wrapperClass="md:col-span-4"
+			/>
 		{:else}
 			<!-- Sem `name`: não entra no FormData; a action também ignora o campo. -->
 			<Input
@@ -43,9 +52,10 @@
 			/>
 		{/if}
 
-		<Input label="Limite de posts" type="number" name="limite_posts" value={v('limite_posts')} wrapperClass="md:col-span-4" />
-		<Input label="Limite de stories" type="number" name="limite_stories" value={v('limite_stories')} wrapperClass="md:col-span-4" />
-		<Input label="Limite de reels" type="number" name="limite_reels" value={v('limite_reels')} wrapperClass="md:col-span-4" />
+		<!-- Limites são contagens: teclado só de dígitos no celular. -->
+		<Input label="Limite de posts" type="number" inputmode="numeric" name="limite_posts" value={v('limite_posts')} wrapperClass="md:col-span-4" />
+		<Input label="Limite de stories" type="number" inputmode="numeric" name="limite_stories" value={v('limite_stories')} wrapperClass="md:col-span-4" />
+		<Input label="Limite de reels" type="number" inputmode="numeric" name="limite_reels" value={v('limite_reels')} wrapperClass="md:col-span-4" />
 
 		<Textarea label="Descrição" name="descricao" rows={2} value={v('descricao')} wrapperClass="md:col-span-12" />
 

@@ -126,6 +126,24 @@ export function conteudoStatusFundo(status: string): string {
 	return STATUS_FUNDO[conteudoStatusTone(status)];
 }
 
+/**
+ * Cor da bolinha que marca um post na grade pequena do mês (celular e tablet):
+ * a mesma família de cor do selo do status, cheia, para ler num ponto de 6px.
+ */
+const STATUS_PONTO: Record<ReturnType<typeof conteudoStatusTone>, string> = {
+	neutral: 'bg-grey',
+	brand: 'bg-brand',
+	info: 'bg-navy/70',
+	warning: 'bg-brand-amber',
+	success: 'bg-brand-green',
+	danger: 'bg-brand-danger'
+};
+
+/** Classe de fundo da bolinha do post na grade pequena do mês, conforme o status. */
+export function conteudoStatusPonto(status: string): string {
+	return STATUS_PONTO[conteudoStatusTone(status)];
+}
+
 export function conteudoStatusLabel(status: string): string {
 	return CONTEUDO_STATUS.find((s) => s.value === status)?.label ?? status;
 }

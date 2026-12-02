@@ -9,7 +9,7 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<main class="grid min-h-screen place-items-center bg-bg px-4">
+<main class="grid min-h-dvh place-items-center bg-bg px-4 py-8">
 	<div class="max-w-md text-center">
 		<img src={logo} alt="Dunamis Space" class="mx-auto mb-6 h-[22px] w-auto" />
 		<h1 class="mb-2 text-xl font-bold text-navy">

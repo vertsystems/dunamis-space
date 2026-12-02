@@ -18,7 +18,7 @@
 {/if}
 
 <Card>
-	<h1 class="text-sm font-semibold text-navy mb-4">{data.colaborador.nome}</h1>
+	<h1 class="mb-4 text-sm font-semibold break-words text-navy">{data.colaborador.nome}</h1>
 	{#if podeEditar(perms, 'equipe')}
 		<ColaboradorForm {colaborador} error={form?.error ?? null} submitLabel="Salvar alterações" action="?/update" />
 	{:else}
@@ -32,7 +32,7 @@
 	{#if confirmDelete}
 		<form method="POST" action="?/delete" use:enhance>
 			<p class="mb-3 text-sm text-slate">Excluir este colaborador? Ele será desvinculado dos clientes, projetos e conteúdos.</p>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2 max-sm:*:flex-1">
 				<Button variant="danger" type="submit">Sim, excluir</Button>
 				<Button variant="secondary" onclick={() => (confirmDelete = false)}>Cancelar</Button>
 			</div>

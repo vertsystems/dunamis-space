@@ -26,22 +26,24 @@
 	{:else}
 		<div class="mb-2 flex items-center justify-between">
 			<h3 class="text-xs font-semibold uppercase tracking-wide text-grey">Hoje</h3>
-			<a class="text-xs text-brand hover:underline" href="/dtools/organyze">Abrir Organyze</a>
+			<a class="inline-flex items-center text-xs text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:text-sm" href="/dtools/organyze">Abrir Organyze</a>
 		</div>
 
-		<div class="mb-4 grid grid-cols-3 gap-2">
-			<div class="rounded-[var(--radius)] bg-bg p-3">
-				<div class="text-xs font-semibold uppercase tracking-wide text-grey">Pendentes</div>
+		<!-- Rótulos sem tracking-wide e recuo menor no computador compacto (1024–1279): com o
+		     card estreito, "CONCLUÍDAS" saía cortado em "CONCLUÍD…". -->
+		<div class="mb-4 grid grid-cols-3 gap-2 *:min-w-0">
+			<div class="rounded-[var(--radius)] bg-bg p-3 max-sm:px-2 lg:max-xl:px-2">
+				<div class="truncate text-xs font-semibold uppercase text-grey" title="Pendentes">Pendentes</div>
 				<div class="mt-0.5 text-base font-semibold tabular-nums text-navy">{resumo.pendentes}</div>
 			</div>
-			<div class="rounded-[var(--radius)] bg-bg p-3">
-				<div class="text-xs font-semibold uppercase tracking-wide text-grey">Concluídas</div>
+			<div class="rounded-[var(--radius)] bg-bg p-3 max-sm:px-2 lg:max-xl:px-2">
+				<div class="truncate text-xs font-semibold uppercase text-grey" title="Concluídas">Concluídas</div>
 				<div class="mt-0.5 text-base font-semibold tabular-nums text-brand-green">
 					{resumo.concluidas}
 				</div>
 			</div>
-			<div class="rounded-[var(--radius)] bg-bg p-3">
-				<div class="text-xs font-semibold uppercase tracking-wide text-grey">Atrasadas</div>
+			<div class="rounded-[var(--radius)] bg-bg p-3 max-sm:px-2 lg:max-xl:px-2">
+				<div class="truncate text-xs font-semibold uppercase text-grey" title="Atrasadas">Atrasadas</div>
 				<div
 					class="mt-0.5 text-base font-semibold tabular-nums {resumo.atrasadas > 0
 						? 'text-brand-danger'

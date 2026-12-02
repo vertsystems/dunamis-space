@@ -101,12 +101,40 @@
 </script>
 
 <Modal open={id !== null} title="Editar tarefa" size={amplo ? 'xl' : 'md'} onClose={fechar}>
+	<!-- Ações no rodapé do modal, fora da área que rola: no celular a folha é
+	     longa e elas ficavam lá no fim, depois das subtarefas. -->
+	{#snippet rodape()}
+		{#if tarefa}
+			<!-- display: contents tira os botões da regra do Modal que divide a largura
+			     em partes iguais (flex 1 1 0): com três botões, "Concluir edição" não
+			     cabia no terço e o texto vazava. Aqui eles crescem a partir do próprio
+			     tamanho e, sem espaço, o último desce de linha. -->
+			<!-- Celular: "Concluir edição" (a saída normal) vem primeiro, com a largura toda e o
+			     destaque; Excluir desce para a linha de baixo, só com o contorno vermelho, para não
+			     ser o botão mais forte e mais à mão do polegar. A exclusão segue igual (Lixeira). -->
+			<div class="contents">
+				<Button
+					variant="danger"
+					size="sm"
+					class="mr-auto shrink-0 max-md:grow max-md:border max-md:border-brand-danger/40 max-md:bg-transparent max-md:text-[#b42318] max-md:shadow-none"
+					onclick={excluir}
+				>
+					<Trash2 size={15} /> Excluir
+				</Button>
+				<Button variant="secondary" size="sm" class="shrink-0 max-md:grow" onclick={duplicar}>
+					<Copy size={15} /> Duplicar
+				</Button>
+				<Button size="sm" class="shrink-0 max-md:order-first max-md:basis-full" onclick={fechar}>Concluir edição</Button>
+			</div>
+		{/if}
+	{/snippet}
 	{#if tarefa}
-		<!-- Seletor de visualização -->
-		<div class="mb-4 flex justify-end">
+		<!-- Seletor de visualização. Some no celular, onde a folha ocupa a tela
+		     inteira e os dois modos dão no mesmo. -->
+		<div class="mb-4 flex justify-end max-md:hidden">
 			<div class="inline-flex rounded-[var(--radius)] border border-grey-200 bg-bg p-0.5">
 				<button
-					class="flex items-center gap-1.5 rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors"
+					class="flex items-center gap-1.5 rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10"
 					class:bg-surface={!amplo}
 					class:text-navy={!amplo}
 					class:shadow-sm={!amplo}
@@ -117,7 +145,7 @@
 					<Rows3 size={14} /> Compacto
 				</button>
 				<button
-					class="flex items-center gap-1.5 rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors"
+					class="flex items-center gap-1.5 rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10"
 					class:bg-surface={amplo}
 					class:text-navy={amplo}
 					class:shadow-sm={amplo}
@@ -152,8 +180,9 @@
 					<div class="grid grid-cols-3 gap-2">
 						{#each STATUS_ORDEM as s (s)}
 							<button
-								class="rounded-[var(--radius)] border px-2 py-2 text-xs font-semibold transition-colors"
+								class="rounded-[var(--radius)] border px-2 py-2 text-xs font-semibold transition-colors pointer-coarse:min-h-11"
 								style={situacaoStyle(s, tarefa.status === s)}
+								aria-pressed={tarefa.status === s}
 								onclick={() => id && organyze.setStatus(id, s)}
 							>
 								{SECAO_META[s].label}
@@ -167,7 +196,8 @@
 					<div class="grid grid-cols-3 gap-2">
 						{#each PRIORIDADES as p (p.valor)}
 							<button
-								class="flex items-center justify-center gap-2 rounded-[var(--radius)] border px-2 py-2 text-xs font-semibold transition-colors"
+								class="flex items-center justify-center gap-2 rounded-[var(--radius)] border px-2 py-2 text-xs font-semibold transition-colors pointer-coarse:min-h-11"
+								aria-pressed={tarefa.prioridade === p.valor}
 								class:border-grey-200={tarefa.prioridade !== p.valor}
 								class:text-slate={tarefa.prioridade !== p.valor}
 								class:bg-bg={tarefa.prioridade !== p.valor}
@@ -194,16 +224,17 @@
 								class="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/5 py-1 pl-1 pr-3 text-xs font-semibold text-navy"
 								title="Dono da tarefa"
 							>
-								<Avatar id={dono.id} nome={dono.nome} avatarUrl={dono.avatarUrl} size="size-6" textClass="text-[10px]" />
+								<Avatar id={dono.id} nome={dono.nome} avatarUrl={dono.avatarUrl} size="size-6" textClass="text-xs" />
 								{dono.nome.split(' ')[0]}
-								<span class="text-[10px] font-medium text-grey">dono</span>
+								<span class="text-xs font-medium text-grey">dono</span>
 							</span>
 						{/if}
 						<!-- Demais colaboradores (clique alterna) -->
 						{#each organyze.colaboradores.filter((c) => c.id !== tarefa.colaboradorId) as c (c.id)}
 							{@const sel = tarefa.responsaveis.includes(c.id)}
 							<button
-								class="inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors"
+								class="inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors pointer-coarse:min-h-10 pointer-coarse:pl-2"
+								aria-pressed={sel}
 								class:border-brand={sel}
 								class:bg-brand={sel}
 								class:text-white={sel}
@@ -212,7 +243,7 @@
 								class:bg-surface={!sel}
 								onclick={() => id && organyze.toggleResponsavel(id, c.id)}
 							>
-								<Avatar id={c.id} nome={c.nome} avatarUrl={c.avatarUrl} size="size-6" textClass="text-[10px]" />
+								<Avatar id={c.id} nome={c.nome} avatarUrl={c.avatarUrl} size="size-6" textClass="text-xs" />
 								{c.nome.split(' ')[0]}
 								{#if sel}<Check size={13} strokeWidth={3} />{/if}
 							</button>
@@ -225,29 +256,29 @@
 					     este decide ONDE ela aparece, aquele é quando vence. -->
 					<span class="mb-1.5 block text-sm font-medium text-navy">Agendada para</span>
 					<div class="flex flex-wrap items-center gap-2">
-						<div class="inline-flex items-center gap-2 rounded-[var(--radius)] border border-grey-200 px-3 py-2">
+						<div class="inline-flex items-center gap-2 rounded-[var(--radius)] border border-grey-200 px-3 py-2 pointer-coarse:py-0">
 							<CalendarDays size={16} style="color: var(--color-grey)" />
 							<input
 								type="date"
 								value={tarefa.data}
 								aria-label="Dia da tarefa"
 								onchange={(e) => id && organyze.setData(id, e.currentTarget.value)}
-								class="bg-transparent text-sm text-navy outline-none [color-scheme:light]"
+								class="bg-transparent text-sm text-navy outline-none [color-scheme:light] pointer-coarse:h-11"
 							/>
 						</div>
-						<div class="inline-flex items-center gap-2 rounded-[var(--radius)] border border-grey-200 px-3 py-2">
+						<div class="inline-flex items-center gap-2 rounded-[var(--radius)] border border-grey-200 px-3 py-2 pointer-coarse:py-0">
 							<Clock size={16} style="color: var(--color-grey)" />
 							<input
 								type="time"
 								value={tarefa.hora ?? ''}
 								aria-label="Hora da tarefa"
 								onchange={(e) => id && organyze.setHora(id, e.currentTarget.value || null)}
-								class="bg-transparent text-sm text-navy outline-none [color-scheme:light]"
+								class="bg-transparent text-sm text-navy outline-none [color-scheme:light] pointer-coarse:h-11"
 							/>
 						</div>
 						{#if tarefa.hora}
 							<button
-								class="text-xs font-medium text-grey hover:text-brand-danger"
+								class="text-xs font-medium text-grey hover:text-brand-danger pointer-coarse:min-h-10 pointer-coarse:px-2"
 								onclick={() => id && organyze.setHora(id, null)}>sem hora</button
 							>
 						{/if}
@@ -256,17 +287,18 @@
 
 				<div>
 					<span class="mb-1.5 block text-sm font-medium text-navy">Prazo de entrega</span>
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<div
-							class="inline-flex items-center gap-2 rounded-[var(--radius)] border px-3 py-2"
+							class="inline-flex items-center gap-2 rounded-[var(--radius)] border px-3 py-2 pointer-coarse:py-0"
 							style="border-color: {u ? u.cor + '66' : 'var(--color-grey-200)'}"
 						>
 							<CalendarClock size={16} style="color: {u ? u.cor : 'var(--color-grey)'}" />
 							<input
 								type="date"
+								aria-label="Prazo de entrega"
 								value={tarefa.prazo ?? ''}
 								onchange={(e) => id && organyze.setPrazo(id, e.currentTarget.value || null)}
-								class="bg-transparent text-sm text-navy outline-none [color-scheme:light]"
+								class="bg-transparent text-sm text-navy outline-none [color-scheme:light] pointer-coarse:h-11"
 							/>
 						</div>
 						{#if u && u.status !== 'futura'}
@@ -274,7 +306,7 @@
 						{/if}
 						{#if tarefa.prazo}
 							<button
-								class="text-xs font-medium text-grey hover:text-brand-danger"
+								class="text-xs font-medium text-grey hover:text-brand-danger pointer-coarse:min-h-10 pointer-coarse:px-2"
 								onclick={() => id && organyze.setPrazo(id, null)}>remover</button
 							>
 						{/if}
@@ -286,7 +318,8 @@
 							{@const iso = prazoEmDias(n)}
 							{@const ativo = tarefa.prazo === iso}
 							<button
-								class="rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors"
+								class="rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors pointer-coarse:min-h-10 pointer-coarse:px-3.5"
+								aria-pressed={ativo}
 								class:border-brand={ativo}
 								class:text-brand={ativo}
 								class:bg-brand-50={ativo}
@@ -331,11 +364,12 @@
 								{/if}
 								<li
 									data-sub
-									class="group/sub flex items-start gap-2 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-2 transition-opacity"
+									class="group/sub flex items-start gap-2 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-2 transition-opacity pointer-coarse:items-center pointer-coarse:py-0"
 									class:opacity-40={subDragId === s.id}
 								>
+									<!-- Pega de arrastar: não funciona com o dedo, então some no toque. -->
 									<span
-										class="mt-0.5 shrink-0 cursor-grab text-grey/50 hover:text-grey active:cursor-grabbing"
+										class="mt-0.5 shrink-0 cursor-grab text-grey/50 hover:text-grey active:cursor-grabbing pointer-coarse:hidden"
 										role="button"
 										tabindex="-1"
 										aria-label="Arrastar para reordenar"
@@ -348,23 +382,29 @@
 									>
 										<GripVertical size={16} />
 									</span>
+									<!-- No toque, alvo de 44px; as margens negativas mantêm o desenho. -->
 									<button
-										class="mt-1 grid size-4 shrink-0 place-items-center rounded border-2 transition-colors"
-										class:border-grey-200={!s.feita}
-										class:border-brand={s.feita}
-										class:bg-brand={s.feita}
-										class:text-white={s.feita}
+										class="mt-1 grid size-4 shrink-0 place-items-center pointer-coarse:-mx-3.5 pointer-coarse:mt-0 pointer-coarse:size-11"
 										aria-label={s.feita ? 'Desmarcar subtarefa' : 'Concluir subtarefa'}
 										onclick={() => id && organyze.toggleSubtarefa(id, s.id)}
 									>
-										{#if s.feita}<Check size={10} strokeWidth={3} />{/if}
+										<span
+											class="grid size-4 place-items-center rounded border-2 transition-colors"
+											class:border-grey-200={!s.feita}
+											class:border-brand={s.feita}
+											class:bg-brand={s.feita}
+											class:text-white={s.feita}
+										>
+											{#if s.feita}<Check size={10} strokeWidth={3} />{/if}
+										</span>
 									</button>
 									<!-- Textarea, não input: a subtarefa aparece inteira, em quantas
 									     linhas precisar. Enter confirma em vez de quebrar a linha — o
 									     título é texto corrido e a quebra só atrapalharia. -->
 									<textarea
 										rows="1"
-										class="flex-1 resize-none overflow-hidden bg-transparent text-sm leading-snug outline-none"
+										aria-label="Subtarefa"
+										class="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-sm leading-snug outline-none pointer-coarse:min-h-11 pointer-coarse:py-2.5"
 										class:text-grey={s.feita}
 										class:line-through={s.feita}
 										class:text-navy={!s.feita}
@@ -378,8 +418,10 @@
 										}}
 										onchange={(e) => id && organyze.editSubtarefa(id, s.id, e.currentTarget.value)}
 									></textarea>
+									<!-- Só no hover com mouse; no toque fica à vista (invisível ele
+									     continuava clicável e apagava sem aviso). -->
 									<button
-										class="mt-px grid size-7 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover/sub:opacity-100"
+										class="mt-px grid size-7 shrink-0 place-items-center rounded-md text-grey opacity-0 transition-all hover:bg-brand-danger/10 hover:text-brand-danger group-hover/sub:opacity-100 focus-visible:opacity-100 pointer-coarse:mt-0 pointer-coarse:size-10 pointer-coarse:opacity-100"
 										aria-label="Excluir subtarefa"
 										onclick={() => id && organyze.removeSubtarefa(id, s.id)}
 									>
@@ -395,13 +437,14 @@
 
 					<div class="flex gap-2">
 						<input
-							class="h-9 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy-900 outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
+							aria-label="Nova subtarefa"
+							class="h-9 pointer-coarse:h-11 min-w-0 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm text-navy-900 outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
 							placeholder="Adicionar subtarefa…"
 							bind:value={novaSub}
 							onkeydown={(e) => e.key === 'Enter' && adicionarSub()}
 						/>
 						<button
-							class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] bg-brand text-white transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+							class="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] bg-brand text-white transition-all hover:brightness-105 active:scale-95 disabled:opacity-50 pointer-coarse:size-11"
 							aria-label="Adicionar subtarefa"
 							disabled={!novaSub.trim()}
 							onclick={adicionarSub}
@@ -409,22 +452,6 @@
 							<Plus size={16} />
 						</button>
 					</div>
-				</div>
-			</div>
-
-			<!-- Ações (largura total) -->
-			<div
-				class="flex items-center justify-between border-t border-grey-200 pt-4"
-				class:col-span-full={amplo}
-			>
-				<Button variant="danger" size="sm" onclick={excluir}>
-					<Trash2 size={15} /> Excluir
-				</Button>
-				<div class="flex items-center gap-2">
-					<Button variant="secondary" size="sm" onclick={duplicar}>
-						<Copy size={15} /> Duplicar
-					</Button>
-					<Button variant="secondary" size="sm" onclick={fechar}>Concluir edição</Button>
 				</div>
 			</div>
 		</div>

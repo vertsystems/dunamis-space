@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTEUDO_STATUS, proximoPassoPublicacao } from './conteudo';
+import { CONTEUDO_STATUS, conteudoStatusPonto, proximoPassoPublicacao } from './conteudo';
 
 /** Clica na bolinha até o fim da linha, devolvendo o caminho percorrido. */
 function caminho(inicial: string): string[] {
@@ -62,5 +62,22 @@ describe('proximoPassoPublicacao', () => {
 		const p = proximoPassoPublicacao('programar');
 		expect(p?.label).toBe('Programado');
 		expect(p?.classe).toContain('border-');
+	});
+});
+
+describe('conteudoStatusPonto', () => {
+	it('todo status do cadastro tem uma cor de bolinha', () => {
+		for (const { value } of CONTEUDO_STATUS) {
+			expect(conteudoStatusPonto(value), value).toMatch(/^bg-/);
+		}
+	});
+
+	it('publicado é verde e a fazer é vermelho, como os selos', () => {
+		expect(conteudoStatusPonto('publicado')).toBe('bg-brand-green');
+		expect(conteudoStatusPonto('ideia')).toBe('bg-brand-danger');
+	});
+
+	it('status desconhecido cai no cinza', () => {
+		expect(conteudoStatusPonto('xyz')).toBe('bg-grey');
 	});
 });

@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- viewport-fit=cover: no iPhone a página ocupa a tela inteira e as áreas do
+		     entalhe e da barra de gestos passam a ser medidas por env(safe-area-inset-*),
+		     que a moldura (app.scss) e os elementos fixos usam para não ficar por baixo. -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
 		<!-- App instalável (PWA): ícone do app no macOS/Chrome, iOS e Android -->
 		<link rel="manifest" href="/manifest.webmanifest" />

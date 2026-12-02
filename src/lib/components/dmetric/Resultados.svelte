@@ -65,7 +65,7 @@
 	<div class="mb-3 flex flex-wrap items-start justify-between gap-2">
 		<div class="min-w-0">
 			<h2 class="flex items-center gap-1.5 text-base font-bold text-navy"><Target size={17} /> Resultados</h2>
-			<p class="mt-0.5 text-[11px] text-grey">
+			<p class="mt-0.5 text-xs text-grey">
 				{#if metas}
 					Conta como resultado: <span class="font-medium text-slate">{metas.join(' · ')}</span>{padrao ? ' (o padrão)' : ''}
 				{:else}
@@ -77,7 +77,7 @@
 		{#if opcoes && podeEditar}
 			<details class="group relative">
 				<summary
-					class="flex cursor-pointer list-none items-center gap-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-navy shadow-xs transition-colors hover:border-grey [&::-webkit-details-marker]:hidden"
+					class="flex cursor-pointer list-none items-center gap-1 rounded-[var(--radius)] border border-grey-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-navy shadow-xs transition-colors hover:border-grey pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
 				>
 					Escolher o que conta <ChevronDown size={13} class="transition-transform group-open:rotate-180" />
 				</summary>
@@ -91,15 +91,15 @@
 							salvando = false;
 						};
 					}}
-					class="absolute right-0 z-30 mt-1 w-72 rounded-[var(--radius)] border border-grey-200 bg-surface p-3 shadow-lg"
+					class="absolute right-0 z-30 mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-[var(--radius)] border border-grey-200 bg-surface p-3 shadow-lg max-sm:left-0 max-sm:right-auto"
 				>
-					<p class="mb-2 text-[11px] leading-snug text-grey">
+					<p class="mb-2 text-xs leading-snug text-grey">
 						Marque os cliques que são resultado para este cliente. Sem nenhum marcado, vale o padrão.
 					</p>
 					<ul class="max-h-64 space-y-0.5 overflow-y-auto pr-1">
 						{#each opcoes as o (o.valor)}
 							<li>
-								<label class="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-1.5 py-1 text-xs text-navy hover:bg-bg">
+								<label class="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-1.5 py-1 text-xs text-navy hover:bg-bg pointer-coarse:min-h-11">
 									<input type="checkbox" name="meta" value={o.valor} checked={o.marcada} class="accent-[var(--color-brand)]" />
 									<span class="min-w-0 flex-1 truncate">{o.valor}</span>
 									<span class="tabular-nums text-grey">{o.cliques ? numero(o.cliques) : ''}</span>
@@ -110,7 +110,7 @@
 					<button
 						type="submit"
 						disabled={salvando}
-						class="mt-2 w-full rounded-[var(--radius)] bg-brand px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+						class="mt-2 w-full rounded-[var(--radius)] bg-brand px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 pointer-coarse:min-h-11"
 					>
 						{salvando ? 'Salvando…' : 'Salvar'}
 					</button>
@@ -131,7 +131,7 @@
 			<div>
 				<p class="text-4xl font-bold tabular-nums text-navy-900">{taxaGeral === null ? '—' : porcentagem(taxaGeral)}</p>
 				<p class="mt-1 text-xs text-slate">das visitas deram resultado</p>
-				<p class="mt-0.5 text-[11px] tabular-nums text-grey">{numero(c.converteram)} de {numero(c.visitas)} {c.visitas === 1 ? 'visita' : 'visitas'}</p>
+				<p class="mt-0.5 text-xs tabular-nums text-grey">{numero(c.converteram)} de {numero(c.visitas)} {c.visitas === 1 ? 'visita' : 'visitas'}</p>
 			</div>
 			<!-- O funil, em barras do mesmo tamanho de régua -->
 			<ol class="space-y-2" aria-label="Funil: visitas, quem clicou em algo e quem deu resultado">
@@ -158,7 +158,7 @@
 		{#if c.metas.length}
 			<div class="mt-4 flex flex-wrap gap-1.5">
 				{#each c.metas as m (m.valor)}
-					<span class="rounded-full bg-[#e7f6ee] px-2.5 py-1 text-[11px] text-[#107d4a]">
+					<span class="rounded-full bg-[#e7f6ee] px-2.5 py-1 text-xs text-[#107d4a]">
 						<span class="font-semibold">{m.valor}</span>: {numero(m.visitas)} {m.visitas === 1 ? 'visita' : 'visitas'}
 						<span class="text-[#107d4a]/70">({numero(m.cliques)} {m.cliques === 1 ? 'clique' : 'cliques'})</span>
 					</span>
@@ -168,37 +168,40 @@
 
 		{#if ABAS.length}
 			<div class="mt-5">
-				<div class="mb-2 inline-flex rounded-full bg-bg p-0.5" role="tablist" aria-label="Resultados por">
+				<!-- As abas rolam na própria faixa em vez de quebrar cada nome em duas linhas. -->
+				<div class="mb-2 inline-flex max-w-full overflow-x-auto rounded-full bg-bg p-0.5 [scrollbar-width:none]" role="tablist" aria-label="Resultados por">
 					{#each ABAS as [id, rotulo] (id)}
 						<button
 							type="button"
 							role="tab"
 							aria-selected={abaAtiva === id}
 							onclick={() => (aba = id)}
-							class="rounded-full px-3 py-1 text-xs font-medium transition-colors {abaAtiva === id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
+							class="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-10 {abaAtiva === id ? 'bg-surface text-navy shadow-sm' : 'text-grey hover:text-navy'}"
 						>
 							Por {rotulo.toLowerCase()}
 						</button>
 					{/each}
 				</div>
 				<div class="overflow-x-auto">
-					<table class="w-full min-w-[420px] text-left text-xs">
+					<!-- No celular a tabela cabe na largura (sem mínimo e com menos recuo): a taxa, que é o
+					     que importa, ficava escondida atrás da rolagem. -->
+					<table class="w-full text-left text-xs sm:min-w-[420px]">
 						<thead>
-							<tr class="border-b border-grey-200 text-[10px] uppercase tracking-wider text-grey">
+							<tr class="border-b border-grey-200 text-xs uppercase tracking-wider text-grey">
 								<th scope="col" class="w-1/2 py-2 pr-3 font-semibold">{ABAS.find(([a]) => a === abaAtiva)?.[1]}</th>
-								<th scope="col" class="px-3 py-2 text-right font-semibold">Visitas</th>
-								<th scope="col" class="px-3 py-2 text-right font-semibold">Resultados</th>
-								<th scope="col" class="py-2 pl-3 text-right font-semibold">Taxa</th>
+								<th scope="col" class="px-1.5 py-2 text-right font-semibold sm:px-3">Visitas</th>
+								<th scope="col" class="px-1.5 py-2 text-right font-semibold sm:px-3" title="Resultados"><span class="sm:hidden">Result.</span><span class="max-sm:hidden">Resultados</span></th>
+								<th scope="col" class="py-2 pl-1.5 text-right font-semibold sm:pl-3">Taxa</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-grey-200/70">
 							{#each linhas.slice(0, 10) as l (l.valor)}
 								{@const t = taxa(l.resultados, l.visitas)}
 								<tr>
-									<td class="max-w-0 truncate py-1.5 pr-3 font-medium text-navy" title={rotular(l.valor)}>{rotular(l.valor)}</td>
-									<td class="px-3 py-1.5 text-right tabular-nums text-slate">{numero(l.visitas)}</td>
-									<td class="px-3 py-1.5 text-right tabular-nums text-navy-900">{numero(l.resultados)}</td>
-									<td class="py-1.5 pl-3 text-right font-semibold tabular-nums text-navy-900">{t === null ? '—' : porcentagem(t)}</td>
+									<td class="max-w-0 truncate py-1.5 pr-1.5 font-medium text-navy sm:pr-3" title={rotular(l.valor)}>{rotular(l.valor)}</td>
+									<td class="px-1.5 py-1.5 text-right tabular-nums text-slate sm:px-3">{numero(l.visitas)}</td>
+									<td class="px-1.5 py-1.5 text-right tabular-nums text-navy-900 sm:px-3">{numero(l.resultados)}</td>
+									<td class="py-1.5 pl-1.5 text-right font-semibold tabular-nums text-navy-900 sm:pl-3">{t === null ? '—' : porcentagem(t)}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -209,7 +212,7 @@
 	{/if}
 
 	{#if c.cortado && c.desde}
-		<p class="mt-3 text-[11px] leading-snug text-grey">
+		<p class="mt-3 text-xs leading-snug text-grey">
 			Contando desde {quando(c.desde)}, quando o DMetric passou a saber quem clicou — antes disso, só o total de cliques.
 		</p>
 	{/if}

@@ -248,7 +248,7 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<Badge tone={STATUS_POST[original.status].tom}>{STATUS_POST[original.status].rotulo}</Badge>
 				{#if original.link_publicado}
-					<a href={original.link_publicado} target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm font-semibold text-brand">Ver no Instagram <ExternalLink size={13} /></a>
+					<a href={original.link_publicado} target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm font-semibold text-brand pointer-coarse:-my-3 pointer-coarse:min-h-11">Ver no Instagram <ExternalLink size={13} /></a>
 				{/if}
 				<span class="flex-1"></span>
 				<Button variant="ghost" size="sm" onclick={() => (plany.historicoDe = original.id)}><History size={15} /> Histórico</Button>
@@ -352,7 +352,9 @@
 					}}
 				>
 					<Upload size={20} class="text-grey" />
-					<span class="text-sm font-medium text-navy">Arraste {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'} aqui ou clique para escolher</span>
+					<!-- Na tela de toque não há o que arrastar: o convite é tocar. -->
+					<span class="text-sm font-medium text-navy pointer-coarse:hidden">Arraste {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'} aqui ou clique para escolher</span>
+					<span class="hidden text-sm font-medium text-navy pointer-coarse:inline">Toque para escolher {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'}</span>
 					<span class="text-xs text-grey">
 						{regra.aceita.includes('imagem') ? 'Fotos viram JPEG sRGB e ganham nome simples no upload.' : ''}
 						{tipo === 'story_video' ? 'Story: 3 a 60 s, até 100 MB.' : tipo === 'reels' ? 'Reels: 3 s a 15 min, até 300 MB.' : ''}
@@ -391,14 +393,14 @@
 											{#if m.tamanhoBytes}· {mb(m.tamanhoBytes)}{/if}
 										</p>
 										{#if m.urlLocal}
-											<p class="text-[11px] text-grey">Sobe como <code class="text-slate">{nomeDoArquivo(m.id, m.tipo === 'imagem' ? 'image/jpeg' : (m.formato ?? ''))}</code></p>
+											<p class="text-xs text-grey">Sobe como <code class="text-slate">{nomeDoArquivo(m.id, m.tipo === 'imagem' ? 'image/jpeg' : (m.formato ?? ''))}</code></p>
 										{/if}
 									</div>
 									{#if tipo === 'carrossel'}
-										<button type="button" class="grid size-7 place-items-center rounded text-grey hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === 0} onclick={() => mover(i, i - 1)} aria-label="Subir"><ArrowUp size={14} /></button>
-										<button type="button" class="grid size-7 place-items-center rounded text-grey hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === itens.length - 1} onclick={() => mover(i, i + 1)} aria-label="Descer"><ArrowDown size={14} /></button>
+										<button type="button" class="grid size-7 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === 0} onclick={() => mover(i, i - 1)} aria-label="Subir"><ArrowUp size={14} /></button>
+										<button type="button" class="grid size-7 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === itens.length - 1} onclick={() => mover(i, i + 1)} aria-label="Descer"><ArrowDown size={14} /></button>
 									{/if}
-									<button type="button" class="grid size-7 place-items-center rounded text-grey hover:bg-bg hover:text-brand-danger" onclick={() => remover(i)} aria-label="Tirar"><Trash2 size={14} /></button>
+									<button type="button" class="grid size-7 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-brand-danger" onclick={() => remover(i)} aria-label="Tirar"><Trash2 size={14} /></button>
 								</div>
 								{#each c.bloqueios as b (b)}
 									<p class="mt-1.5 flex items-start gap-1.5 text-xs text-[#b42318]"><TriangleAlert size={13} class="mt-px shrink-0" />{b}</p>
@@ -407,7 +409,7 @@
 									<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
 										<span class="text-xs text-slate">Recortar em:</span>
 										{#each RECORTES as r (r.id)}
-											<button type="button" class="rounded-full border border-grey-200 px-2.5 py-0.5 text-xs font-semibold text-navy hover:border-brand hover:text-brand" onclick={() => recortar(i, r.proporcao)}>{r.rotulo}</button>
+											<button type="button" class="rounded-full border border-grey-200 px-2.5 py-0.5 text-xs font-semibold text-navy hover:border-brand hover:text-brand pointer-coarse:min-h-10 pointer-coarse:px-3.5" onclick={() => recortar(i, r.proporcao)}>{r.rotulo}</button>
 										{/each}
 									</div>
 								{/if}
@@ -479,7 +481,7 @@
 								</div>
 								<p class="mt-1 text-xs text-grey">Ou mande uma imagem própria para a capa (JPEG, 9:16) — entra com o upload de verdade.</p>
 							</div>
-							<label class="flex items-center gap-2 text-sm text-navy">
+							<label class="flex items-center gap-2 text-sm text-navy pointer-coarse:min-h-11">
 								<input type="checkbox" bind:checked={mostrarNoFeed} class="size-4 accent-[var(--color-brand)]" /> Mostrar o Reels também no feed
 							</label>
 						{/if}
@@ -490,9 +492,10 @@
 			<!-- 6. Data e hora -->
 			<section class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-xs">
 				<h2 class="mb-3 text-sm font-semibold text-navy">6. Data e hora <span class="font-normal text-grey">(horário de Brasília)</span></h2>
-				<div class="flex flex-wrap items-end gap-3">
-					<Input label="Dia" name="dia" type="date" bind:value={dia} min={diaEmBrasilia(new Date())} />
-					<Input label="Hora" name="hora" type="time" bind:value={hora} step="300" />
+				<!-- Dia e hora lado a lado também no celular, cada um com metade da linha. -->
+				<div class="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+					<Input label="Dia" name="dia" type="date" bind:value={dia} min={diaEmBrasilia(new Date())} wrapperClass="min-w-0" />
+					<Input label="Hora" name="hora" type="time" bind:value={hora} step="300" wrapperClass="min-w-0" />
 				</div>
 				{#if erroHorario && (tentou || original)}
 					<p class="mt-2 text-xs text-[#b42318]">{erroHorario}</p>
@@ -512,11 +515,15 @@
 		{/if}
 
 		{#if !travado}
-			<div class="sticky bottom-0 z-10 -mx-1 flex flex-wrap justify-end gap-2 border-t border-grey-200 bg-bg/95 px-1 py-3 backdrop-blur">
-				<Button variant="ghost" onclick={() => goto(base)}>Voltar</Button>
-				<Button variant="secondary" onclick={() => salvar('rascunho')}>Salvar rascunho</Button>
-				<Button variant="secondary" onclick={() => salvar('publicar')}>Publicar agora</Button>
-				<Button onclick={() => salvar('agendar')}>Agendar</Button>
+			<!-- Computador (1024+): barra presa no pé, como antes; ali o SOS fica sobre a coluna da
+			     prévia. Celular e tablet: no fim do formulário. Presa, ela ficava embaixo do botão SOS
+			     (que cobria o "Agendar", no canto de baixo à direita) e, no celular, tomava duas linhas
+			     da tela. No celular "Agendar" vem em cima, com a largura toda. -->
+			<div class="grid grid-cols-2 gap-2 border-t border-grey-200 py-3 md:flex md:flex-wrap md:justify-end lg:sticky lg:bottom-0 lg:z-10 lg:-mx-1 lg:bg-bg/95 lg:px-1 lg:backdrop-blur">
+				<Button variant="ghost" onclick={() => goto(base)} class="max-md:order-4 max-md:col-span-2">Voltar</Button>
+				<Button variant="secondary" onclick={() => salvar('rascunho')} class="max-md:order-2">Salvar rascunho</Button>
+				<Button variant="secondary" onclick={() => salvar('publicar')} class="max-md:order-3">Publicar agora</Button>
+				<Button onclick={() => salvar('agendar')} class="max-md:order-1 max-md:col-span-2">Agendar</Button>
 			</div>
 		{/if}
 	</div>
@@ -533,6 +540,6 @@
 			colaboradores={regra.colaboradores ? listaColab : []}
 			{mostrarNoFeed}
 		/>
-		<p class="text-center text-[11px] text-grey">Simulação aproximada de como sai no Instagram.</p>
+		<p class="text-center text-xs text-grey">Simulação aproximada de como sai no Instagram.</p>
 	</aside>
 </div>

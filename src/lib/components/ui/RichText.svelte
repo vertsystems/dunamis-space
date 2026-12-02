@@ -255,14 +255,15 @@
 </script>
 
 <div class="rounded-[var(--radius)] border border-grey-200 bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-	<div class="flex items-center gap-0.5 border-b border-grey-200 px-1.5 py-1">
+	<!-- flex-wrap: no celular a barra quebra a linha em vez de vazar do campo. -->
+	<div class="flex flex-wrap items-center gap-0.5 border-b border-grey-200 px-1.5 py-1">
 		{#each BOTOES as b (b.cmd)}
 			{@const Ico = b.icon}
 			<button
 				type="button"
 				title={b.label}
 				aria-label={b.label}
-				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy"
+				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-10"
 				onmousedown={(e) => e.preventDefault()}
 				onclick={() => comando(b.cmd)}
 			>
@@ -275,7 +276,7 @@
 			type="button"
 			title="Inserir link"
 			aria-label="Inserir link"
-			class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy"
+			class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-10"
 			onmousedown={(e) => e.preventDefault()}
 			onclick={inserirLink}
 		>
@@ -290,7 +291,7 @@
 				type="button"
 				title="Cor do texto"
 				aria-label="Cor do texto"
-				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy"
+				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-10"
 				class:bg-bg={paleta === 'texto'}
 				onmousedown={(e) => e.preventDefault()}
 				onclick={() => (paleta = paleta === 'texto' ? null : 'texto')}
@@ -299,14 +300,14 @@
 			</button>
 			{#if paleta === 'texto'}
 				<div
-					class="absolute left-0 top-8 z-20 grid w-max grid-cols-10 gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface p-2 shadow-lg"
+					class="absolute left-0 top-8 z-20 grid w-max grid-cols-10 gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface p-2 shadow-lg pointer-coarse:top-11 pointer-coarse:grid-cols-6 pointer-coarse:gap-2"
 				>
 					{#each CORES_TEXTO as c (c.cor)}
 						<button
 							type="button"
 							title={c.label}
 							aria-label={c.label}
-							class="size-5 rounded-full border border-grey-200 transition-transform hover:scale-125"
+							class="size-5 rounded-full border border-grey-200 transition-transform hover:scale-125 pointer-coarse:size-8"
 							style="background: {c.cor}"
 							onmousedown={(e) => e.preventDefault()}
 							onclick={() => aplicarCor('texto', c.cor)}
@@ -322,7 +323,7 @@
 				type="button"
 				title="Cor de fundo"
 				aria-label="Cor de fundo"
-				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy"
+				class="grid size-7 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-10"
 				class:bg-bg={paleta === 'fundo'}
 				onmousedown={(e) => e.preventDefault()}
 				onclick={() => (paleta = paleta === 'fundo' ? null : 'fundo')}
@@ -331,20 +332,20 @@
 			</button>
 			{#if paleta === 'fundo'}
 				<div
-					class="absolute right-0 top-8 z-20 grid w-max grid-cols-10 gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface p-2 shadow-lg"
+					class="absolute right-0 top-8 z-20 grid w-max grid-cols-10 gap-1.5 rounded-[var(--radius)] border border-grey-200 bg-surface p-2 shadow-lg pointer-coarse:top-11 pointer-coarse:grid-cols-6 pointer-coarse:gap-2"
 				>
 					{#each CORES_FUNDO as c (c.cor)}
 						<button
 							type="button"
 							title={c.label}
 							aria-label={c.label}
-							class="grid size-5 place-items-center rounded-full border border-grey-200 transition-transform hover:scale-125"
+							class="grid size-5 place-items-center rounded-full border border-grey-200 transition-transform hover:scale-125 pointer-coarse:size-8"
 							class:bg-surface={c.cor === 'transparent'}
 							style={c.cor === 'transparent' ? '' : `background: ${c.cor}`}
 							onmousedown={(e) => e.preventDefault()}
 							onclick={() => aplicarCor('fundo', c.cor)}
 						>
-							{#if c.cor === 'transparent'}<span class="text-[9px] text-grey">✕</span>{/if}
+							{#if c.cor === 'transparent'}<span class="text-xs leading-none text-grey">✕</span>{/if}
 						</button>
 					{/each}
 				</div>
@@ -371,7 +372,7 @@
 	{#if transbordou}
 		<button
 			type="button"
-			class="flex w-full items-center justify-center gap-1.5 border-t border-grey-200 py-1.5 text-xs font-semibold text-grey transition-colors hover:bg-bg hover:text-navy"
+			class="flex w-full items-center justify-center gap-1.5 border-t border-grey-200 py-1.5 text-xs font-semibold text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:min-h-11"
 			onclick={() => (expandido = !expandido)}
 		>
 			{#if expandido}

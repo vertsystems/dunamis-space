@@ -46,11 +46,11 @@
 			bind:value={busca}
 			placeholder="Buscar cidade ou país"
 			aria-label="Buscar cidade ou país"
-			class="h-8 w-full rounded-[var(--radius)] border border-grey-200 bg-surface pl-8 pr-3 text-xs text-navy-900 transition-colors placeholder:text-grey hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+			class="h-8 w-full rounded-[var(--radius)] border border-grey-200 bg-surface pl-8 pr-3 text-xs pointer-coarse:h-11 text-navy-900 transition-colors placeholder:text-grey hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
 		/>
 	</div>
 	{#if termo}
-		<p class="mb-1 px-1 text-[11px] text-grey">{achadas} {achadas === 1 ? 'cidade encontrada' : 'cidades encontradas'}</p>
+		<p class="mb-1 px-1 text-xs text-grey">{achadas} {achadas === 1 ? 'cidade encontrada' : 'cidades encontradas'}</p>
 	{/if}
 
 	<div
@@ -69,7 +69,7 @@
 						type="button"
 						onclick={() => (abertos[chave] = !aberto)}
 						aria-expanded={aberto}
-						class="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-xs transition-colors hover:bg-bg"
+						class="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-xs transition-colors hover:bg-bg pointer-coarse:min-h-11"
 					>
 						<span class="w-5 shrink-0 text-center text-sm leading-none">{g.pais ? bandeira(g.pais) : '🌐'}</span>
 						<span class="min-w-0 flex-1 truncate font-semibold text-navy">
@@ -92,7 +92,7 @@
 							data-sveltekit-noscroll
 							aria-label={ligado ? `Tirar o filtro ${nomePais(g.pais)}` : `Filtrar o painel por ${nomePais(g.pais)}`}
 							title={ligado ? 'Tirar o filtro' : 'Filtrar o painel por este país'}
-							class="mr-1 grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 {ligado
+							class="mr-1 grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] pointer-coarse:size-11 transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 {ligado
 								? 'text-brand'
 								: 'text-grey hover:text-navy'}"
 						>
@@ -110,7 +110,7 @@
 										href={link?.('cidade', c.cidade)}
 										data-sveltekit-noscroll={link ? '' : undefined}
 										aria-label={link ? (ligada ? `Tirar o filtro ${c.cidade}` : `Filtrar o painel por ${c.cidade}: ${numero(c.visitas)} visitas`) : undefined}
-										class="flex items-baseline gap-2 rounded-[var(--radius-sm)] py-1 pl-1 pr-2 text-xs {ligada ? 'bg-brand/10 ring-1 ring-brand/40' : ''} {link
+										class="flex items-baseline gap-2 rounded-[var(--radius-sm)] py-1 pl-1 pr-2 text-xs pointer-coarse:py-2.5 {ligada ? 'bg-brand/10 ring-1 ring-brand/40' : ''} {link
 											? 'transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30'
 											: ''}"
 									>
@@ -122,13 +122,13 @@
 								</li>
 							{/each}
 							{#if g.semCidade && !termo}
-								<li class="py-1 pl-9 text-[11px] text-grey">
+								<li class="py-1 pl-9 text-xs text-grey">
 									{numero(g.semCidade)}
 									{g.semCidade === 1 ? 'visita sem cidade registrada' : 'visitas sem cidade registrada'}
 								</li>
 							{/if}
 							{#if !g.pais && !termo}
-								<li class="py-1 pl-9 pr-2 text-[11px] leading-snug text-grey">
+								<li class="py-1 pl-9 pr-2 text-xs leading-snug text-grey">
 									Cidades de visitas antigas em que não deu para ter certeza do país. As visitas novas já guardam o país de cada cidade.
 								</li>
 							{/if}

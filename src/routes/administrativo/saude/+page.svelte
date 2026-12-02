@@ -65,7 +65,7 @@
 	<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<Card>
 			<div class="text-xs font-semibold uppercase tracking-wide text-grey">Espaço usado</div>
-			<div class="mt-1 text-3xl font-bold tabular-nums text-navy">{formatarBytes(r.dados_bytes)}</div>
+			<div class="mt-1 text-2xl font-bold tabular-nums text-navy sm:text-3xl">{formatarBytes(r.dados_bytes)}</div>
 			<div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg">
 				<div
 					class="h-full rounded-full bg-brand-green"
@@ -79,20 +79,20 @@
 
 		<Card>
 			<div class="text-xs font-semibold uppercase tracking-wide text-grey">Registros</div>
-			<div class="mt-1 text-3xl font-bold tabular-nums text-navy">{registros.toLocaleString('pt-BR')}</div>
+			<div class="mt-1 text-2xl font-bold tabular-nums text-navy sm:text-3xl">{registros.toLocaleString('pt-BR')}</div>
 			<div class="mt-1 text-xs text-grey">em {linhas.length} módulos</div>
 		</Card>
 
 		<Card>
 			<div class="text-xs font-semibold uppercase tracking-wide text-grey">Arquivos</div>
-			<div class="mt-1 text-3xl font-bold tabular-nums text-navy">{r.arquivos_qtd}</div>
+			<div class="mt-1 text-2xl font-bold tabular-nums text-navy sm:text-3xl">{r.arquivos_qtd}</div>
 			<div class="mt-1 text-xs text-grey">{formatarBytes(r.arquivos_bytes)} em logos e prints</div>
 		</Card>
 
 		<Card>
 			<div class="text-xs font-semibold uppercase tracking-wide text-grey">Módulos ativos</div>
-			<div class="mt-1 text-3xl font-bold tabular-nums text-navy">
-				{ativos.length}<span class="text-lg font-semibold text-grey">/{linhas.length}</span>
+			<div class="mt-1 text-2xl font-bold tabular-nums text-navy sm:text-3xl">
+				{ativos.length}<span class="text-base font-semibold text-grey sm:text-lg">/{linhas.length}</span>
 			</div>
 			<div class="mt-1 text-xs text-grey">
 				{parados.length} parados · {vazios.length} sem uso
@@ -107,8 +107,10 @@
 		</h2>
 
 		<div class="overflow-hidden rounded-[var(--radius)] border border-grey-200">
+			<!-- Cabeçalho com o mesmo espaçamento e a mesma última coluna (fixa) das linhas: antes
+			     ele não tinha gap e a coluna "auto" vazia o deixava desalinhado ("REGISTROSÚLTIMA"). -->
 			<div
-				class="hidden border-b border-grey-200 bg-bg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-grey sm:grid sm:grid-cols-[minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,0.8fr)_auto]"
+				class="hidden border-b border-grey-200 bg-bg px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-grey sm:grid sm:grid-cols-[minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,0.8fr)_5rem] sm:gap-x-3"
 			>
 				<span>Módulo</span>
 				<span class="text-right">Registros</span>
@@ -120,23 +122,25 @@
 				{@const doG = doGrupo(g)}
 				{#if doG.length}
 					<div
-						class="border-b border-grey-200/70 bg-bg/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate"
+						class="border-b border-grey-200/70 bg-bg/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate"
 					>
 						{g}
 					</div>
 					<ul class="divide-y divide-grey-200/70">
 						{#each doG as l (l.label)}
+							<!-- Celular: duas linhas por módulo (nome e registros; última entrada e situação).
+							     Antes eram quatro linhas empilhadas e a lista passava de 3.600px. -->
 							<li
-								class="grid items-center gap-x-3 gap-y-0.5 px-3 py-1.5 transition-colors hover:bg-bg/40 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,0.8fr)_auto]"
+								class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-1.5 transition-colors hover:bg-bg/40 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,0.8fr)_5rem]"
 							>
 								<span class="truncate text-sm text-navy" title={l.label}>{l.label}</span>
 								<span
-									class="text-sm tabular-nums {l.linhas ? 'text-navy' : 'text-grey'} sm:text-right"
+									class="text-right text-sm tabular-nums {l.linhas ? 'text-navy' : 'text-grey'}"
 								>
 									{l.linhas.toLocaleString('pt-BR')}
 								</span>
-								<span class="text-sm text-grey">{quandoFoi(l.dias)}</span>
-								<span class="flex items-center gap-1.5 justify-self-start sm:justify-self-end">
+								<span class="text-xs text-grey sm:text-sm">{quandoFoi(l.dias)}</span>
+								<span class="flex items-center gap-1.5 justify-self-end">
 									<span class="size-1.5 rounded-full {TOM[l.situacao].classe}"></span>
 									<span class="text-xs text-grey">{TOM[l.situacao].texto}</span>
 								</span>

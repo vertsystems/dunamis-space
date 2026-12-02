@@ -86,3 +86,21 @@ export function celulasMes(ano: number, mes: number): Date[] {
 		return d;
 	});
 }
+
+/**
+ * Dia que a agenda do celular mostra ao abrir um mês (lá o mês vira uma grade
+ * pequena e a lista de posts de UM dia fica embaixo): hoje, se cair no mês;
+ * senão o primeiro dia do mês que tem post; senão o dia 1. Assim quem abre um
+ * mês futuro já cai no primeiro post, em vez de num dia vazio.
+ */
+export function diaInicialDaAgenda(
+	ano: number,
+	mes: number,
+	hojeKey: string,
+	diasComPosts: Iterable<string>
+): string {
+	const prefixo = fmtMes(ano, mes) + '-';
+	if (hojeKey.startsWith(prefixo)) return hojeKey;
+	const doMes = [...diasComPosts].filter((k) => k.startsWith(prefixo)).sort();
+	return doMes[0] ?? `${prefixo}01`;
+}

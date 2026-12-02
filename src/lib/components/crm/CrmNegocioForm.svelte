@@ -99,11 +99,11 @@
 				name="novo_contato_nome"
 				bind:value={novoContatoNome}
 				placeholder="Nome do contato"
-				class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3.5 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 transition-colors hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+				class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3.5 text-sm text-navy-900 shadow-xs placeholder:text-grey/90 transition-colors hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-11"
 			/>
 			<button
 				type="button"
-				class="mt-1.5 text-xs font-medium text-brand hover:underline"
+				class="mt-1.5 text-xs font-medium text-brand hover:underline pointer-coarse:mt-0 pointer-coarse:min-h-11"
 				onclick={() => (modoNovoContato = false)}
 			>
 				escolher um contato existente
@@ -118,7 +118,7 @@
 			{#if !editando}
 				<button
 					type="button"
-					class="mt-1.5 text-xs font-medium text-brand hover:underline"
+					class="mt-1.5 text-xs font-medium text-brand hover:underline pointer-coarse:mt-0 pointer-coarse:min-h-11"
 					onclick={() => (modoNovoContato = true)}
 				>
 					+ adicionar novo contato
@@ -138,24 +138,26 @@
 		{/each}
 	</Select>
 
+	<!-- Valor e previsão lado a lado (antes cada um ocupava um terço de uma linha
+	     sozinho, com o Responsável no meio). Só mudou a posição: os campos são os mesmos. -->
 	<Input
 		label="Valor (R$)"
 		name="valor"
 		value={valorStr}
-		wrapperClass="md:col-span-4"
+		wrapperClass="md:col-span-6"
 		placeholder="0,00"
 		inputmode="decimal"
 	/>
-
-	<ResponsavelPicker {colaboradores} value={negocio?.responsavel_id ?? null} wrapperClass="md:col-span-12" />
 
 	<Input
 		label="Previsão de fechamento"
 		name="previsao_fechamento"
 		type="date"
 		value={negocio?.previsao_fechamento ?? ''}
-		wrapperClass="md:col-span-4"
+		wrapperClass="md:col-span-6"
 	/>
+
+	<ResponsavelPicker {colaboradores} value={negocio?.responsavel_id ?? null} wrapperClass="md:col-span-12" />
 
 	<Textarea
 		label="Observações"
@@ -165,7 +167,9 @@
 		wrapperClass="md:col-span-12"
 	/>
 
-	<div class="md:col-span-12 flex items-center gap-2 pt-1">
+	<!-- data-form-rodape: dentro do Modal, no celular, Criar/Cancelar grudam no pé
+	     da folha (mesmo comportamento do FormShell). -->
+	<div data-form-rodape class="md:col-span-12 flex flex-wrap items-center gap-2 pt-1">
 		{#if editando}
 			<AutosaveStatus status={saveStatus} />
 			<div class="flex-1"></div>

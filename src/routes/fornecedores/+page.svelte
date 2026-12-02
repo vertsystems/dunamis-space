@@ -73,31 +73,45 @@
 		return `https://wa.me/${d.startsWith('55') ? d : `55${d}`}`;
 	}
 
+	// Entre 768 e 1279px as oito colunas não cabem e o Acesso (atalhos) sumia na
+	// rolagem lateral da tabela: Especialidade e Cidade saem do cabeçalho e vão
+	// para baixo do nome, e a Avaliação vai para baixo do custo (TABLET_FORA). No
+	// celular a tabela vira cartões e elas continuam como linhas do cartão; a
+	// partir de 1280px tudo volta ao normal.
+	const TABLET_FORA = 'md:max-xl:hidden';
 	const columns: ColumnDef<Fornecedor>[] = [
 		{ id: 'nome', accessorFn: (f) => f.nome ?? '', meta: { label: 'Nome' } },
 		{ id: 'tipo', accessorFn: (f) => tipoLabel[f.tipo] ?? f.tipo, meta: { label: 'Tipo' } },
-		{ id: 'especialidade', accessorFn: (f) => f.especialidade ?? '', meta: { label: 'Especialidade' } },
-		{ id: 'cidade', accessorFn: (f) => f.cidade ?? '', meta: { label: 'Cidade' } },
+		{
+			id: 'especialidade',
+			accessorFn: (f) => f.especialidade ?? '',
+			meta: { label: 'Especialidade', thClass: TABLET_FORA }
+		},
+		{ id: 'cidade', accessorFn: (f) => f.cidade ?? '', meta: { label: 'Cidade', thClass: TABLET_FORA } },
 		{ id: 'contato', accessorFn: (f) => contato(f), meta: { label: 'Contato' } },
 		{
 			id: 'custo',
 			accessorFn: (f) => f.custo_referencia ?? 0,
 			meta: { label: 'Custo ref.', thClass: 'text-right' }
 		},
-		{ id: 'avaliacao', accessorFn: (f) => f.avaliacao ?? 0, meta: { label: 'Avaliação' } },
+		{
+			id: 'avaliacao',
+			accessorFn: (f) => f.avaliacao ?? 0,
+			meta: { label: 'Avaliação', thClass: TABLET_FORA }
+		},
 		{ id: 'acesso', accessorFn: () => '', enableSorting: false, meta: { label: 'Acesso' } }
 	];
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-	<div>
+<header class="mb-4 flex flex-wrap items-end justify-between gap-3">
+	<div class="min-w-0">
 		<h1 class="text-base font-semibold text-navy">Fornecedores / Freelancers</h1>
 		<p class="text-sm text-grey">Parceiros, freelancers e fornecedores da agência.</p>
 	</div>
 	{#if !data.pendente && podeEditar(perms, 'fornecedores')}
-		<Button onclick={abrirNovo}><Icon name="plus" size={15} /> Novo fornecedor</Button>
+		<Button class="max-sm:w-full" onclick={abrirNovo}><Icon name="plus" size={15} /> Novo fornecedor</Button>
 	{/if}
-</div>
+</header>
 
 {#if data.pendente}
 	<div class="rounded-[var(--radius)] bg-brand-amber/15 px-4 py-3 text-sm text-brand-brown">
@@ -111,14 +125,22 @@
 		</div>
 	{/if}
 
+	<!-- Celular: Tipo na largura toda; Buscar esticado com o Filtrar ao lado. -->
 	<form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
-		<Select label="Tipo" name="tipo" value={data.filtroTipo ?? ''} wrapperClass="w-44">
+		<Select label="Tipo" name="tipo" value={data.filtroTipo ?? ''} wrapperClass="w-full sm:w-44">
 			<option value="">Todos os tipos</option>
 			<option value="freelancer">Freelancer</option>
 			<option value="fornecedor">Fornecedor</option>
 			<option value="parceiro">Parceiro</option>
 		</Select>
-		<Input label="Buscar" name="q" placeholder="Nome ou cidade…" value={data.q ?? ''} wrapperClass="w-56" />
+		<Input
+			label="Buscar"
+			type="search"
+			name="q"
+			placeholder="Nome ou cidade…"
+			value={data.q ?? ''}
+			wrapperClass="min-w-0 flex-1 sm:w-56 sm:flex-none"
+		/>
 		<Button type="submit" variant="secondary"><Icon name="search" size={15} /> Filtrar</Button>
 		{#if data.filtroTipo || data.q}
 			<Button type="button" variant="ghost" onclick={() => goto('/fornecedores')}>Limpar</Button>
@@ -138,9 +160,10 @@
 					<td class="px-4 py-3">
 						<!-- Botão na 1ª célula: dá acesso por teclado à linha (a linha inteira
 						     segue clicável no mouse). stopPropagation evita abrir duas vezes. -->
+						<!-- O respiro negativo dá 44px de alvo no toque sem mudar o desenho. -->
 						<button
 							type="button"
-							class="rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+							class="rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 wrap-break-word pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:py-2.5"
 							onclick={(e) => {
 								e.stopPropagation();
 								abrirEdicao(f);
@@ -151,21 +174,43 @@
 						{#if !f.ativo}
 							<span class="ml-2 text-xs text-grey">(inativo)</span>
 						{/if}
+						<!-- Só entre 768 e 1279px, quando as duas colunas saem da tabela. -->
+						{#if f.especialidade || f.cidade}
+							<p class="hidden text-xs text-grey md:max-xl:block">
+								{[f.especialidade, f.cidade].filter(Boolean).join(' · ')}
+							</p>
+						{/if}
 					</td>
 					<td class="px-4 py-3">
 						<Badge tone={tipoTone[f.tipo] ?? 'neutral'}>{tipoLabel[f.tipo] ?? f.tipo}</Badge>
 					</td>
-					<td class="px-4 py-3 text-slate">{f.especialidade ?? '—'}</td>
-					<td class="px-4 py-3 text-slate">{f.cidade || '—'}</td>
-					<td class="px-4 py-3 text-slate">{contato(f) || '—'}</td>
-					<td class="px-4 py-3 text-right tabular-nums text-navy">
-						{f.custo_referencia != null ? formatBRL(f.custo_referencia) : '—'}
+					<td class="px-4 py-3 text-slate {TABLET_FORA}">{f.especialidade ?? '—'}</td>
+					<td class="px-4 py-3 text-slate {TABLET_FORA}">{f.cidade || '—'}</td>
+					<td class="px-4 py-3 text-slate">
+						<!-- E-mail e telefone em linhas próprias: juntos, a coluna estreita
+						     partia o telefone no meio. O e-mail pode quebrar em qualquer
+						     ponto (senão empurra a tabela para fora do quadro). -->
+						{#if f.email || f.telefone}
+							<div class="min-w-0">
+								{#if f.email}<span class="block wrap-anywhere">{f.email}</span>{/if}
+								{#if f.telefone}<span class="block whitespace-nowrap">{f.telefone}</span>{/if}
+							</div>
+						{:else}
+							—
+						{/if}
 					</td>
-					<td class="px-4 py-3 tabular-nums text-slate">
+					<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-navy">
+						{f.custo_referencia != null ? formatBRL(f.custo_referencia) : '—'}
+						{#if f.avaliacao != null}
+							<span class="hidden text-xs text-slate md:max-xl:block">★ {f.avaliacao}/5</span>
+						{/if}
+					</td>
+					<td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate {TABLET_FORA}">
 						{f.avaliacao != null ? `★ ${f.avaliacao}/5` : '—'}
 					</td>
 					<td class="px-4 py-3">
-						<div class="flex items-center gap-1">
+						<!-- Atalhos com 44px no toque (o respiro negativo segura a linha). -->
+						<div class="flex items-center gap-1 pointer-coarse:-my-1.5 pointer-coarse:-mr-3 pointer-coarse:gap-0">
 							{#if f.site}
 								<a
 									href={f.site}
@@ -173,7 +218,7 @@
 									rel="noopener"
 									title="Abrir site"
 									aria-label="Abrir site"
-									class="grid size-8 place-items-center rounded-md text-slate transition-colors hover:bg-bg hover:text-navy"
+									class="grid size-8 place-items-center rounded-md pointer-coarse:size-11 text-slate transition-colors hover:bg-bg hover:text-navy"
 									onclick={(e) => e.stopPropagation()}
 								>
 									<Globe size={17} strokeWidth={2.25} />
@@ -186,7 +231,7 @@
 									rel="noopener"
 									title="Abrir Instagram"
 									aria-label="Abrir Instagram"
-									class="grid size-8 place-items-center rounded-md transition-transform hover:scale-110 hover:bg-bg"
+									class="grid size-8 place-items-center rounded-md pointer-coarse:size-11 transition-transform hover:scale-110 hover:bg-bg"
 									onclick={(e) => e.stopPropagation()}
 								>
 									<InstagramIcon size={18} />
@@ -199,7 +244,7 @@
 									rel="noopener"
 									title="Abrir WhatsApp"
 									aria-label="Abrir WhatsApp"
-									class="grid size-8 place-items-center rounded-md text-[#25D366] transition-transform hover:scale-110 hover:bg-bg"
+									class="grid size-8 place-items-center rounded-md pointer-coarse:size-11 text-[#25D366] transition-transform hover:scale-110 hover:bg-bg"
 									onclick={(e) => e.stopPropagation()}
 								>
 									<WhatsappIcon size={18} />
@@ -276,11 +321,25 @@
 
 			<Input label="E-mail" name="email" type="email" value={editando?.email ?? ''} />
 
-			<Input label="Telefone" name="telefone" value={editando?.telefone ?? ''} />
+			<Input label="Telefone" name="telefone" type="tel" value={editando?.telefone ?? ''} />
 
-			<Input label="Site" name="site" type="url" placeholder="https://..." value={editando?.site ?? ''} />
+			<Input
+				label="Site"
+				name="site"
+				type="url"
+				autocapitalize="none"
+				placeholder="https://..."
+				value={editando?.site ?? ''}
+			/>
 
-			<Input label="Instagram" name="instagram" placeholder="@usuario ou link" value={editando?.instagram ?? ''} />
+			<Input
+				label="Instagram"
+				name="instagram"
+				autocapitalize="none"
+				autocorrect="off"
+				placeholder="@usuario ou link"
+				value={editando?.instagram ?? ''}
+			/>
 
 			<Input
 				label="Custo de referência (R$)"
@@ -313,21 +372,30 @@
 				wrapperClass="sm:col-span-2"
 			/>
 
-			<div class="sm:col-span-2 flex items-center justify-between gap-2 pt-2">
-				<div class="flex items-center gap-2">
-					{#if podeEditar(perms, 'fornecedores')}
-						<Button type="submit" loading={saving}>Salvar</Button>
-					{/if}
-					<Button type="button" variant="secondary" onclick={fechar}>Cancelar</Button>
-				</div>
+			<!-- Mesmo rodapé do FormShell: data-form-rodape faz o Modal grudá-lo no pé
+			     da folha no celular (Salvar sempre à vista). O Excluir fica no mesmo
+			     rodapé, à direita, e envia o form de exclusão pelo atributo `form`. -->
+			<div data-form-rodape class="sm:col-span-2 flex flex-wrap items-center gap-2 pt-2">
+				{#if podeEditar(perms, 'fornecedores')}
+					<Button type="submit" loading={saving}>Salvar</Button>
+				{/if}
+				<Button type="button" variant="secondary" onclick={fechar}>Cancelar</Button>
+				{#if editando && podeExcluir(perms, 'fornecedores')}
+					<div class="ml-auto">
+						<Button type="submit" form="fornecedor-excluir" variant="danger" loading={deleting}>
+							<Icon name="trash" size={15} /> Excluir
+						</Button>
+					</div>
+				{/if}
 			</div>
 		</form>
 
 		{#if editando && podeExcluir(perms, 'fornecedores')}
 			<form
+				id="fornecedor-excluir"
 				method="POST"
 				action="?/excluir"
-				class="mt-3 border-t border-grey-200 pt-3"
+				class="hidden"
 				use:enhance={({ cancel }) => {
 					if (!confirm('Excluir este fornecedor? Esta ação não pode ser desfeita.')) {
 						cancel();
@@ -347,9 +415,6 @@
 				}}
 			>
 				<input type="hidden" name="id" value={editando.id} />
-				<Button type="submit" variant="danger" loading={deleting}>
-					<Icon name="trash" size={15} /> Excluir
-				</Button>
 			</form>
 		{/if}
 	{/key}

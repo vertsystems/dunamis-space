@@ -102,11 +102,15 @@
 	{:else}
 		<!-- Uma linha por acesso: com 10+ contas por cliente, o cartão por item fazia
 		     a lista virar rolagem. O que sobrava em altura (URL, observações,
-		     responsável) foi para a mesma linha, como ícone com dica. -->
+		     responsável) foi para a mesma linha, como ícone com dica.
+		     Abaixo de 1024px (celular e tablet, telas de toque) cada acesso vira um
+		     bloco: nome na 1ª linha; categoria, link, nota e as ações na 2ª; login e
+		     senha embaixo. Os botões crescem para 44px no toque, e na linha única não
+		     sobrava espaço para o nome nem para a senha. -->
 		<div class="overflow-hidden rounded-[var(--radius)] border border-grey-200">
 			<!-- Cabeçalho: os rótulos Login/Senha saem de dentro de cada linha. -->
 			<div
-				class="hidden border-b border-grey-200 bg-bg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-grey sm:grid sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]"
+				class="hidden border-b border-grey-200 bg-bg px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-grey lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] lg:gap-x-3"
 			>
 				<span>Acesso</span>
 				<span>Login</span>
@@ -121,60 +125,65 @@
 					{@const obs = paraTexto(it.observacoes)}
 					{@const nota = [resp ? `Responsável: ${resp}` : null, obs].filter(Boolean).join('\n')}
 					<li
-						class="grid items-center gap-x-3 gap-y-1 px-3 py-1.5 transition-colors hover:bg-bg/60 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]"
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 transition-colors hover:bg-bg/60 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] lg:py-1.5"
 					>
-						<!-- Acesso: nome, categoria, link e nota (tudo numa linha) -->
-						<div class="flex min-w-0 items-center gap-1.5">
-							<span class="truncate text-sm font-semibold text-navy" title={it.titulo}>
+						<!-- Acesso: nome, categoria, link e nota. No computador é uma célula
+						     só; abaixo de 1024px o `contents` solta nome e detalhes na grade
+						     (nome na largura toda, detalhes ao lado das ações). -->
+						<div class="contents lg:flex lg:min-w-0 lg:items-center lg:gap-1.5">
+							<span class="col-span-2 truncate text-sm font-semibold text-navy lg:col-span-1 lg:shrink" title={it.titulo}>
 								{it.titulo}
 							</span>
-							{#if it.categoria}
-								<span
-									class="shrink-0 rounded-full bg-bg px-1.5 py-0.5 text-[10px] font-medium text-slate"
-								>
-									{it.categoria}
-								</span>
-							{/if}
-							{#if link}
-								<a
-									href={link}
-									target="_blank"
-									rel="noopener"
-									class="shrink-0 text-grey transition-colors hover:text-brand"
-									title={urlCurta(it.url)}
-									aria-label="Abrir {urlCurta(it.url)}"
-								>
-									<ExternalLink size={13} />
-								</a>
-							{/if}
-							{#if nota}
-								{#if obs}
-									<button
-										class="shrink-0 text-grey transition-colors hover:text-brand"
-										title={nota}
-										aria-label="Ver observações de {it.titulo}"
-										onclick={() => (vendoNota = it)}
+							<div class="flex min-w-0 items-center gap-1.5 lg:shrink-0">
+								{#if it.categoria}
+									<span
+										class="min-w-0 truncate rounded-full bg-bg px-1.5 py-0.5 text-xs font-medium text-slate"
+										title={it.categoria}
 									>
-										<Info size={13} />
-									</button>
-								{:else}
-									<span class="shrink-0 text-grey" title={nota}>
-										<Info size={13} />
-										<span class="sr-only">{nota}</span>
+										{it.categoria}
 									</span>
 								{/if}
-							{/if}
+								{#if link}
+									<a
+										href={link}
+										target="_blank"
+										rel="noopener"
+										class="grid shrink-0 place-items-center text-grey transition-colors hover:text-brand pointer-coarse:size-11"
+										title={urlCurta(it.url)}
+										aria-label="Abrir {urlCurta(it.url)}"
+									>
+										<ExternalLink size={13} />
+									</a>
+								{/if}
+								{#if nota}
+									{#if obs}
+										<button
+											class="grid shrink-0 place-items-center text-grey transition-colors hover:text-brand pointer-coarse:size-11"
+											title={nota}
+											aria-label="Ver observações de {it.titulo}"
+											onclick={() => (vendoNota = it)}
+										>
+											<Info size={13} />
+										</button>
+									{:else}
+										<span class="shrink-0 text-grey" title={nota}>
+											<Info size={13} />
+											<span class="sr-only">{nota}</span>
+										</span>
+									{/if}
+								{/if}
+							</div>
 						</div>
 
 						<!-- Login -->
-						<div class="flex min-w-0 items-center gap-1">
-							<span class="w-12 shrink-0 text-[11px] text-grey sm:hidden">Login</span>
+						<div class="col-span-2 flex min-w-0 items-center gap-1 lg:col-span-1">
+							<span class="w-12 shrink-0 text-xs text-grey lg:hidden">Login</span>
 							<span class="min-w-0 flex-1 truncate text-sm text-slate" title={it.login ?? ''}>
 								{it.login || '—'}
 							</span>
 							{#if it.login}
 								<button
-									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy"
+									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
 									aria-label="Copiar login"
 									title="Copiar login"
 									onclick={() => copiar(it.login, 'Login')}
@@ -185,8 +194,8 @@
 						</div>
 
 						<!-- Senha -->
-						<div class="flex min-w-0 items-center gap-1">
-							<span class="w-12 shrink-0 text-[11px] text-grey sm:hidden">Senha</span>
+						<div class="col-span-2 flex min-w-0 items-center gap-1 lg:col-span-1">
+							<span class="w-12 shrink-0 text-xs text-grey lg:hidden">Senha</span>
 							<span class="min-w-0 flex-1 truncate font-mono text-sm text-slate">
 								{#if !it.senha}
 									—
@@ -198,7 +207,7 @@
 							</span>
 							{#if it.senha}
 								<button
-									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy"
+									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
 									aria-label={reveladas[it.id] ? 'Ocultar senha' : 'Mostrar senha'}
 									title={reveladas[it.id] ? 'Ocultar' : 'Mostrar'}
 									onclick={() => (reveladas = { ...reveladas, [it.id]: !reveladas[it.id] })}
@@ -206,7 +215,7 @@
 									{#if reveladas[it.id]}<EyeOff size={13} />{:else}<Eye size={13} />{/if}
 								</button>
 								<button
-									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy"
+									class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
 									aria-label="Copiar senha"
 									title="Copiar senha"
 									onclick={() => copiar(it.senha, 'Senha')}
@@ -216,11 +225,12 @@
 							{/if}
 						</div>
 
-						<!-- Ações: sempre à vista, discretas (mesmo padrão do Pag's Up). -->
-						<div class="flex shrink-0 items-center gap-0.5 justify-self-end">
+						<!-- Ações: sempre à vista, discretas (mesmo padrão do Pag's Up). Abaixo
+						     de 1024px ficam na 2ª linha, à direita dos detalhes. -->
+						<div class="col-start-2 row-start-2 flex shrink-0 items-center gap-0.5 justify-self-end lg:col-start-auto lg:row-start-auto">
 							{#if podeMexer}
 								<button
-									class="grid size-6 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy"
+									class="grid size-6 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
 									aria-label="Editar acesso"
 									title="Editar"
 									onclick={() => (editando = it)}
@@ -230,7 +240,7 @@
 							{/if}
 							{#if podeApagar}
 								<button
-									class="grid size-6 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-brand-danger/10 hover:text-brand-danger"
+									class="grid size-6 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-brand-danger/10 hover:text-brand-danger pointer-coarse:size-11"
 									aria-label="Excluir acesso"
 									title="Excluir"
 									onclick={() => (excluindo = it)}
@@ -261,23 +271,24 @@
 				{@html sanitizarHtml(vendoNota.observacoes)}
 			</div>
 		{:else}
-			<p class="whitespace-pre-wrap text-sm text-navy-900">{vendoNota.observacoes}</p>
+			<p class="whitespace-pre-wrap text-sm text-navy-900 wrap-break-word">{vendoNota.observacoes}</p>
 		{/if}
-		<div class="mt-5 flex justify-end gap-2">
-			{#if podeMexer}
-				<Button
-					variant="secondary"
-					onclick={() => {
-						editando = vendoNota;
-						vendoNota = null;
-					}}
-				>
-					Editar
-				</Button>
-			{/if}
-			<Button onclick={() => (vendoNota = null)}>Fechar</Button>
-		</div>
 	{/if}
+	<!-- No rodapé do Modal: com uma nota longa os botões continuam à vista. -->
+	{#snippet rodape()}
+		{#if podeMexer}
+			<Button
+				variant="secondary"
+				onclick={() => {
+					editando = vendoNota;
+					vendoNota = null;
+				}}
+			>
+				Editar
+			</Button>
+		{/if}
+		<Button onclick={() => (vendoNota = null)}>Fechar</Button>
+	{/snippet}
 </Modal>
 
 <Modal open={criando} title="Novo acesso" size="lg" onClose={() => (criando = false)}>
@@ -313,11 +324,14 @@
 
 <Modal open={!!excluindo} title="Excluir acesso" onClose={() => (excluindo = null)}>
 	{#if excluindo}
-		<p class="mb-4 text-sm text-slate">
+		<p class="text-sm text-slate wrap-break-word">
 			Excluir <strong class="text-navy">{excluindo.titulo}</strong> do cofre deste cliente? A senha
 			guardada some junto e não dá para desfazer.
 		</p>
+		<!-- Os botões ficam no rodapé do Modal; o "Sim, excluir" envia este form
+		     pelo atributo `form`. -->
 		<form
+			id="vault-excluir-form"
 			method="POST"
 			action="?/vault_excluir"
 			use:enhance={() => {
@@ -333,14 +347,12 @@
 			}}
 		>
 			<input type="hidden" name="id" value={excluindo.id} />
-			<div class="flex justify-end gap-2">
-				<Button type="button" variant="secondary" onclick={() => (excluindo = null)}>
-					Cancelar
-				</Button>
-				<Button type="submit" variant="danger" loading={apagando}>Sim, excluir</Button>
-			</div>
 		</form>
 	{/if}
+	{#snippet rodape()}
+		<Button type="button" variant="secondary" onclick={() => (excluindo = null)}>Cancelar</Button>
+		<Button type="submit" form="vault-excluir-form" variant="danger" loading={apagando}>Sim, excluir</Button>
+	{/snippet}
 </Modal>
 
 <style>

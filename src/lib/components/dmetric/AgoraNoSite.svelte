@@ -48,7 +48,7 @@
 <div class="group relative">
 	<button
 		type="button"
-		class="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30 {vivo
+		class="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors pointer-coarse:h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30 {vivo
 			? 'border-brand-green/40 bg-brand-green/10 text-[#107d4a]'
 			: 'border-grey-200 bg-surface text-grey'}"
 		aria-describedby="dm-agora-legenda"
@@ -69,9 +69,9 @@
 	<div
 		id="dm-agora-legenda"
 		role="tooltip"
-		class="pointer-events-none absolute left-0 top-full z-30 mt-2 w-72 rounded-[var(--radius)] border border-grey-200 bg-surface p-3 text-xs opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+		class="pointer-events-none absolute left-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius)] border border-grey-200 bg-surface p-3 text-xs opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
 	>
-		<p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-grey">Abriram uma página nos últimos {MINUTOS_AGORA} minutos</p>
+		<p class="mb-2 text-xs font-bold uppercase tracking-wider text-grey">Abriram uma página nos últimos {MINUTOS_AGORA} minutos</p>
 		{#if !vivo}
 			<p class="text-slate">Ninguém por enquanto. Atualiza sozinho a cada 30 segundos.</p>
 		{:else}

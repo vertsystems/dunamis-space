@@ -27,10 +27,17 @@
 		{#snippet row(r)}
 			{@const l = r.original}
 			<tr class="border-b border-grey-200/60 last:border-0 hover:bg-bg">
-				<td class="px-4 py-3"><a class="text-brand hover:underline" href={`/clientes/${l.cliente_id}`}>{l.nome}</a></td>
-				<td class="px-4 py-3 text-right tabular-nums text-brand-green">{formatBRL(l.receitas)}</td>
-				<td class="px-4 py-3 text-right tabular-nums text-brand-danger">{formatBRL(l.despesas)}</td>
-				<td class="px-4 py-3 text-right tabular-nums font-semibold {Number(l.lucro) >= 0 ? 'text-brand-green' : 'text-brand-danger'}">
+				<!-- No toque o link ganha 44px de altura sem engordar a linha (a margem
+				     negativa devolve o espaço do padding). -->
+				<td class="px-4 py-3">
+					<a
+						class="text-brand hover:underline pointer-coarse:-my-2.5 pointer-coarse:inline-block pointer-coarse:py-2.5"
+						href={`/clientes/${l.cliente_id}`}>{l.nome}</a
+					>
+				</td>
+				<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-brand-green">{formatBRL(l.receitas)}</td>
+				<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-brand-danger">{formatBRL(l.despesas)}</td>
+				<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums font-semibold {Number(l.lucro) >= 0 ? 'text-brand-green' : 'text-brand-danger'}">
 					{formatBRL(l.lucro)}
 				</td>
 			</tr>

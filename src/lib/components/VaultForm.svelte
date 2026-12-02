@@ -76,6 +76,9 @@
 		<Input
 			label="Endereço (URL)"
 			name="url"
+			inputmode="url"
+			autocapitalize="none"
+			autocorrect="off"
 			placeholder="business.facebook.com"
 			value={v('url')}
 			wrapperClass="md:col-span-12"
@@ -84,6 +87,9 @@
 		<Input
 			label="Login / usuário"
 			name="login"
+			autocapitalize="none"
+			autocorrect="off"
+			spellcheck="false"
 			value={v('login')}
 			wrapperClass="md:col-span-6"
 		/>
@@ -98,12 +104,15 @@
 					name="senha"
 					type={vendo ? 'text' : 'password'}
 					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
 					value={v('senha')}
-					class="h-10 w-full rounded-[var(--radius)] border border-grey-200 bg-surface px-3.5 pr-10 text-sm text-navy-900 shadow-xs transition-colors placeholder:text-grey/90 hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
+					class="h-10 w-full rounded-[var(--radius)] pointer-coarse:h-11 pointer-coarse:pr-12 border border-grey-200 bg-surface px-3.5 pr-10 text-sm text-navy-900 shadow-xs transition-colors placeholder:text-grey/90 hover:border-grey focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
 				/>
 				<button
 					type="button"
-					class="absolute right-1 top-1 grid size-8 place-items-center rounded-[var(--radius-sm)] text-grey transition-colors hover:bg-bg hover:text-navy"
+					class="absolute right-1 top-1 grid size-8 place-items-center rounded-[var(--radius-sm)] text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:right-0 pointer-coarse:top-0 pointer-coarse:size-11"
 					aria-label={vendo ? 'Ocultar senha' : 'Mostrar senha'}
 					onclick={() => (vendo = !vendo)}
 				>

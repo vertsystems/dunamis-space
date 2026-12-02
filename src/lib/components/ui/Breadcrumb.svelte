@@ -11,7 +11,12 @@
 		{#each items as item, i (i)}
 			<li class="flex items-center gap-1.5">
 				{#if item.href && i < items.length - 1}
-					<a class="text-brand hover:underline" href={item.href}>{item.label}</a>
+					<!-- No toque o link é o caminho de volta: 44px de alvo, com margem negativa
+					     para a trilha não mudar de altura. -->
+					<a
+						class="text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+						href={item.href}>{item.label}</a
+					>
 				{:else}
 					<span aria-current="page" class="text-navy font-medium">{item.label}</span>
 				{/if}

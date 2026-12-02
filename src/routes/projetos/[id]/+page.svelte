@@ -58,15 +58,15 @@
 
 <!-- Header: identidade do projeto + em que pé está + quem cuida -->
 <Card>
-	<div class="flex flex-wrap items-start gap-4">
+	<div class="flex flex-wrap items-start gap-x-4 gap-y-3">
 		<span
-			class="grid size-16 shrink-0 place-items-center rounded-full text-lg font-semibold text-white shadow-sm {corAvatar(
+			class="grid size-12 shrink-0 place-items-center rounded-full text-base font-semibold text-white shadow-sm sm:size-16 sm:text-lg {corAvatar(
 				p.nome
 			)}">{iniciais(p.nome)}</span
 		>
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
-				<h1 class="text-[1.3rem] font-semibold text-navy">{p.nome}</h1>
+				<h1 class="min-w-0 break-words text-[1.3rem] font-semibold leading-tight text-navy">{p.nome}</h1>
 				<Badge tone={projetoStatusTone(p.status)} class={projetoStatusClasse(p.status)}
 							>{projetoStatusLabel(p.status)}</Badge
 						>
@@ -75,9 +75,11 @@
 				<p class="mt-0.5 text-sm text-grey">Atualizado em {fmtQuando(p.updated_at)}</p>
 			{/if}
 			{#if p.responsavel}
-				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 origin-left scale-[0.8]">
-					<span class="text-xs text-grey">Resp.:</span>
-					<span class="flex items-center gap-1.5">
+				<!-- Responsável em tamanho de leitura (antes era um scale(0.8), que
+				     deixava o rótulo com menos de 10px e quebrava o nome no celular). -->
+				<div class="mt-2 flex items-center gap-x-2">
+					<span class="shrink-0 text-xs text-grey">Resp.:</span>
+					<span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
 						{#if p.responsavel.avatar_url}
 							<img
 								src={p.responsavel.avatar_url}
@@ -86,9 +88,10 @@
 							/>
 						{:else}
 							<span
-								class="grid size-6 shrink-0 place-items-center rounded-full text-[0.6rem] font-semibold text-white {corAvatar(
+								class="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tracking-tight text-white {corAvatar(
 									p.responsavel.nome
-								)}">{iniciais(p.responsavel.nome)}</span
+								)}"
+								aria-hidden="true">{iniciais(p.responsavel.nome)}</span
 							>
 						{/if}
 						<span class="text-sm font-medium text-navy">{p.responsavel.nome}</span>
@@ -98,7 +101,8 @@
 			{/if}
 		</div>
 		{#if podeEditar(perms, 'projetos')}
-			<Button variant="secondary" onclick={() => (editAberto = true)}>
+			<!-- No celular desce para a linha de baixo, na largura toda. -->
+			<Button variant="secondary" class="max-sm:w-full" onclick={() => (editAberto = true)}>
 				<Icon name="edit" size={15} /> Editar
 			</Button>
 		{/if}
@@ -115,11 +119,13 @@
 					<dd class="flex min-w-0 items-center gap-1.5 text-sm font-medium text-navy">
 						<MarcaIcon texto={c.valor} size={15} />
 						{#if c.link}
+							<!-- No toque o link cresce para 44px de altura sem empurrar a grade
+							     (a margem negativa devolve o que o padding acrescenta). -->
 							<a
 								href={urlAbsoluta(c.valor)}
 								target="_blank"
 								rel="noopener"
-								class="inline-flex min-w-0 items-center gap-1 truncate text-brand hover:underline"
+								class="inline-flex min-w-0 items-center gap-1 truncate text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:py-3"
 								title={c.valor}
 							>
 								<span class="truncate">{urlCurta(c.valor)}</span><ExternalLink size={13} class="shrink-0" />
@@ -143,7 +149,7 @@
 			     está no banco pode ser anterior à higienização na gravação. -->
 			<div class="projeto-nota text-sm text-navy-900">{@html sanitizarHtml(p.descricao)}</div>
 		{:else}
-			<p class="whitespace-pre-wrap text-sm text-navy-900">{p.descricao}</p>
+			<p class="whitespace-pre-wrap text-sm text-navy-900 [overflow-wrap:anywhere]">{p.descricao}</p>
 		{/if}
 	{:else}
 		<p class="text-sm text-grey">
@@ -164,7 +170,7 @@
 				<p class="mb-3 text-sm text-slate">
 					Excluir este projeto? As anotações dele somem junto e não dá para desfazer.
 				</p>
-				<div class="flex gap-2">
+				<div class="flex flex-wrap gap-2">
 					<Button variant="danger" type="submit" loading={excluindo} onclick={() => (excluindo = true)}>
 						Sim, excluir
 					</Button>
@@ -191,6 +197,11 @@
 
 <style>
 	/* Espelha o que o RichText mostra enquanto se escreve. */
+	/* Senha, token ou endereço comprido sem espaço quebram onde precisar, em vez
+	   de empurrar o cartão para fora da tela no celular. */
+	.projeto-nota {
+		overflow-wrap: anywhere;
+	}
 	.projeto-nota :global(ul) {
 		list-style: disc;
 		padding-left: 1.25rem;

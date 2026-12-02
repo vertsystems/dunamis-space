@@ -124,7 +124,7 @@
 		<p class="text-xs text-grey mt-1">Adicione a primeira tarefa acima.</p>
 	</div>
 {:else}
-	<div class="grid gap-4 md:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 		{#each CATEGORIAS as cat (cat)}
 			{@const g = gruposLado(cat)}
 			<div class="space-y-2">
@@ -155,7 +155,7 @@
 							</h3>
 							{#if s === 'concluida' && g[s].length}
 								<button
-									class="ml-auto text-xs font-semibold text-grey hover:text-brand-danger transition-colors"
+									class="ml-auto text-xs font-semibold text-grey hover:text-brand-danger transition-colors pointer-coarse:-my-2 pointer-coarse:min-h-10 pointer-coarse:px-2"
 									onclick={() => organyze.limparConcluidas(cat)}
 								>
 									Limpar
@@ -185,13 +185,19 @@
 							</ul>
 						{:else}
 							<div
-								class="rounded-[var(--radius)] border border-dashed py-4 text-center text-[11px] transition-colors"
+								class="rounded-[var(--radius)] border border-dashed py-4 text-center text-xs transition-colors"
 								class:border-brand={dropCat === cat && dropStatus === s}
 								class:text-brand={dropCat === cat && dropStatus === s}
 								class:border-grey-200={!(dropCat === cat && dropStatus === s)}
 								class:text-grey={!(dropCat === cat && dropStatus === s)}
 							>
-								{dropCat === cat && dropStatus === s ? 'Solte aqui' : 'Arraste tarefas para cá'}
+								{#if dropCat === cat && dropStatus === s}
+									Solte aqui
+								{:else}
+									<!-- No toque não há arrastar: a dica muda para o que vale lá. -->
+									<span class="pointer-coarse:hidden">Arraste tarefas para cá</span>
+									<span class="hidden pointer-coarse:inline">Nenhuma tarefa</span>
+								{/if}
 							</div>
 						{/if}
 					</section>

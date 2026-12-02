@@ -17,8 +17,8 @@
 
 <Breadcrumb items={[{ label: 'Clientes', href: '/cadastro' }, { label: data.cliente.nome }]} />
 
-<div class="flex items-center gap-3 mb-4">
-	<h1 class="text-sm font-semibold text-navy">{data.cliente.nome}</h1>
+<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+	<h1 class="min-w-0 text-sm font-semibold text-navy wrap-break-word">{data.cliente.nome}</h1>
 	<Badge tone={statusTone(data.cliente.status)}>{statusLabel(data.cliente.status)}</Badge>
 </div>
 

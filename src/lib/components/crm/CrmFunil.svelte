@@ -12,7 +12,7 @@
 
 <Card>
 	<div class="mb-3 flex items-baseline justify-between gap-2">
-		<div>
+		<div class="min-w-0">
 			<h2 class="text-sm font-semibold text-navy">Funil</h2>
 			<p class="text-xs text-grey">Negócios abertos em cada etapa</p>
 		</div>
@@ -22,17 +22,21 @@
 	{#if total === 0}
 		<p class="py-6 text-center text-sm text-grey">Nenhum negócio em aberto neste funil.</p>
 	{:else}
-		<div class="space-y-1.5">
+		<!-- Celular: nome e valor em cima, a barra embaixo com a largura toda. A partir
+		     do sm, a linha única de sempre. -->
+		<div class="space-y-2 sm:space-y-1.5">
 			{#each etapas as e (e.stage_id)}
 				{@const largura = Math.max(6, Math.round((e.qtd / maxQtd) * 100))}
-				<div class="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-1 py-1">
-					<span class="flex w-32 shrink-0 items-center gap-1.5 truncate text-xs text-slate">
+				<div
+					class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-sm)] px-1 py-1 sm:flex"
+				>
+					<span class="flex min-w-0 items-center gap-1.5 text-xs text-slate sm:w-32 sm:shrink-0" title={e.nome}>
 						<span class="size-2 shrink-0 rounded-full {stageDot(e.cor)}"></span>
 						<span class="truncate">{e.nome}</span>
 					</span>
-					<span class="flex h-6 flex-1 items-center">
+					<span class="col-span-2 row-start-2 flex h-6 items-center sm:min-w-8 sm:flex-1">
 						<span
-							class="flex h-6 items-center justify-end rounded-[var(--radius-sm)] px-2 text-[0.65rem] font-semibold text-white {stageDot(
+							class="flex h-6 min-w-7 items-center justify-end rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-white {stageDot(
 								e.cor
 							)}"
 							style="width: {largura}%"
@@ -40,7 +44,9 @@
 							{e.qtd}
 						</span>
 					</span>
-					<span class="w-24 shrink-0 text-right text-xs tabular-nums text-navy">
+					<span
+						class="col-start-2 row-start-1 whitespace-nowrap text-right text-xs tabular-nums text-navy sm:min-w-24 sm:shrink-0"
+					>
 						{formatBRL(e.valor)}
 					</span>
 				</div>

@@ -22,11 +22,16 @@
 
 <Card>
 	<div class="mb-3 flex items-baseline justify-between gap-2">
-		<div>
+		<div class="min-w-0">
 			<h2 class="text-sm font-semibold text-navy">Ranking do mês</h2>
-			<p class="text-xs text-grey capitalize">{mesLabel}</p>
+			<!-- first-letter: "Dezembro de 2026" (o capitalize punha "De" em maiúscula). -->
+			<p class="text-xs text-grey first-letter:uppercase">{mesLabel}</p>
 		</div>
-		<a href="/comercial/metas" class="text-xs font-medium text-brand hover:underline">Ver metas</a>
+		<a
+			href="/comercial/metas"
+			class="shrink-0 text-xs font-medium text-brand hover:underline pointer-coarse:-my-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+			>Ver metas</a
+		>
 	</div>
 
 	{#if totalMeta > 0}
@@ -61,7 +66,7 @@
 					</span>
 					<div class="min-w-0 flex-1">
 						<div class="flex items-baseline justify-between gap-2 text-xs">
-							<span class="truncate text-navy">{l.nome}</span>
+							<span class="truncate text-navy" title={l.nome}>{l.nome}</span>
 							<span class="shrink-0 tabular-nums text-slate">{formatBRL(l.valor_ganho)}</span>
 						</div>
 						<div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bg">

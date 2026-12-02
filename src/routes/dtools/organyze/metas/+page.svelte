@@ -52,25 +52,25 @@
 		<CabecalhoPerfil legenda="Metas do mês" />
 
 		<!-- Mês -->
-		<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-5 shadow-xs">
-			<div class="flex items-center justify-between gap-3">
-				<div class="flex items-center gap-2 text-brand">
+		<div class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-5 shadow-xs max-md:p-4">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+				<div class="flex items-center gap-2 whitespace-nowrap text-brand">
 					<Icon name="chart" size={18} />
 					<span class="text-sm font-semibold text-grey">Metas de</span>
 				</div>
-				<div class="flex items-center gap-1">
+				<div class="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
 					<button
-						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors"
+						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors pointer-coarse:size-11"
 						aria-label="Mês anterior"
 						onclick={() => organyze.passarMes(-1)}
 					>
 						<ChevronLeft size={18} />
 					</button>
-					<div class="min-w-[9.5rem] text-center text-sm font-semibold text-navy capitalize">
+					<div class="min-w-[9.5rem] text-center text-sm font-semibold text-navy first-letter:uppercase">
 						{organyze.mesMetaLabel}
 					</div>
 					<button
-						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors"
+						class="grid size-8 place-items-center rounded-full text-grey hover:bg-bg hover:text-navy transition-colors pointer-coarse:size-11"
 						aria-label="Próximo mês"
 						onclick={() => organyze.passarMes(1)}
 					>
@@ -81,7 +81,7 @@
 
 			{#if organyze.mesMeta !== mesCorrente}
 				<button
-					class="mt-3 text-xs font-semibold text-brand hover:underline"
+					class="mt-3 text-xs font-semibold text-brand hover:underline pointer-coarse:min-h-10 pointer-coarse:text-sm"
 					onclick={() => organyze.setMesMeta(mesCorrente)}
 				>
 					← Voltar para o mês atual

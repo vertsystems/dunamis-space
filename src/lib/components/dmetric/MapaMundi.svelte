@@ -121,13 +121,13 @@
 				{n ? `${numero(n)} ${n === 1 ? 'visita' : 'visitas'}` : 'Nenhuma visita ainda'}
 			</p>
 			<p class="text-xs text-slate">{bandeira(dica.iso)} {nomePais(dica.iso)}</p>
-			{#if clicavel(dica.iso)}<p class="mt-0.5 text-[10px] text-grey">clique para filtrar o painel</p>{/if}
+			{#if clicavel(dica.iso)}<p class="mt-0.5 text-xs text-grey">clique para filtrar o painel</p>{/if}
 		</div>
 	{/if}
 </div>
 
 <!-- Legenda da escala -->
-<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate" aria-label="Legenda do mapa">
+<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate" aria-label="Legenda do mapa">
 	<span class="font-semibold text-grey">Visitas</span>
 	{#each FAIXAS as f, i (f.min)}
 		<span class="inline-flex items-center gap-1.5">

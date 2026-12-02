@@ -21,16 +21,18 @@ export type Batida = {
 	campo: Campo;
 	/** Rótulo do que já aconteceu ("Entrada"). */
 	label: string;
+	/** Rótulo de uma palavra, para coluna estreita no celular (quatro horários lado a lado). */
+	curto: string;
 	/** Texto do botão que registra esta batida ("Bater entrada"). */
 	acao: string;
 	icon: string;
 };
 
 export const BATIDAS: Batida[] = [
-	{ campo: 'entrada', label: 'Entrada', acao: 'Registrar entrada', icon: 'zap' },
-	{ campo: 'almoco_saida', label: 'Saída p/ almoço', acao: 'Sair para o almoço', icon: 'clock' },
-	{ campo: 'almoco_volta', label: 'Volta do almoço', acao: 'Voltar do almoço', icon: 'refresh' },
-	{ campo: 'saida', label: 'Fim do expediente', acao: 'Encerrar o expediente', icon: 'logout' }
+	{ campo: 'entrada', label: 'Entrada', curto: 'Entrada', acao: 'Registrar entrada', icon: 'zap' },
+	{ campo: 'almoco_saida', label: 'Saída p/ almoço', curto: 'Almoço', acao: 'Sair para o almoço', icon: 'clock' },
+	{ campo: 'almoco_volta', label: 'Volta do almoço', curto: 'Volta', acao: 'Voltar do almoço', icon: 'refresh' },
+	{ campo: 'saida', label: 'Fim do expediente', curto: 'Saída', acao: 'Encerrar o expediente', icon: 'logout' }
 ];
 
 export function batida(campo: Campo): Batida {

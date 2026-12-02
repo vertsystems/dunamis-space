@@ -14,16 +14,16 @@
 	<div class="border-b border-grey-200 px-5 py-3.5">
 		<h2 class="text-sm font-semibold text-navy">Fechamentos</h2>
 		<p class="text-xs text-grey">Últimos {f.dias} dias</p>
-		<div class="mt-2.5 flex gap-4">
+		<div class="mt-2.5 flex flex-wrap gap-x-4 gap-y-2">
 			<div>
-				<div class="text-[0.6rem] font-semibold uppercase tracking-wide text-grey">Ganhos</div>
+				<div class="text-xs font-semibold uppercase tracking-wide text-grey">Ganhos</div>
 				<div class="text-sm font-semibold tabular-nums text-brand-green">
 					{formatBRL(f.ganhos_valor)}
 					<span class="text-xs font-normal text-grey">({f.ganhos_qtd})</span>
 				</div>
 			</div>
 			<div>
-				<div class="text-[0.6rem] font-semibold uppercase tracking-wide text-grey">Perdidos</div>
+				<div class="text-xs font-semibold uppercase tracking-wide text-grey">Perdidos</div>
 				<div class="text-sm font-semibold tabular-nums text-brand-danger">
 					{formatBRL(f.perdidos_valor)}
 					<span class="text-xs font-normal text-grey">({f.perdidos_qtd})</span>
@@ -41,7 +41,7 @@
 					onclick={() => onAbrir(l.id)}
 				>
 					<div class="min-w-0 flex-1">
-						<div class="truncate text-sm font-medium text-navy">{l.titulo}</div>
+						<div class="truncate text-sm font-medium text-navy" title={l.titulo}>{l.titulo}</div>
 						<div class="truncate text-xs text-grey">
 							{formatData(l.quando)}{l.contato ? ` · ${l.contato}` : ''}{l.motivo_perda
 								? ` · ${l.motivo_perda}`

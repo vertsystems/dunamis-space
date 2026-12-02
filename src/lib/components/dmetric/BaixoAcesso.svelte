@@ -35,10 +35,10 @@
 		<h2 class="flex items-center gap-2 text-base font-bold text-navy">
 			<TriangleAlert size={17} class="shrink-0 text-brand-brown" />
 			Páginas com baixo acesso
-			<span class="rounded-full bg-brand-amber/25 px-2 py-0.5 text-[11px] font-bold text-brand-brown">{paginas.length}</span>
+			<span class="rounded-full bg-brand-amber/25 px-2 py-0.5 text-xs font-bold text-brand-brown">{paginas.length}</span>
 		</h2>
 		<span class="ml-auto flex items-center gap-3">
-			<span class="text-[11px] text-brand-brown">menos de {LIMITE_BAIXO_ACESSO} visitas nos últimos 30 dias</span>
+			<span class="text-xs text-brand-brown">menos de {LIMITE_BAIXO_ACESSO} visitas nos últimos 30 dias</span>
 			<span
 				class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-amber/25 text-brand-brown"
 				title={aberto ? 'Fechar a lista' : 'Ver as páginas'}
@@ -55,7 +55,7 @@
 			<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5">
 				<div class="min-w-0 flex-1">
 					<p class="truncate text-xs font-semibold text-navy">{nome}</p>
-					{#if endereco !== nome}<p class="truncate text-[11px] text-grey">{endereco}</p>{/if}
+					{#if endereco !== nome}<p class="truncate text-xs text-grey">{endereco}</p>{/if}
 				</div>
 				<!-- Quanto falta para os 20: a barra enche até o limite. -->
 				<div class="hidden w-28 sm:block" aria-hidden="true">
@@ -67,7 +67,7 @@
 					<p class="text-xs font-bold tabular-nums text-navy-900">
 						{numero(p.visitas)} {p.visitas === 1 ? 'visita' : 'visitas'}
 					</p>
-					<p class="text-[11px] text-grey">
+					<p class="text-xs text-grey">
 						{#if p.diasNoAr === 0}no ar desde hoje{:else if p.diasNoAr < 30}no ar há {p.diasNoAr} {p.diasNoAr === 1 ? 'dia' : 'dias'}{:else if p.site.ultima_visita}última visita {haQuanto(p.site.ultima_visita)}{:else}nenhuma visita ainda{/if}
 					</p>
 				</div>

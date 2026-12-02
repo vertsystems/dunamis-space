@@ -25,8 +25,13 @@
 		{ id: 'categoria', accessorFn: (a) => a.categoria ?? '', meta: { label: 'Categoria' } },
 		{ id: 'cliente', accessorFn: (a) => a.cliente?.nome ?? 'Geral', meta: { label: 'Cliente' } },
 		{ id: 'tags', accessorFn: (a) => (a.tags ?? []).join(', '), meta: { label: 'Tags' } },
-		{ id: 'acoes', accessorFn: () => '', meta: { label: '' } }
+		// Ações não ordena: sem isso o cabeçalho vazio virava um botão "↕" de 7px.
+		{ id: 'acoes', accessorFn: () => '', enableSorting: false, meta: { label: '', thClass: 'text-right' } }
 	];
+
+	// No toque o Abrir vira um alvo de 44px; com mouse continua link de texto.
+	const alvoToque =
+		'pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center pointer-coarse:px-2 pointer-coarse:-mr-2';
 
 	let novoAberto = $state(false);
 	let editando = $state<Artigo | null>(null);
@@ -43,27 +48,32 @@
 	}
 </script>
 
-<div class="mb-4">
-	<h1 class="text-base font-semibold text-navy">Base de Conhecimento</h1>
-	<p class="text-sm text-grey">Processos e padrões da agência.</p>
-</div>
-
-<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-	<form class="flex items-end gap-2" method="GET">
-		<Input
-			type="search"
-			name="q"
-			placeholder="Buscar por título"
-			aria-label="Buscar artigo por título"
-			bind:value={q}
-			wrapperClass="w-64"
-		/>
-		<Button variant="secondary" type="submit">Buscar</Button>
-	</form>
+<header class="mb-4 flex flex-wrap items-start justify-between gap-3">
+	<div class="min-w-0">
+		<h1 class="text-base font-semibold text-navy">Base de Conhecimento</h1>
+		<p class="text-sm text-grey">Processos e padrões da agência.</p>
+	</div>
 	{#if podeEditar(perms, 'base_conhecimento')}
-		<Button onclick={() => (novoAberto = true)}>+ Novo artigo</Button>
+		<!-- No celular a ação principal ocupa a largura toda, logo abaixo do título. -->
+		<div class="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
+			<Button onclick={() => (novoAberto = true)}>+ Novo artigo</Button>
+		</div>
 	{/if}
-</div>
+</header>
+
+<!-- Busca: no celular o campo estica e o botão fica ao lado (antes os 256px
+     fixos do campo + o botão passavam dos 328px úteis de uma tela de 360). -->
+<form class="mb-4 flex items-end gap-2" method="GET">
+	<Input
+		type="search"
+		name="q"
+		placeholder="Buscar por título"
+		aria-label="Buscar artigo por título"
+		bind:value={q}
+		wrapperClass="min-w-0 flex-1 sm:w-64 sm:flex-none"
+	/>
+	<Button variant="secondary" type="submit">Buscar</Button>
+</form>
 
 {#if data.loadError}<div class="mb-4 rounded-[var(--radius)] bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger">Erro ao carregar: {data.loadError}</div>{/if}
 
@@ -72,16 +82,16 @@
 		{#snippet row(r)}
 			{@const a = r.original}
 			<tr class="cursor-pointer border-b border-grey-200/60 last:border-0 hover:bg-bg" onclick={() => podeEditar(perms, 'base_conhecimento') && (editando = a)}>
-				<td class="px-4 py-3 font-medium text-navy">{a.titulo}</td>
+				<td class="px-4 py-3 font-medium text-navy break-words">{a.titulo}</td>
 				<td class="px-4 py-3">{a.categoria ?? '—'}</td>
 				<td class="px-4 py-3">{a.cliente?.nome ?? 'Geral'}</td>
 				<td class="px-4 py-3">
-					<div class="flex flex-wrap gap-1">
-						{#each a.tags ?? [] as t (t)}<Badge tone="neutral">{t}</Badge>{/each}
+					<div class="flex flex-wrap gap-1 max-md:justify-end">
+						{#each a.tags ?? [] as t (t)}<Badge tone="neutral">{t}</Badge>{:else}<span class="text-grey">—</span>{/each}
 					</div>
 				</td>
 				<td class="px-4 py-3 text-right">
-					<a class="text-sm text-brand hover:underline" href={`/base-conhecimento/${a.id}`} onclick={(e) => e.stopPropagation()}>Abrir</a>
+					<a class="text-sm text-brand hover:underline {alvoToque}" href={`/base-conhecimento/${a.id}`} onclick={(e) => e.stopPropagation()}>Abrir</a>
 				</td>
 			</tr>
 		{/snippet}

@@ -119,7 +119,7 @@
 				</p>
 			</div>
 			{#if podeEditar(perms, 'ferramentas')}
-				<Button size="sm" onclick={novaFerramenta}>+ Nova ferramenta</Button>
+				<Button size="sm" onclick={novaFerramenta} class="max-sm:w-full">+ Nova ferramenta</Button>
 			{/if}
 		</div>
 
@@ -134,9 +134,11 @@
 						<td class="px-4 py-3">
 							<!-- Botão na 1ª célula: dá acesso por teclado à linha (a linha inteira
 							     segue clicável no mouse). stopPropagation evita abrir duas vezes. -->
+							<!-- pointer-coarse:min-h-11: no toque o nome é um alvo de 44px (no
+							     celular é o título do cartão). -->
 							<button
 								type="button"
-								class="block rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+								class="block rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 pointer-coarse:min-h-11"
 								onclick={(e) => {
 									e.stopPropagation();
 									editarFerramenta(f);
@@ -171,7 +173,7 @@
 				</p>
 			</div>
 			{#if podeEditar(perms, 'ferramentas')}
-				<Button size="sm" onclick={novoAcesso}>+ Novo acesso</Button>
+				<Button size="sm" onclick={novoAcesso} class="max-sm:w-full">+ Novo acesso</Button>
 			{/if}
 		</div>
 
@@ -192,7 +194,7 @@
 							     segue clicável no mouse). stopPropagation evita abrir duas vezes. -->
 							<button
 								type="button"
-								class="block rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+								class="block rounded-[var(--radius-sm)] text-left font-medium text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 pointer-coarse:min-h-11"
 								onclick={(e) => {
 									e.stopPropagation();
 									editarAcesso(a);
@@ -201,7 +203,7 @@
 								{a.plataforma}
 							</button>
 						</td>
-						<td class="px-4 py-3 text-slate">{a.login ?? '—'}</td>
+						<td class="px-4 py-3 text-slate break-all">{a.login ?? '—'}</td>
 						<td class="px-4 py-3">
 							{#if a.local_senha}
 								<span class="inline-flex items-center gap-1 text-slate">
@@ -223,12 +225,21 @@
 {/if}
 
 <!-- ================= Modais ================= -->
+<!-- Salvar/Cancelar vão no `rodape` do Modal (ligados ao formulário pelo atributo
+     `form`): no celular o modal é uma folha que rola, e no fim do corpo os botões
+     ficavam escondidos embaixo dos campos. -->
 <Modal
 	open={modalFerramenta}
 	title={ferramentaEdit ? 'Editar ferramenta' : 'Nova ferramenta'}
 	onClose={() => (modalFerramenta = false)}
 >
 	{@render formFerramenta()}
+	{#snippet rodape()}
+		<Button variant="secondary" type="button" onclick={() => (modalFerramenta = false)}>Cancelar</Button>
+		{#if podeEditar(perms, 'ferramentas')}
+			<Button type="submit" form="form-ferramenta" loading={savingFerr}>Salvar</Button>
+		{/if}
+	{/snippet}
 </Modal>
 
 <Modal
@@ -237,12 +248,19 @@
 	onClose={() => (modalAcesso = false)}
 >
 	{@render formAcesso()}
+	{#snippet rodape()}
+		<Button variant="secondary" type="button" onclick={() => (modalAcesso = false)}>Cancelar</Button>
+		{#if podeEditar(perms, 'ferramentas')}
+			<Button type="submit" form="form-acesso" loading={savingAcesso}>Salvar</Button>
+		{/if}
+	{/snippet}
 </Modal>
 
 {#snippet formFerramenta()}
 	{@const f = ferramentaEdit}
 	{@const custoStr = f && f.custo_mensal ? f.custo_mensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''}
 	<form
+		id="form-ferramenta"
 		method="POST"
 		action={f ? '?/ferramenta_atualizar' : '?/ferramenta_criar'}
 		use:enhance={() => {
@@ -264,7 +282,7 @@
 
 		<Input label="Nome *" name="nome" required value={f?.nome ?? ''} wrapperClass="md:col-span-12" />
 		<Input label="Categoria" name="categoria" value={f?.categoria ?? ''} placeholder="Ex.: Design, E-mail" wrapperClass="md:col-span-6" />
-		<Input label="URL" name="url" value={f?.url ?? ''} placeholder="https://" wrapperClass="md:col-span-6" />
+		<Input label="URL" name="url" value={f?.url ?? ''} placeholder="https://" inputmode="url" autocapitalize="off" wrapperClass="md:col-span-6" />
 
 		<Input label="Custo mensal (R$)" name="custo_mensal" value={custoStr} inputmode="decimal" placeholder="0,00" wrapperClass="md:col-span-4" />
 		<Select label="Ciclo" name="ciclo" value={f?.ciclo ?? 'mensal'} wrapperClass="md:col-span-4">
@@ -278,13 +296,6 @@
 		</div>
 
 		<Textarea label="Observações" name="observacoes" value={f?.observacoes ?? ''} rows={2} wrapperClass="md:col-span-12" />
-
-		<div class="flex items-center gap-2 pt-1 md:col-span-12">
-			{#if podeEditar(perms, 'ferramentas')}
-				<Button type="submit" loading={savingFerr}>Salvar</Button>
-			{/if}
-			<Button variant="secondary" type="button" onclick={() => (modalFerramenta = false)}>Cancelar</Button>
-		</div>
 	</form>
 
 	{#if f && podeExcluir(perms, 'ferramentas')}
@@ -317,6 +328,7 @@
 {#snippet formAcesso()}
 	{@const a = acessoEdit}
 	<form
+		id="form-acesso"
 		method="POST"
 		action={a ? '?/acesso_atualizar' : '?/acesso_criar'}
 		use:enhance={() => {
@@ -337,20 +349,13 @@
 		{#if a}<input type="hidden" name="id" value={a.id} />{/if}
 
 		<Input label="Plataforma *" name="plataforma" required value={a?.plataforma ?? ''} placeholder="Ex.: Meta Ads, Google" wrapperClass="md:col-span-6" />
-		<Input label="Login (usuário/e-mail)" name="login" value={a?.login ?? ''} placeholder="Não coloque a senha" wrapperClass="md:col-span-6" />
-		<Input label="URL" name="url" value={a?.url ?? ''} placeholder="https://" wrapperClass="md:col-span-6" />
+		<Input label="Login (usuário/e-mail)" name="login" value={a?.login ?? ''} placeholder="Não coloque a senha" autocapitalize="off" autocomplete="off" wrapperClass="md:col-span-6" />
+		<Input label="URL" name="url" value={a?.url ?? ''} placeholder="https://" inputmode="url" autocapitalize="off" wrapperClass="md:col-span-6" />
 
 		<Input label="Onde está a senha" name="local_senha" value={a?.local_senha ?? ''} placeholder="Ex.: 1Password, com o João" wrapperClass="md:col-span-6" />
 		<ResponsavelPicker colaboradores={data.colaboradores} value={a?.responsavel_id ?? null} wrapperClass="md:col-span-12" />
 
 		<Textarea label="Observações" name="observacoes" value={a?.observacoes ?? ''} rows={2} wrapperClass="md:col-span-12" />
-
-		<div class="flex items-center gap-2 pt-1 md:col-span-12">
-			{#if podeEditar(perms, 'ferramentas')}
-				<Button type="submit" loading={savingAcesso}>Salvar</Button>
-			{/if}
-			<Button variant="secondary" type="button" onclick={() => (modalAcesso = false)}>Cancelar</Button>
-		</div>
 	</form>
 
 	{#if a && podeExcluir(perms, 'ferramentas')}

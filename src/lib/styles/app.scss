@@ -8,6 +8,13 @@
 // declarada aqui porque este arquivo é importado ANTES do design-system.css;
 // sem a declaração explícita, `components` seria registrada primeiro e o
 // preflight do Tailwind passaria a vencer o shell.
+//
+// FAIXAS DE LARGURA (as mesmas do Tailwind, para tela e moldura falarem a mesma
+// língua):
+//   celular ......... até 767.98px   (Tailwind: sem prefixo / max-md:)
+//   tablet .......... 768 a 1023.98  (md: … max-lg:)
+//   computador ...... 1024 em diante (lg:); compacto até 1279.98 (max-xl:)
+// Abaixo de 1024 a sidebar some e a navegação vai para a gaveta (+layout.svelte).
 @layer theme, base, components, utilities;
 
 @layer components {
@@ -28,6 +35,11 @@
 		--ds-glass: rgba(255, 255, 255, 0.72);
 		--ds-glass-border: rgba(255, 255, 255, 0.65);
 
+		// Área segura do iPhone (entalhe em cima, barra de gestos embaixo). Só vale
+		// com viewport-fit=cover (app.html); fora do iPhone é 0.
+		--ds-safe-top: env(safe-area-inset-top, 0px);
+		--ds-safe-bottom: env(safe-area-inset-bottom, 0px);
+
 		// Layout: barra de topo de largura total + sidebar contextual.
 		// A altura TOTAL da barra é derivada das partes (--ds-topbar-full), então o
 		// espaço reservado abaixo dela nunca sai de sincronia com o visual.
@@ -35,8 +47,11 @@
 		--ds-topbar-h: 50px; // altura do conteúdo interno (avatar / menu)
 		--ds-topbar-pad-y: 6px; // respiro vertical da barra
 		--ds-topbar-border: 3px; // borda dupla inferior
-		--ds-topbar-full: calc(var(--ds-topbar-h) + 2 * var(--ds-topbar-pad-y) + var(--ds-topbar-border));
-		--ds-topbar-space: calc(var(--ds-topbar-full) + 16px); // barra + folga
+		--ds-topbar-full: calc(
+			var(--ds-topbar-h) + 2 * var(--ds-topbar-pad-y) + var(--ds-topbar-border) + var(--ds-safe-top)
+		);
+		--ds-topbar-folga: 16px; // vão entre a barra e o conteúdo
+		--ds-topbar-space: calc(var(--ds-topbar-full) + var(--ds-topbar-folga)); // barra + folga
 
 		// Largura máxima da coluna do app (sidebar + conteúdo). Centraliza tudo em
 		// telas largas. Era 1440px com recuo esquerdo de 50px, o que jogava a
@@ -52,6 +67,9 @@
 		--ds-content-gap: 40px;
 		// Largura da sidebar contextual — a mesma em todas as áreas do app.
 		--ds-sidebar-w: 244px;
+		// Respiro no pé do conteúdo. Folga para o botão SOS (48px a 20px da borda)
+		// não cobrir a última linha da página, mais a barra de gestos do iPhone.
+		--ds-content-pb: calc(5.5rem + var(--ds-safe-bottom));
 	}
 
 	html,
@@ -60,6 +78,13 @@
 		color: var(--ds-navy-900);
 		font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 		min-height: 100vh;
+	}
+
+	// Ao focar um campo pelo teclado (ou pular para uma âncora), o navegador rola
+	// até ele descontando a barra fixa do topo — senão o campo parava escondido
+	// atrás dela, o que no celular acontecia a cada "próximo campo".
+	html {
+		scroll-padding-top: calc(var(--ds-topbar-full) + 8px);
 	}
 
 	// Fundo com brilhos suaves (aura azul/lilás) — profundidade sem poluição
@@ -81,8 +106,10 @@
 	// Links de navegação nunca sublinham
 	.app-topbar a,
 	.app-topbar a:hover,
-	.app-sidebar a,
-	.app-sidebar a:hover {
+	.nav-areas a,
+	.nav-areas a:hover,
+	.gaveta a,
+	.gaveta a:hover {
 		text-decoration: none;
 	}
 
@@ -97,6 +124,8 @@
 		display: flex;
 		justify-content: center;
 		padding: var(--ds-topbar-pad-y) 0;
+		// No iPhone a barra desce o suficiente para não ficar sob o entalhe.
+		padding-top: calc(var(--ds-topbar-pad-y) + var(--ds-safe-top));
 		// Barra de largura total (100vw): fundo branco translúcido + borda dupla só
 		// embaixo, atrás da logo, do menu e das ações. Opaca o bastante para que o
 		// conteúdo não apareça por trás ao rolar.
@@ -120,8 +149,37 @@
 			gap: 10px;
 		}
 
-		.brand {
+		// Botão de menu + logo. O botão só aparece abaixo de 1024px.
+		.topbar-inicio {
 			justify-self: start;
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+			min-width: 0;
+		}
+
+		.menu-btn {
+			display: none;
+			width: 44px;
+			height: 44px;
+			flex-shrink: 0;
+			align-items: center;
+			justify-content: center;
+			margin-left: -10px; // o ícone alinha com o conteúdo; a área de toque sobra para fora
+			border: none;
+			border-radius: 12px;
+			background: transparent;
+			color: var(--ds-navy);
+			cursor: pointer;
+			transition: background-color 0.18s ease;
+
+			&:hover,
+			&[aria-expanded='true'] {
+				background: rgba(16, 24, 40, 0.05);
+			}
+		}
+
+		.brand {
 			display: inline-flex;
 			align-items: center;
 			flex-shrink: 0;
@@ -153,7 +211,8 @@
 				padding: 0.42rem 0.72rem;
 				border-radius: 11px;
 				font-weight: 600;
-				font-size: 0.72rem;
+				// 12px: o mínimo de leitura do sistema (era 0.72rem, 11.5px).
+				font-size: 0.75rem;
 				transition:
 					background-color 0.18s ease,
 					color 0.18s ease,
@@ -172,16 +231,17 @@
 
 				.badge {
 					position: absolute;
-					top: -3px;
-					right: -2px;
-					min-width: 14px;
-					height: 14px;
-					padding: 0 3px;
+					top: -4px;
+					right: -3px;
+					min-width: 17px;
+					height: 17px;
+					padding: 0 4px;
 					background: var(--color-brand-danger, #f04438);
 					color: #fff;
-					border-radius: 8px;
-					font-size: 0.52rem;
+					border-radius: 9px;
+					font-size: 0.6875rem;
 					font-weight: 700;
+					line-height: 1;
 					display: flex;
 					align-items: center;
 					justify-content: center;
@@ -299,7 +359,7 @@
 	// Foco visível acessível no shell (navegação por teclado)
 	.app-topbar .departments a:focus-visible,
 	.app-topbar .actions .icon-btn:focus-visible,
-	.app-sidebar a:focus-visible {
+	.nav-areas a:focus-visible {
 		outline: 2px solid var(--ds-primary);
 		outline-offset: 2px;
 	}
@@ -314,7 +374,8 @@
 		margin-inline: auto;
 	}
 
-	// Sidebar contextual — glass
+	// Sidebar contextual — glass (só no computador; abaixo de 1024px as áreas
+	// moram na gaveta)
 	.app-sidebar {
 		width: var(--ds-sidebar-w);
 		flex-shrink: 0;
@@ -331,14 +392,26 @@
 		align-self: flex-start;
 
 		.sidebar-title {
-			font-size: 0.66rem;
+			// 12px: o mínimo de leitura do sistema (era 0.66rem, 10.5px).
+			font-size: 0.75rem;
 			text-transform: uppercase;
-			letter-spacing: 0.1em;
+			letter-spacing: 0.08em;
 			color: #8a94a6;
 			font-weight: 700;
 			padding: 0.5rem 0.85rem 0.75rem;
 		}
 
+		.sidebar-empty {
+			padding: 0.5rem 0.85rem;
+			font-size: 0.82rem;
+			color: #8a94a6;
+		}
+	}
+
+	// Lista de áreas de um departamento. A MESMA marcação serve à sidebar do
+	// computador e à gaveta do celular (snippet listaAreas em +layout.svelte); a
+	// gaveta só aumenta os alvos de toque mais abaixo.
+	.nav-areas {
 		a {
 			position: relative;
 			display: flex;
@@ -362,8 +435,8 @@
 			// Badge de contagem (ex.: chamados SOS em aberto no item Central SOS)
 			.area-badge {
 				margin-left: auto;
-				min-width: 16px;
-				height: 16px;
+				min-width: 18px;
+				height: 18px;
 				padding: 0 5px;
 				display: inline-flex;
 				align-items: center;
@@ -371,7 +444,7 @@
 				background: var(--color-brand-danger, #f04438);
 				color: #fff;
 				border-radius: 999px;
-				font-size: 0.53rem;
+				font-size: 0.6875rem;
 				font-weight: 700;
 				line-height: 1;
 			}
@@ -390,12 +463,6 @@
 					opacity: 1;
 				}
 			}
-		}
-
-		.sidebar-empty {
-			padding: 0.5rem 0.85rem;
-			font-size: 0.82rem;
-			color: #8a94a6;
 		}
 
 		// Submenus de uma ferramenta (ex.: Organyze → Tarefas / Habit Tracker / Metas)
@@ -425,7 +492,7 @@
 			}
 		}
 
-		// Badge (letra) do subitem — vira o "ícone" quando a sidebar recolhe no mobile.
+		// Badge (letra) do subitem.
 		.area-sub-ico {
 			display: grid;
 			place-items: center;
@@ -435,7 +502,7 @@
 			border-radius: 7px;
 			background: color-mix(in srgb, var(--ds-primary) 12%, transparent);
 			color: var(--ds-primary);
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 			font-weight: 700;
 			line-height: 1;
 		}
@@ -465,12 +532,12 @@
 
 			.soon-pill {
 				margin-left: auto;
-				font-size: 0.56rem;
+				font-size: 0.6875rem;
 				text-transform: uppercase;
 				letter-spacing: 0.05em;
 				font-weight: 700;
 				background: rgba(16, 24, 40, 0.06);
-				color: #98a2b3;
+				color: #667085;
 				padding: 2px 7px;
 				border-radius: 999px;
 			}
@@ -480,13 +547,251 @@
 	.app-content {
 		flex: 1;
 		min-width: 0;
-		padding: 0.9rem var(--ds-gutter-right) 3rem var(--ds-content-gap);
+		padding: 0.9rem var(--ds-gutter-right) var(--ds-content-pb) var(--ds-content-gap);
 	}
 
-	// Tablet (769-1024px): não havia breakpoint intermediário — o shell voltava ao
-	// desktop cheio (50 + 244 + 80 = 374px consumidos antes do conteúdo) bem na
-	// faixa em que os md:grid-cols-3 entram em vigor.
-	@media (min-width: 768px) and (max-width: 1024px) {
+	// ---- Gaveta de navegação (abaixo de 1024px) ----
+	// Desliza da esquerda, por cima de tudo menos dos avisos (Toaster, z-60).
+	.gaveta-veu {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		background: rgba(11, 18, 32, 0.34);
+		backdrop-filter: blur(2px);
+		-webkit-backdrop-filter: blur(2px);
+	}
+
+	.gaveta {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 50;
+		width: min(88vw, 340px);
+		display: flex;
+		flex-direction: column;
+		background: var(--color-surface);
+		border-radius: 0 22px 22px 0;
+		box-shadow: var(--shadow-2xl);
+		// Entalhe (em cima e, deitado, à esquerda) e barra de gestos (embaixo).
+		padding-top: var(--ds-safe-top);
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-bottom: var(--ds-safe-bottom);
+		outline: none;
+	}
+
+	.gaveta-topo {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		min-height: 62px;
+		padding: 0.5rem 0.6rem 0.5rem 1.1rem;
+		border-bottom: 1px solid var(--color-grey-200);
+
+		.brand {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+
+		.brand-logo {
+			height: 19px;
+			width: auto;
+			display: block;
+		}
+	}
+
+	.gaveta-fechar {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: none;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--ds-slate);
+		cursor: pointer;
+
+		&:hover {
+			background: rgba(16, 24, 40, 0.05);
+			color: var(--ds-dark);
+		}
+	}
+
+	// Departamentos em 2×2: "Administrativo" não cabe numa fileira de 4 a 360px.
+	.gaveta-depts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.4rem;
+		padding: 0.75rem;
+		border-bottom: 1px solid var(--color-grey-200);
+
+		button {
+			position: relative;
+			display: flex;
+			align-items: center;
+			gap: 0.45rem;
+			min-height: 44px;
+			padding: 0.5rem 0.65rem;
+			border: none;
+			border-radius: 12px;
+			background: var(--color-bg);
+			color: #4a5464;
+			font-size: 0.8125rem;
+			font-weight: 600;
+			text-align: left;
+			cursor: pointer;
+			transition:
+				background-color 0.16s ease,
+				color 0.16s ease;
+
+			svg {
+				flex-shrink: 0;
+			}
+
+			&.is-active {
+				background: var(--ds-primary);
+				color: #fff;
+				box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--ds-primary) 50%, transparent);
+			}
+
+			.badge {
+				margin-left: auto;
+				min-width: 18px;
+				height: 18px;
+				padding: 0 5px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				border-radius: 999px;
+				background: var(--color-brand-danger, #f04438);
+				color: #fff;
+				font-size: 0.6875rem;
+				font-weight: 700;
+				line-height: 1;
+			}
+		}
+
+		.gaveta-dept-label {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.gaveta-corpo {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.6rem 0.6rem 0.75rem;
+
+		// Alvos de toque de 44px+ e texto de leitura de celular.
+		.nav-areas a,
+		.nav-areas .area-soon {
+			min-height: 48px;
+			font-size: 0.97rem;
+		}
+
+		.nav-areas .area-sub {
+			min-height: 44px;
+			font-size: 0.9rem;
+		}
+	}
+
+	.gaveta-pe {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.6rem 0.75rem;
+		border-top: 1px solid var(--color-grey-200);
+	}
+
+	.gaveta-perfil {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		min-height: 48px;
+		padding: 0.25rem 0.5rem;
+		border-radius: 12px;
+		color: var(--ds-navy);
+
+		&:hover {
+			background: rgba(16, 24, 40, 0.05);
+		}
+	}
+
+	.gaveta-avatar {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 38px;
+		height: 38px;
+		overflow: hidden;
+		border-radius: 50%;
+		background: linear-gradient(135deg, color-mix(in srgb, var(--ds-primary) 78%, #fff), var(--ds-primary-600));
+		color: #fff;
+		font-size: 0.85rem;
+		font-weight: 700;
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	.gaveta-perfil-texto {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.25;
+	}
+
+	.gaveta-perfil-nome {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+
+	.gaveta-perfil-sub {
+		font-size: 0.75rem;
+		color: var(--color-grey);
+	}
+
+	.gaveta-sair {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		flex-shrink: 0;
+		min-height: 44px;
+		padding: 0 0.9rem;
+		border: 1px solid var(--color-grey-200);
+		border-radius: 12px;
+		background: var(--color-surface);
+		color: var(--ds-slate);
+		font-size: 0.875rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--color-bg);
+			color: var(--ds-dark);
+		}
+	}
+
+	// ======================= FAIXAS DE LARGURA =======================
+
+	// Computador compacto (1024–1279): recuos e sidebar menores. Antes esta faixa
+	// ia só até 1024px inclusive, e a 1025px a coluna de conteúdo ENCOLHIA 90px de
+	// uma vez (sidebar e recuos voltavam ao tamanho cheio).
+	@media (min-width: 1024px) and (max-width: 1279.98px) {
 		:root {
 			--ds-gutter-left: 24px;
 			--ds-gutter-right: 24px;
@@ -495,108 +800,100 @@
 		}
 	}
 
-	// Mobile: topo e sidebar mostram apenas ícones
-	// 767.98 e não 768: `md:` do Tailwind é min-width 768px, então em exatamente
-	// 768px (iPad retrato) as duas regras valiam e o layout saía híbrido.
-	@media (max-width: 767.98px) {
-		// Recuos menores: barra, sidebar e conteúdo encolhem juntos.
+	// Computador: a gaveta não existe (a sidebar faz o papel dela).
+	@media (min-width: 1024px) {
+		.gaveta,
+		.gaveta-veu {
+			display: none;
+		}
+	}
+
+	// Celular e tablet (até 1023px): sem sidebar, conteúdo na largura toda e
+	// navegação pela gaveta. Os recuos respeitam o entalhe do iPhone deitado.
+	@media (max-width: 1023.98px) {
 		:root {
-			--ds-gutter-left: 12px;
-			--ds-gutter-right: 12px;
-			--ds-content-gap: 12px;
-			--ds-sidebar-w: 60px;
+			--ds-gutter-left: max(24px, env(safe-area-inset-left, 0px));
+			--ds-gutter-right: max(24px, env(safe-area-inset-right, 0px));
+			// Sem sidebar, o "vão" até o conteúdo é o próprio recuo esquerdo — quem
+			// usa --ds-content-gap para sangrar até a borda (base-refs) continua certo.
+			--ds-content-gap: var(--ds-gutter-left);
+			--ds-topbar-folga: 8px;
+		}
+
+		.app-sidebar {
+			display: none;
 		}
 
 		.app-topbar {
-			// Sem as 3 trilhas do grid: no aperto a trilha `auto` colapsava para a
-			// largura de um item e quebrava o menu em duas linhas (barra mais alta que
-			// --ds-topbar-full). Flex + margin auto centra sem deixar quebrar.
+			.menu-btn {
+				display: flex;
+			}
+
+			// O Sair fica no pé da gaveta.
+			.actions .icon-btn-sair {
+				display: none;
+			}
+
+			// Logo (link para a Visão Geral) com altura de toque.
+			.brand {
+				min-height: 44px;
+			}
+
+			// Avatar com área de toque de 44px (a foto fica com 40px).
+			.actions .avatar {
+				width: 44px;
+				height: 44px;
+				padding: 2px;
+			}
+		}
+	}
+
+	// Celular (até 767px): topo com menu, logo, atualizar e avatar; os
+	// departamentos vão para a gaveta.
+	@media (max-width: 767.98px) {
+		:root {
+			--ds-gutter-left: max(16px, env(safe-area-inset-left, 0px));
+			--ds-gutter-right: max(16px, env(safe-area-inset-right, 0px));
+			--ds-topbar-h: 44px;
+		}
+
+		.app-topbar {
+			// Flex em vez das 3 trilhas: sem os departamentos não há o que centrar.
 			.topbar-inner {
 				display: flex;
 				align-items: center;
 				gap: 0.4rem;
 			}
 
+			.topbar-inicio {
+				flex: 1;
+			}
+
 			.departments {
-				margin-inline: auto;
-				flex-wrap: nowrap;
-				gap: 0.1rem;
-
-				a {
-					padding: 0.5rem 0.58rem;
-				}
-
-				.dept-label {
-					display: none;
-				}
-			}
-
-			.actions {
-				gap: 0.2rem;
-			}
-		}
-
-		.app-sidebar {
-			padding: 0.5rem 0.45rem;
-
-			.sidebar-title,
-			.area-label,
-			.sidebar-empty,
-			.soon-pill {
 				display: none;
 			}
 
-			a,
-			.area-soon {
-				justify-content: center;
-				padding: 0.62rem 0;
-
-				.ico {
-					font-size: 1.15rem;
-					opacity: 0.9;
-				}
-			}
-
-			// Submenus recolhidos: sem árvore/recuo, só o badge centralizado.
-			.area-subs {
-				margin-left: 0;
-				padding-left: 0;
-				border-left: none;
-				align-items: center;
-			}
-
-			.area-sub {
-				justify-content: center;
-				gap: 0;
-				padding: 0.4rem 0;
-			}
-
-			// Sidebar recolhida: badge vira um ponto no canto do ícone.
-			.area-badge {
-				position: absolute;
-				top: 3px;
-				right: 7px;
-				margin-left: 0;
-				min-width: 12px;
-				height: 12px;
-				padding: 0 2px;
-				font-size: 0.4rem;
+			.actions {
+				gap: 0.25rem;
 			}
 		}
 
 		.app-content {
-			padding: 0.9rem var(--ds-gutter-right) 2.5rem var(--ds-content-gap);
-
-			&.is-full {
-				padding-left: var(--ds-content-gap);
-			}
+			padding-top: 0.75rem;
 		}
 	}
 
-	// Telas muito estreitas: esconde a marca para sobrar espaço aos ícones
-	@media (max-width: 480px) {
-		.app-topbar .brand {
-			display: none;
+	// Tela de toque: alvos de 44px no topo (no tablet os departamentos seguem no
+	// topo; no computador com mouse nada muda).
+	@media (pointer: coarse) {
+		.app-topbar .departments a {
+			min-height: 44px;
+		}
+
+		.app-topbar .actions .icon-btn {
+			width: 44px;
+			height: 44px;
+			border-radius: 12px;
 		}
 	}
 
@@ -611,6 +908,24 @@
 			animation-iteration-count: 1 !important;
 			transition-duration: 0.01ms !important;
 			scroll-behavior: auto !important;
+		}
+	}
+}
+
+// Campos de formulário com 16px no celular. Abaixo disso o Safari do iPhone dá
+// zoom na página ao tocar no campo e ela fica ampliada depois. Fica na camada
+// `utilities` com seletor mais específico que uma classe (`.text-sm`, `.text-xs`)
+// para valer também nos ~200 campos escritos à mão nas telas, sem caçar um a um.
+// Só no celular com toque: no computador e no tablet os campos seguem como estão.
+@layer utilities {
+	@media (max-width: 767.98px) and (pointer: coarse) {
+		:is(
+				input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset'], [type='image']),
+				select,
+				textarea,
+				[contenteditable='true']
+			) {
+			font-size: 16px;
 		}
 	}
 }
