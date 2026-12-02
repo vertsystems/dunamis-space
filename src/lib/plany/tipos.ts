@@ -1,7 +1,8 @@
 // Plany — agendamento de posts do Instagram (roteiro de 30/11/2026).
-// Os tipos seguem as tabelas do roteiro (contas_sociais, posts, post_midias,
-// post_eventos). Nenhum tem campo de senha: na Fase 2 a conta entra pelo login
-// oficial do Instagram, e o que fica guardado é a chave que ele gera, criptografada.
+// Os tipos seguem as tabelas do banco (migration 0114): plany_contas, plany_posts,
+// plany_midias e plany_eventos. Nenhum tem campo de senha: na Fase 2 a conta entra pelo
+// login oficial do Instagram, e a chave que ele gera fica criptografada em
+// plany_contas_chaves, que o navegador nunca lê.
 
 export type TipoPost = 'feed_foto' | 'carrossel' | 'reels' | 'story_foto' | 'story_video';
 
@@ -10,7 +11,8 @@ export type StatusPost = 'rascunho' | 'agendado' | 'publicando' | 'publicado' | 
 /** simulada = Fase 1 (publica de mentira); as outras são da conexão real da Fase 2. */
 export type StatusConta = 'simulada' | 'conectada' | 'expirando' | 'desconectada' | 'erro';
 
-export type ClientePlany = { id: string; nome: string; logo_url: string | null };
+/** ativo = status 'ativo' no cadastro; os outros só aparecem porque já têm conta. */
+export type ClientePlany = { id: string; nome: string; logo_url: string | null; ativo: boolean };
 
 export type ContaSocial = {
 	id: string;
@@ -34,14 +36,18 @@ export type PostMidia = {
 	post_id: string;
 	ordem: number; // 1 a 10 no carrossel
 	tipo: TipoMidia;
-	url_publica: string | null;
+	/** Link público que o Instagram baixa (bucket plany-midias). */
+	url_publica: string;
+	/** Nome do arquivo no bucket: <uuid>.jpg, .mp4 ou .mov. */
+	caminho_arquivo: string;
+	/** Vídeo: um quadro em JPEG pequeno, para o calendário e a fila. */
+	miniatura_url: string | null;
+	miniatura_caminho: string | null;
 	largura: number | null;
 	altura: number | null;
 	duracao_seg: number | null;
 	tamanho_bytes: number | null;
 	formato: string | null;
-	/** Só na prévia: cor da miniatura de exemplo, no lugar da imagem. */
-	cor?: string;
 };
 
 export type Post = {
@@ -53,12 +59,16 @@ export type Post = {
 	colaboradores: string[];
 	texto_alternativo: string | null;
 	capa_url: string | null;
+	capa_caminho: string | null;
 	capa_momento_ms: number | null;
 	mostrar_no_feed: boolean;
 	agendado_para: string | null; // UTC (ISO)
 	status: StatusPost;
 	tentativas: number;
 	proxima_tentativa_em: string | null;
+	/** Quando o robô pegou o post; preso há mais de 15 min vira erro. */
+	publicando_desde: string | null;
+	ig_container_id: string | null; // Fase 2
 	ig_media_id: string | null;
 	link_publicado: string | null;
 	erro_mensagem: string | null;

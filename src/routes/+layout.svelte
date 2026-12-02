@@ -44,6 +44,8 @@
 
 	// Chamados SOS em aberto → badge no item "Central SOS" da sidebar.
 	const sosAbertos = $derived((data.sosAbertos as number) ?? 0);
+	// Posts do Plany com erro → badge no item "Plany".
+	const planyComErro = $derived((data.planyComErro as number) ?? 0);
 
 	// Versão nova publicada (version.pollInterval no vite.config.ts): a próxima
 	// troca de tela vira um carregamento completo e já abre o código novo. Nada
@@ -340,6 +342,9 @@
 					<span class="area-label">{a.label}</span>
 					{#if a.href === '/sos' && sosAbertos > 0}
 						<span class="area-badge">{sosAbertos}</span>
+					{/if}
+					{#if a.href === '/dtools/plany' && planyComErro > 0}
+						<span class="area-badge" title="{planyComErro} {planyComErro === 1 ? 'post' : 'posts'} com erro">{planyComErro}</span>
 					{/if}
 				</a>
 			{/if}

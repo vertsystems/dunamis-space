@@ -3,7 +3,7 @@
 	// por cliente, status e período. Ações em cada linha: editar, duplicar, publicar agora,
 	// cancelar e histórico. A aba "Com erro" fica em destaque, com o motivo em português.
 	import { goto } from '$app/navigation';
-	import { Ban, Copy, History, Pencil, SendHorizontal, TriangleAlert, ExternalLink } from '@lucide/svelte';
+	import { Ban, Copy, Eye, History, Pencil, SendHorizontal, TriangleAlert, ExternalLink } from '@lucide/svelte';
 	import { plany } from '$lib/plany/estado.svelte';
 	import { STATUS_POST, TIPO, dataHoraCurta, podeEditar } from '$lib/plany/regras';
 	import type { Post, StatusPost } from '$lib/plany/tipos';
@@ -66,18 +66,35 @@
 	// Botão de ícone das ações: 44 px no toque.
 	const acao = 'grid size-8 place-items-center rounded-[var(--radius-sm)] text-grey hover:bg-bg pointer-coarse:size-11';
 
-	function duplicar(p: Post) {
-		const novo = plany.duplicar(p.id);
-		if (novo) toast.action('Cópia criada como rascunho, sem data.', 'Abrir', () => goto(`${base}/post/${novo.id}`), 'success');
+	/** O post que está gravando: os botões dele ficam parados até voltar. */
+	let ocupado = $state<string | null>(null);
+	async function fazer(p: Post, acao: () => Promise<void>) {
+		if (ocupado) return;
+		ocupado = p.id;
+		try {
+			await acao();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Não deu para gravar. Tente de novo.');
+		} finally {
+			ocupado = null;
+		}
 	}
-	function publicarAgora(p: Post) {
-		plany.publicarAgora(p.id);
-		toast.info('Enviado ao robô: em instantes ele publica (na prévia, de mentira).');
-	}
-	function cancelar(p: Post) {
-		plany.cancelar(p.id);
-		toast.action('Post cancelado.', 'Ver histórico', () => (plany.historicoDe = p.id));
-	}
+	const duplicar = (p: Post) =>
+		fazer(p, async () => {
+			const id = await plany.duplicar(p.id);
+			toast.action('Cópia criada como rascunho, sem data.', 'Abrir', () => goto(`${base}/post/${id}`), 'success');
+		});
+	const publicarAgora = (p: Post) =>
+		fazer(p, async () => {
+			await plany.publicarAgora(p.id);
+			toast.info('Na fila do robô: ele publica em até 1 minuto (em simulação).');
+		});
+	const cancelar = (p: Post) =>
+		fazer(p, async () => {
+			if (!confirm('Cancelar este post? Ele sai da fila e não volta. Para usar de novo, só duplicando.')) return;
+			await plany.cancelar(p.id);
+			toast.action('Post cancelado.', 'Ver histórico', () => (plany.historicoDe = p.id));
+		});
 </script>
 
 {#snippet legendaDe(p: Post)}
@@ -87,7 +104,11 @@
 			<TriangleAlert size={13} class="mt-px shrink-0" />{p.erro_mensagem}
 		</p>
 	{:else if p.proxima_tentativa_em && p.status === 'agendado'}
-		<p class="mt-1 text-xs text-[#7a5310]">Nova tentativa às {dataHoraCurta(p.proxima_tentativa_em).split(', ').at(-1)}</p>
+		<p class="mt-1 text-xs whitespace-normal text-[#7a5310]">
+			{p.erro_mensagem ? `${p.erro_mensagem} ` : ''}Nova tentativa às {dataHoraCurta(p.proxima_tentativa_em).split(', ').at(-1)} ({p.tentativas}ª falhou).
+		</p>
+	{:else if p.status === 'publicando'}
+		<p class="mt-1 text-xs text-[#7a5310]">O robô está publicando agora.</p>
 	{/if}
 {/snippet}
 
@@ -187,13 +208,17 @@
 							{#if p.link_publicado}
 								<a href={p.link_publicado} target="_blank" rel="noopener" class="{acao} hover:text-brand" title="Ver no Instagram" aria-label="Ver no Instagram"><ExternalLink size={15} /></a>
 							{/if}
-							{#if podeEditar(p.status)}
-								<button class="{acao} hover:text-navy" title="Editar" aria-label="Editar" onclick={() => goto(`${base}/post/${p.id}`)}><Pencil size={15} /></button>
-							{/if}
-							<button class="{acao} hover:text-navy" title="Duplicar" aria-label="Duplicar" onclick={() => duplicar(p)}><Copy size={15} /></button>
-							{#if p.status === 'agendado' || p.status === 'erro' || p.status === 'rascunho'}
-								<button class="{acao} hover:text-brand" title="Publicar agora" aria-label="Publicar agora" onclick={() => publicarAgora(p)}><SendHorizontal size={15} /></button>
-								<button class="{acao} hover:text-brand-danger" title="Cancelar" aria-label="Cancelar" onclick={() => cancelar(p)}><Ban size={15} /></button>
+							{#if plany.podeEditar}
+								{#if podeEditar(p.status)}
+									<button class="{acao} hover:text-navy" title="Editar" aria-label="Editar" onclick={() => goto(`${base}/post/${p.id}`)}><Pencil size={15} /></button>
+								{/if}
+								<button class="{acao} hover:text-navy disabled:opacity-40" title="Duplicar" aria-label="Duplicar" disabled={ocupado === p.id} onclick={() => duplicar(p)}><Copy size={15} /></button>
+								{#if p.status === 'agendado' || p.status === 'erro' || p.status === 'rascunho'}
+									<button class="{acao} hover:text-brand disabled:opacity-40" title="Publicar agora" aria-label="Publicar agora" disabled={ocupado === p.id} onclick={() => publicarAgora(p)}><SendHorizontal size={15} /></button>
+									<button class="{acao} hover:text-brand-danger disabled:opacity-40" title="Cancelar" aria-label="Cancelar" disabled={ocupado === p.id} onclick={() => cancelar(p)}><Ban size={15} /></button>
+								{/if}
+							{:else if p.status !== 'publicando'}
+								<button class="{acao} hover:text-navy" title="Ver o post" aria-label="Ver o post" onclick={() => goto(`${base}/post/${p.id}`)}><Eye size={15} /></button>
 							{/if}
 							<button class="{acao} hover:text-navy" title="Histórico" aria-label="Histórico" onclick={() => (plany.historicoDe = p.id)}><History size={15} /></button>
 						</div>

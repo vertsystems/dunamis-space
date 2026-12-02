@@ -6,20 +6,21 @@
 	import { plany } from '$lib/plany/estado.svelte';
 	import { STATUS_CONTA, diasParaVencer } from '$lib/plany/regras';
 	import type { ContaSocial } from '$lib/plany/tipos';
-	import { Badge, Button, Input, Modal, Select } from '$lib/components/ui';
+	import { Badge, Button, EmptyState, Input, Modal, Select } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
 
 	let aberto = $state(false);
 	let novoCliente = $state('');
 	let novoUsuario = $state('');
 	let erro = $state<string | null>(null);
+	let gravando = $state(false);
 
 	const grupos = $derived(
 		plany.clientes
 			.map((c) => ({ cliente: c, contas: plany.contas.filter((x) => x.cliente_id === c.id) }))
 			.filter((g) => g.contas.length)
 	);
-	const semConta = $derived(plany.clientes.filter((c) => !plany.contas.some((x) => x.cliente_id === c.id)));
+	const semConta = $derived(plany.clientes.filter((c) => c.ativo && !plany.contas.some((x) => x.cliente_id === c.id)));
 
 	const alertas = $derived(
 		plany.contas.flatMap((c) => {
@@ -40,16 +41,24 @@
 		return `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
 	}
 
-	function adicionar() {
+	async function adicionar() {
 		const usuario = novoUsuario.trim().replace(/^@/, '');
 		if (!novoCliente) return (erro = 'Escolha o cliente.');
 		if (!/^[A-Za-z0-9._]{1,30}$/.test(usuario)) return (erro = 'Digite o @ da conta: letras, números, ponto e sublinhado, até 30.');
 		if (plany.contas.some((c) => c.usuario.toLowerCase() === usuario.toLowerCase())) return (erro = `@${usuario} já está cadastrada.`);
-		plany.adicionarConta(novoCliente, usuario);
-		toast.success(`@${usuario} adicionada como conta simulada.`);
-		aberto = false;
-		novoUsuario = '';
-		erro = null;
+		if (gravando) return;
+		gravando = true;
+		try {
+			await plany.adicionarConta(novoCliente, usuario);
+			toast.success(`@${usuario} adicionada como conta simulada.`);
+			aberto = false;
+			novoUsuario = '';
+			erro = null;
+		} catch (e) {
+			erro = e instanceof Error ? e.message : 'Não deu para gravar. Tente de novo.';
+		} finally {
+			gravando = false;
+		}
 	}
 </script>
 
@@ -68,7 +77,9 @@
 				<Button variant="secondary" disabled title="Disponível na Fase 2" class="max-sm:w-full"><Plug size={16} /> Conectar Instagram</Button>
 				<span class="mt-1 text-xs font-semibold uppercase tracking-wide text-grey">Disponível na Fase 2</span>
 			</span>
-			<Button onclick={() => (aberto = true)} class="max-sm:w-full"><Plus size={16} /> Adicionar conta (simulação)</Button>
+			{#if plany.podeEditar}
+				<Button onclick={() => (aberto = true)} class="max-sm:w-full"><Plus size={16} /> Adicionar conta (simulação)</Button>
+			{/if}
 		</div>
 	</div>
 
@@ -110,6 +121,16 @@
 		{/each}
 	</div>
 
+	{#if !grupos.length}
+		<EmptyState
+			icon="users"
+			title="Nenhuma conta ainda"
+			description={plany.podeEditar
+				? 'Adicione a conta do Instagram de um cliente como simulada para testar o agendamento. Na Fase 2 ela passa a entrar pelo login oficial.'
+				: 'Quem pode editar o Plany adiciona as contas dos clientes.'}
+		/>
+	{/if}
+
 	{#if semConta.length}
 		<p class="text-xs text-grey">
 			{semConta.length} {semConta.length === 1 ? 'cliente ativo ainda sem conta' : 'clientes ativos ainda sem conta'}:
@@ -118,7 +139,7 @@
 	{/if}
 </div>
 
-<Modal open={aberto} title="Adicionar conta (simulação)" subtitle="Na Fase 1 a conta publica de mentira: serve para testar o painel." onClose={() => (aberto = false)}>
+<Modal open={aberto} title="Adicionar conta (simulação)" subtitle="Na Fase 1 a conta publica em simulação: o robô roda de verdade, mas nada sai no Instagram." onClose={() => (aberto = false)}>
 	<form
 		id="plany-nova-conta"
 		class="space-y-4"
@@ -129,7 +150,7 @@
 	>
 		<Select label="Cliente" name="cliente" bind:value={novoCliente}>
 			<option value="">Escolha…</option>
-			{#each plany.clientes as c (c.id)}
+			{#each plany.clientes.filter((c) => c.ativo) as c (c.id)}
 				<option value={c.id}>{c.nome}</option>
 			{/each}
 		</Select>
@@ -138,6 +159,6 @@
 	</form>
 	{#snippet rodape()}
 		<Button variant="ghost" onclick={() => (aberto = false)}>Cancelar</Button>
-		<Button type="submit" form="plany-nova-conta">Adicionar</Button>
+		<Button type="submit" form="plany-nova-conta" loading={gravando}>Adicionar</Button>
 	{/snippet}
 </Modal>

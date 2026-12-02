@@ -1,7 +1,7 @@
 // GERADO AUTOMATICAMENTE — não edite à mão.
 // Regenerar:  PGPASSWORD='<senha-postgres>' node scripts/gen-types.mjs
 //
-// Reflete o schema public do Supabase (2026-11-12).
+// Reflete o schema public do Supabase (2026-12-02).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1847,6 +1847,237 @@ export type Database = {
 					ativo?: boolean
 					created_at?: string
 					updated_at?: string
+				}
+				Relationships: []
+			}
+			plany_contas: {
+				Row: {
+					id: string
+					cliente_id: string
+					rede: string
+					modo: string
+					usuario: string
+					nome_exibicao: string | null
+					foto_url: string | null
+					ig_user_id: string | null
+					token_expira_em: string | null
+					status: string
+					ultimo_erro: string | null
+					criado_por: string | null
+					criado_em: string
+					atualizado_em: string
+				}
+				Insert: {
+					id?: string
+					cliente_id: string
+					rede?: string
+					modo?: string
+					usuario: string
+					nome_exibicao?: string | null
+					foto_url?: string | null
+					ig_user_id?: string | null
+					token_expira_em?: string | null
+					status?: string
+					ultimo_erro?: string | null
+					criado_por?: string | null
+					criado_em?: string
+					atualizado_em?: string
+				}
+				Update: {
+					id?: string
+					cliente_id?: string
+					rede?: string
+					modo?: string
+					usuario?: string
+					nome_exibicao?: string | null
+					foto_url?: string | null
+					ig_user_id?: string | null
+					token_expira_em?: string | null
+					status?: string
+					ultimo_erro?: string | null
+					criado_por?: string | null
+					criado_em?: string
+					atualizado_em?: string
+				}
+				Relationships: []
+			}
+			plany_contas_chaves: {
+				Row: {
+					conta_id: string
+					token_criptografado: string
+					atualizado_em: string
+				}
+				Insert: {
+					conta_id: string
+					token_criptografado: string
+					atualizado_em?: string
+				}
+				Update: {
+					conta_id?: string
+					token_criptografado?: string
+					atualizado_em?: string
+				}
+				Relationships: []
+			}
+			plany_eventos: {
+				Row: {
+					id: string
+					post_id: string
+					evento: string
+					detalhes: Json
+					usuario_id: string | null
+					criado_em: string
+				}
+				Insert: {
+					id?: string
+					post_id: string
+					evento: string
+					detalhes?: Json
+					usuario_id?: string | null
+					criado_em?: string
+				}
+				Update: {
+					id?: string
+					post_id?: string
+					evento?: string
+					detalhes?: Json
+					usuario_id?: string | null
+					criado_em?: string
+				}
+				Relationships: []
+			}
+			plany_midias: {
+				Row: {
+					id: string
+					post_id: string
+					ordem: number
+					tipo: string
+					url_publica: string
+					caminho_arquivo: string
+					miniatura_url: string | null
+					miniatura_caminho: string | null
+					largura: number | null
+					altura: number | null
+					duracao_seg: number | null
+					tamanho_bytes: number | null
+					formato: string | null
+					criado_em: string
+				}
+				Insert: {
+					id?: string
+					post_id: string
+					ordem: number
+					tipo: string
+					url_publica: string
+					caminho_arquivo: string
+					miniatura_url?: string | null
+					miniatura_caminho?: string | null
+					largura?: number | null
+					altura?: number | null
+					duracao_seg?: number | null
+					tamanho_bytes?: number | null
+					formato?: string | null
+					criado_em?: string
+				}
+				Update: {
+					id?: string
+					post_id?: string
+					ordem?: number
+					tipo?: string
+					url_publica?: string
+					caminho_arquivo?: string
+					miniatura_url?: string | null
+					miniatura_caminho?: string | null
+					largura?: number | null
+					altura?: number | null
+					duracao_seg?: number | null
+					tamanho_bytes?: number | null
+					formato?: string | null
+					criado_em?: string
+				}
+				Relationships: []
+			}
+			plany_posts: {
+				Row: {
+					id: string
+					cliente_id: string
+					conta_id: string
+					tipo: string
+					legenda: string
+					colaboradores: string[]
+					texto_alternativo: string | null
+					capa_url: string | null
+					capa_caminho: string | null
+					capa_momento_ms: number | null
+					mostrar_no_feed: boolean
+					agendado_para: string | null
+					status: string
+					tentativas: number
+					proxima_tentativa_em: string | null
+					publicando_desde: string | null
+					ig_container_id: string | null
+					ig_media_id: string | null
+					link_publicado: string | null
+					erro_mensagem: string | null
+					erro_tecnico: string | null
+					criado_por: string | null
+					publicado_em: string | null
+					criado_em: string
+					atualizado_em: string
+				}
+				Insert: {
+					id?: string
+					cliente_id: string
+					conta_id: string
+					tipo: string
+					legenda?: string
+					colaboradores?: string[]
+					texto_alternativo?: string | null
+					capa_url?: string | null
+					capa_caminho?: string | null
+					capa_momento_ms?: number | null
+					mostrar_no_feed?: boolean
+					agendado_para?: string | null
+					status?: string
+					tentativas?: number
+					proxima_tentativa_em?: string | null
+					publicando_desde?: string | null
+					ig_container_id?: string | null
+					ig_media_id?: string | null
+					link_publicado?: string | null
+					erro_mensagem?: string | null
+					erro_tecnico?: string | null
+					criado_por?: string | null
+					publicado_em?: string | null
+					criado_em?: string
+					atualizado_em?: string
+				}
+				Update: {
+					id?: string
+					cliente_id?: string
+					conta_id?: string
+					tipo?: string
+					legenda?: string
+					colaboradores?: string[]
+					texto_alternativo?: string | null
+					capa_url?: string | null
+					capa_caminho?: string | null
+					capa_momento_ms?: number | null
+					mostrar_no_feed?: boolean
+					agendado_para?: string | null
+					status?: string
+					tentativas?: number
+					proxima_tentativa_em?: string | null
+					publicando_desde?: string | null
+					ig_container_id?: string | null
+					ig_media_id?: string | null
+					link_publicado?: string | null
+					erro_mensagem?: string | null
+					erro_tecnico?: string | null
+					criado_por?: string | null
+					publicado_em?: string | null
+					criado_em?: string
+					atualizado_em?: string
 				}
 				Relationships: []
 			}

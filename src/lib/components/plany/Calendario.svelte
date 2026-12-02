@@ -79,16 +79,22 @@
 	const abrir = (p: Post) => goto(`${base}/post/${p.id}`);
 	const novo = (dia: string) => goto(`${base}/novo?data=${dia}${cliente ? `&cliente=${cliente}` : ''}`);
 
-	function soltar(dia: string) {
+	async function soltar(dia: string) {
 		const id = arrastando;
 		arrastando = alvo = null;
 		const p = id ? plany.post(id) : undefined;
-		if (!p?.agendado_para) return;
-		const novoHorario = deBrasilia(dia, horaEmBrasilia(p.agendado_para));
+		if (!p?.agendado_para || p.status !== 'agendado' || !plany.podeEditar) return;
+		if (diaEmBrasilia(p.agendado_para) === dia) return;
+		const hora = horaEmBrasilia(p.agendado_para);
+		const novoHorario = deBrasilia(dia, hora);
 		const problema = problemaDoHorario(novoHorario);
 		if (problema) return toast.error(`Não dá para remarcar para ${dia.slice(8)}/${dia.slice(5, 7)}: ${problema.toLowerCase()}`);
-		plany.remarcar(p.id, dia);
-		toast.success(`Remarcado para ${dia.slice(8)}/${dia.slice(5, 7)} às ${horaEmBrasilia(p.agendado_para)}.`);
+		try {
+			await plany.remarcar(p.id, dia);
+			toast.success(`Remarcado para ${dia.slice(8)}/${dia.slice(5, 7)} às ${hora}.`);
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Não deu para remarcar. Tente de novo.');
+		}
 	}
 </script>
 
@@ -147,7 +153,7 @@
 						<h3 class="text-sm font-semibold {dia === hoje ? 'text-brand' : dia < hoje ? 'text-grey' : 'text-navy'}">
 							{rotuloDoDia(dia)}{#if dia === hoje}<span class="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">hoje</span>{/if}
 						</h3>
-						{#if dia >= hoje}
+						{#if dia >= hoje && plany.podeEditar}
 							<button
 								class="-mr-1 inline-flex min-h-9 items-center gap-1 rounded-[var(--radius)] px-2 text-xs font-semibold text-brand hover:bg-brand/5 pointer-coarse:min-h-11"
 								onclick={() => novo(dia)}
@@ -230,7 +236,7 @@
 											? 'text-grey'
 											: 'text-navy'}">{Number(dia.slice(8))}</span
 								>
-								{#if !passado}
+								{#if !passado && plany.podeEditar}
 									<button
 										class="grid size-5 place-items-center rounded text-grey opacity-0 transition-opacity hover:bg-bg hover:text-brand focus:opacity-100 group-hover:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-100"
 										onclick={() => novo(dia)}
@@ -250,7 +256,7 @@
 											? 'opacity-55'
 											: ''} {arrastando === p.id ? 'opacity-40' : ''}"
 										style:border-left-color={st.cor}
-										draggable={p.status === 'agendado'}
+										draggable={p.status === 'agendado' && plany.podeEditar}
 										ondragstart={(e) => {
 											arrastando = p.id;
 											e.dataTransfer?.setData('text/plain', p.id);
@@ -283,7 +289,7 @@
 										}}>+{posts.length - limite} mais</button
 									>
 								{/if}
-								{#if !passado && posts.length === 0}
+								{#if !passado && posts.length === 0 && plany.podeEditar}
 									<button class="min-h-10 flex-1 rounded-[6px]" onclick={() => novo(dia)} aria-label="Criar post neste dia" tabindex="-1"></button>
 								{/if}
 							</div>

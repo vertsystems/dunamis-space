@@ -2,8 +2,15 @@
 	// Criar / Editar post do Plany (roteiro, tela 3). Cliente e conta, tipo, mídias (com a
 	// conferência das regras do Instagram na hora), legenda com contadores, opções avançadas,
 	// data e hora em Brasília e a prévia ao lado. Um post agendado pode ser editado até o robô
-	// começar a publicar: em "Publicando" a edição trava.
-	import { goto } from '$app/navigation';
+	// começar a publicar: em "Publicando" a edição trava (a trava de verdade está no banco).
+	//
+	// Mídias: o arquivo fica no aparelho até gravar. Ao gravar, cada foto nova vira JPEG
+	// (recortada e reduzida, $lib/plany/preparar), cada vídeo sobe como está com uma
+	// miniatura, tudo direto para o bucket, com o andamento na tela. Se a gravação falhar, o
+	// que subiu nesta tentativa é apagado. Os File ficam num Map fora do estado reativo, como
+	// no ARQx: o estado só guarda o que a tela mostra.
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { env } from '$env/dynamic/public';
 	import { onDestroy } from 'svelte';
 	import {
 		ArrowDown,
@@ -14,13 +21,14 @@
 		ExternalLink,
 		GripVertical,
 		History,
+		ImagePlus,
 		Info,
 		Lock,
 		Trash2,
 		Upload,
 		TriangleAlert
 	} from '@lucide/svelte';
-	import { plany, type AcaoDoPost } from '$lib/plany/estado.svelte';
+	import { plany, type AcaoDoPost, type MidiaParaGravar } from '$lib/plany/estado.svelte';
 	import {
 		FOTOS_ACEITAS,
 		LIMITES,
@@ -35,7 +43,6 @@
 		diaEmBrasilia,
 		horaEmBrasilia,
 		nomeDaProporcao,
-		nomeDoArquivo,
 		podeEditar,
 		problemaDoHorario,
 		problemasDaLegenda,
@@ -45,8 +52,10 @@
 		type ConferenciaMidia,
 		type InfoMidia
 	} from '$lib/plany/regras';
-	import { CORES_MINIATURA } from '$lib/plany/exemplo';
-	import type { PostMidia, TipoPost } from '$lib/plany/tipos';
+	import { BUCKET, TETO_DO_BUCKET, caminhoDaCapa, caminhoDaMiniatura, medidasDaFoto, problemaDoTeto } from '$lib/plany/armazenamento';
+	import { enviarArquivo, medirVideo, prepararFoto, quadroDoVideo, type Envio } from '$lib/plany/preparar';
+	import { problemasDaAcao } from '$lib/plany/validar';
+	import type { TipoMidia, TipoPost } from '$lib/plany/tipos';
 	import { Badge, Button, Input, Select, Textarea } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
 	import { ICONE_DO_TIPO } from './icones';
@@ -61,9 +70,35 @@
 
 	// svelte-ignore state_referenced_locally
 	const original = postId ? plany.post(postId) : undefined;
-	const travado = original ? !podeEditar(original.status) : false;
+	const soVer = !plany.podeEditar;
+	const travado = soVer || (original ? !podeEditar(original.status) : false);
 
-	type Item = PostMidia & { nome: string; tamanhoBytes: number; urlLocal: string | null; legivel: boolean };
+	type Item = {
+		id: string;
+		ordem: number;
+		tipo: TipoMidia;
+		/** Já gravada: o que está no bucket. Nova: null até subir. */
+		caminho_arquivo: string | null;
+		url_publica: string | null;
+		miniatura_caminho: string | null;
+		miniatura_url: string | null;
+		largura: number | null;
+		altura: number | null;
+		duracao_seg: number | null;
+		tamanho_bytes: number | null;
+		formato: string | null;
+		nome: string;
+		/** Nova: endereço local do arquivo, para a miniatura e a prévia. */
+		urlLocal: string | null;
+		/** Nova: o navegador conseguiu abrir para medir. */
+		legivel: boolean;
+		/** Nova foto de feed fora da proporção: o recorte escolhido (largura/altura). */
+		recorte: number | null;
+	};
+
+	/** Os arquivos novos, pelo id do item. Fora do estado reativo. */
+	const arquivos = new Map<string, File>();
+	const novo = (i: Item) => arquivos.has(i.id);
 
 	// ------------------------------------------------------------ campos
 	// svelte-ignore state_referenced_locally
@@ -71,7 +106,7 @@
 	let contaId = $state(original?.conta_id ?? '');
 	let tipo = $state<TipoPost>(original?.tipo ?? 'feed_foto');
 	let legenda = $state(original?.legenda ?? '');
-	let colaboradores = $state((original?.colaboradores ?? []).join(', '));
+	let colaboradores = $state((original?.colaboradores ?? []).map((c) => `@${c.replace(/^@/, '')}`).join(', '));
 	let textoAlt = $state(original?.texto_alternativo ?? '');
 	let capaSeg = $state(original?.capa_momento_ms ? original.capa_momento_ms / 1000 : 0);
 	let mostrarNoFeed = $state(original?.mostrar_no_feed ?? true);
@@ -81,10 +116,27 @@
 	let dia = $state(original?.agendado_para ? diaEmBrasilia(original.agendado_para) : (dataInicial ?? amanha));
 	let hora = $state(original?.agendado_para ? horaEmBrasilia(original.agendado_para) : '18:00');
 	let itens = $state<Item[]>(
-		(original?.midias ?? []).map((m) => ({ ...m, nome: `exemplo-${m.ordem}.${m.tipo === 'video' ? 'mp4' : 'jpg'}`, tamanhoBytes: m.tamanho_bytes ?? 0, urlLocal: null, legivel: true }))
+		(original?.midias ?? []).map((m) => ({
+			...m,
+			// a linha de baixo já diz se é foto ou vídeo; o nome curto cabe no celular
+			nome: m.tipo === 'video' ? 'Já enviado' : 'Já enviada',
+			urlLocal: null,
+			legivel: true,
+			recorte: null
+		}))
 	);
+	// capa própria do Reels: a que já está gravada ou uma nova, que sobe ao gravar
+	let capaGravada = $state<{ caminho: string; url: string } | null>(
+		original?.capa_caminho && original.capa_url ? { caminho: original.capa_caminho, url: original.capa_url } : null
+	);
+	let capaNova = $state<{ nome: string; urlLocal: string } | null>(null);
+	let capaArquivo: File | null = null;
+
 	let tentou = $state(false);
 	let arrastado = $state<number | null>(null);
+	let salvando = $state(false);
+	let etapa = $state<string | null>(null);
+	let andamento = $state<number | null>(null);
 
 	const contasDoCliente = $derived(plany.contas.filter((c) => c.cliente_id === cliente));
 	const conta = $derived(plany.conta(contaId));
@@ -97,13 +149,40 @@
 	});
 
 	// ------------------------------------------------------------ mídias
+	/** O recorte só vale para foto de feed e de carrossel. */
+	const recorteDe = (i: Item) => (tipo === 'feed_foto' || tipo === 'carrossel' ? i.recorte : null);
+
+	/** Como a mídia vai sair: a foto nova já convertida em JPEG, recortada e reduzida. */
+	function medidas(i: Item) {
+		if (novo(i) && i.tipo === 'imagem' && i.largura && i.altura) return medidasDaFoto(i.largura, i.altura, tipo, recorteDe(i)).saida;
+		return { largura: i.largura ?? 0, altura: i.altura ?? 0 };
+	}
 	function info(i: Item): InfoMidia {
-		return { nome: i.nome, tipo: i.tipo, formato: i.formato ?? '', tamanhoBytes: i.tamanhoBytes, largura: i.largura ?? 0, altura: i.altura ?? 0, duracaoSeg: i.duracao_seg };
+		const m = medidas(i);
+		const fotoNova = novo(i) && i.tipo === 'imagem';
+		return {
+			nome: i.nome,
+			tipo: i.tipo,
+			formato: fotoNova ? 'image/jpeg' : (i.formato ?? ''),
+			// a foto nova é comprimida até caber nos 8 MB ao subir
+			tamanhoBytes: fotoNova ? 0 : (i.tamanho_bytes ?? 0),
+			largura: m.largura,
+			altura: m.altura,
+			duracaoSeg: i.duracao_seg
+		};
 	}
 	function conferencia(i: Item): ConferenciaMidia {
+		if (!i.legivel && i.tipo === 'imagem')
+			return {
+				bloqueios: ['Este navegador não abre esta foto (HEIC só abre no Safari). Exporte como JPEG ou PNG e envie de novo.'],
+				avisos: [],
+				recortar: false
+			};
 		if (!i.legivel)
-			return { bloqueios: [], avisos: ['Este navegador não abre o arquivo para medir. O servidor confere no upload.'], recortar: false };
-		return conferirMidia(info(i), tipo);
+			return { bloqueios: [], avisos: ['Este navegador não conseguiu medir o vídeo. Confira duração e tamanho antes de agendar.'], recortar: false };
+		const c = conferirMidia(info(i), tipo);
+		const teto = novo(i) ? problemaDoTeto(i.tamanho_bytes) : null;
+		return teto ? { ...c, bloqueios: [...c.bloqueios, teto] } : c;
 	}
 	const conferencias = $derived(itens.map(conferencia));
 
@@ -113,35 +192,31 @@
 		const formato = f.type || (video ? (ext === 'mov' ? 'video/quicktime' : 'video/mp4') : ext === 'heic' || ext === 'heif' ? 'image/heic' : `image/${ext}`);
 		const id = crypto.randomUUID();
 		const urlLocal = URL.createObjectURL(f);
+		arquivos.set(id, f);
 		const item: Item = {
 			id,
-			post_id: original?.id ?? '',
 			ordem: 0,
 			tipo: video ? 'video' : 'imagem',
+			caminho_arquivo: null,
 			url_publica: null,
+			miniatura_caminho: null,
+			miniatura_url: null,
 			largura: null,
 			altura: null,
 			duracao_seg: null,
 			tamanho_bytes: f.size,
 			formato,
 			nome: f.name,
-			tamanhoBytes: f.size,
 			urlLocal,
 			legivel: true,
-			cor: CORES_MINIATURA[itens.length % CORES_MINIATURA.length]
+			recorte: null
 		};
 		try {
 			if (video) {
-				const v = document.createElement('video');
-				v.preload = 'metadata';
-				v.src = urlLocal;
-				await new Promise((ok, falha) => {
-					v.onloadedmetadata = ok;
-					v.onerror = falha;
-				});
-				Object.assign(item, { largura: v.videoWidth, altura: v.videoHeight, duracao_seg: Math.round(v.duration * 10) / 10 });
+				const v = await medirVideo(urlLocal);
+				Object.assign(item, { largura: v.largura, altura: v.altura, duracao_seg: v.duracao });
 			} else {
-				const b = await createImageBitmap(f);
+				const b = await createImageBitmap(f, { imageOrientation: 'from-image' });
 				Object.assign(item, { largura: b.width, altura: b.height });
 				b.close();
 			}
@@ -151,12 +226,17 @@
 		return item;
 	}
 
+	function soltarItem(i: Item) {
+		if (i.urlLocal) URL.revokeObjectURL(i.urlLocal);
+		arquivos.delete(i.id);
+	}
+
 	async function adicionar(lista: FileList | File[] | null) {
-		if (!lista?.length) return;
-		const arquivos = [...lista];
-		const cabem = regra.maxItens === 1 ? 1 : arquivos.length;
-		if (regra.maxItens === 1 && itens.length) itens.forEach((i) => i.urlLocal && URL.revokeObjectURL(i.urlLocal));
-		const novos = await Promise.all(arquivos.slice(0, cabem).map(ler));
+		if (!lista?.length || travado) return;
+		const escolhidos = [...lista];
+		const cabem = regra.maxItens === 1 ? 1 : escolhidos.length;
+		const novos = await Promise.all(escolhidos.slice(0, cabem).map(ler));
+		if (regra.maxItens === 1) itens.forEach(soltarItem);
 		itens = (regra.maxItens === 1 ? novos : [...itens, ...novos]).map((m, i) => ({ ...m, ordem: i + 1 }));
 	}
 
@@ -168,20 +248,52 @@
 		itens = lista.map((x, i) => ({ ...x, ordem: i + 1 }));
 	}
 	function remover(i: number) {
-		const m = itens[i];
-		if (m.urlLocal) URL.revokeObjectURL(m.urlLocal);
+		soltarItem(itens[i]);
 		itens = itens.filter((_, j) => j !== i).map((x, j) => ({ ...x, ordem: j + 1 }));
 	}
-	/** Recorte pelo centro: na prévia só muda a medida (o corte de verdade vem com o upload). */
-	function recortar(i: number, proporcao: number) {
+
+	/**
+	 * Recorte pelo centro, feito ao subir. Foto já gravada é baixada de novo e passa a ser
+	 * uma foto nova (a antiga sai do bucket quando o post for gravado).
+	 */
+	async function recortar(i: number, proporcao: number) {
 		const m = itens[i];
-		if (!m.largura || !m.altura) return;
-		const r = m.largura / m.altura;
-		const [l, a] = r > proporcao ? [Math.round(m.altura * proporcao), m.altura] : [m.largura, Math.round(m.largura / proporcao)];
-		itens[i] = { ...m, largura: l, altura: a };
-		toast.info(`Recortada em ${nomeDaProporcao(l, a)}, pelo centro.`);
+		if (!novo(m)) {
+			if (!m.url_publica) return;
+			try {
+				const r = await fetch(m.url_publica);
+				if (!r.ok) throw new Error();
+				const f = new File([await r.blob()], `foto-${m.ordem}.jpg`, { type: 'image/jpeg' });
+				const nova = await ler(f);
+				itens[i] = { ...nova, ordem: m.ordem, nome: 'Recortada agora', recorte: proporcao };
+			} catch {
+				return toast.error('Não deu para abrir a foto gravada. Envie o arquivo de novo.');
+			}
+		} else {
+			itens[i] = { ...m, recorte: proporcao };
+		}
+		const s = medidas(itens[i]);
+		toast.info(`Sai recortada em ${nomeDaProporcao(s.largura, s.altura)}, pelo centro.`);
 	}
-	onDestroy(() => itens.forEach((i) => i.urlLocal && URL.revokeObjectURL(i.urlLocal)));
+
+	function escolherCapa(lista: FileList | null) {
+		const f = lista?.[0];
+		if (!f) return;
+		if (capaNova) URL.revokeObjectURL(capaNova.urlLocal);
+		capaArquivo = f;
+		capaNova = { nome: f.name, urlLocal: URL.createObjectURL(f) };
+	}
+	function tirarCapa() {
+		if (capaNova) URL.revokeObjectURL(capaNova.urlLocal);
+		capaNova = null;
+		capaArquivo = null;
+		capaGravada = null;
+	}
+
+	onDestroy(() => {
+		itens.forEach(soltarItem);
+		if (capaNova) URL.revokeObjectURL(capaNova.urlLocal);
+	});
 
 	// ------------------------------------------------------------ conferência geral
 	const contagem = $derived(contarLegenda(legenda));
@@ -189,51 +301,163 @@
 	const quando = $derived(deBrasilia(dia, hora));
 	const erroHorario = $derived(problemaDoHorario(quando));
 
+	const paraConferir = $derived({
+		cliente_id: cliente,
+		conta_id: contaId,
+		tipo,
+		legenda: regra.legenda ? legenda : '',
+		colaboradores: regra.colaboradores ? listaColab : [],
+		texto_alternativo: regra.textoAlternativo && textoAlt.trim() ? textoAlt.trim() : null,
+		midias: itens.map(info)
+	});
+	/** Tudo o que impede de agendar (a mesma conferência do servidor) e o que só a tela vê. */
 	const problemas = $derived.by(() => {
-		const p: string[] = [];
-		if (!cliente) p.push('Escolha o cliente.');
-		else if (!contaId) p.push('Escolha a conta do Instagram.');
-		p.push(...problemasDoConjunto(itens.length, tipo));
-		conferencias.forEach((c, i) => c.bloqueios.forEach((b) => p.push(`Mídia ${i + 1}: ${b}`)));
-		if (regra.legenda) p.push(...problemasDaLegenda(legenda));
-		p.push(...problemasDosColaboradores(listaColab, tipo));
-		if (regra.textoAlternativo && [...textoAlt].length > LIMITES.textoAlternativo)
-			p.push(`O texto alternativo passa de ${LIMITES.textoAlternativo.toLocaleString('pt-BR')} caracteres.`);
-		if (conta && (conta.status === 'desconectada' || conta.status === 'erro')) p.push(`@${conta.usuario} está desconectada: reconecte antes de agendar.`);
+		const p = problemasDaAcao('publicar', paraConferir, conta, null);
+		conferencias.forEach((c, i) => {
+			if (!itens[i].legivel) c.bloqueios.forEach((b) => p.push(`Mídia ${i + 1}: ${b}`));
+		});
 		return p;
 	});
 
-	function salvar(acao: AcaoDoPost) {
+	async function sessaoDeEnvio(): Promise<Envio> {
+		const { data } = (await plany.supabase?.auth.getSession()) ?? { data: { session: null } };
+		const token = data.session?.access_token;
+		if (!token) throw new Error('Sua sessão expirou. Entre de novo para enviar as mídias.');
+		return { urlDoSupabase: env.PUBLIC_SUPABASE_URL, chavePublica: env.PUBLIC_SUPABASE_ANON_KEY, token };
+	}
+
+	async function salvar(acao: AcaoDoPost) {
+		if (salvando || travado) return;
 		tentou = true;
-		if (!cliente || !contaId) return toast.error(!cliente ? 'Escolha o cliente.' : 'Escolha a conta do Instagram.');
-		if (acao !== 'rascunho') {
-			if (problemas.length) return toast.error(problemas[0]);
-			if (acao === 'agendar' && erroHorario) return toast.error(erroHorario);
+		const lista = acao === 'rascunho' ? problemasDaAcao('rascunho', paraConferir, conta, null) : [...problemas];
+		if (acao === 'agendar' && erroHorario) lista.push(erroHorario);
+		if (lista.length) return toast.error(lista[0]);
+
+		salvando = true;
+		const enviados: string[] = [];
+		try {
+			const novos = itens.filter(novo).length + (capaArquivo && tipo === 'reels' ? 1 : 0);
+			let n = 0;
+			const envio = novos ? await sessaoDeEnvio() : null;
+			const subir = async (caminho: string, arquivo: Blob, formato: string, rotulo: string) => {
+				etapa = rotulo;
+				andamento = 0;
+				await enviarArquivo(envio!, caminho, arquivo, formato, (x) => (andamento = x));
+				enviados.push(caminho);
+				andamento = null;
+			};
+
+			const midias: MidiaParaGravar[] = [];
+			for (const i of itens) {
+				const f = arquivos.get(i.id);
+				if (!f) {
+					midias.push({
+						id: i.id,
+						tipo: i.tipo,
+						caminho_arquivo: i.caminho_arquivo!,
+						miniatura_caminho: i.miniatura_caminho,
+						largura: i.largura,
+						altura: i.altura,
+						duracao_seg: i.duracao_seg,
+						tamanho_bytes: i.tamanho_bytes,
+						formato: i.formato
+					});
+					continue;
+				}
+				n++;
+				// nome novo a cada tentativa: se a anterior falhou no meio, não colide
+				const id = crypto.randomUUID();
+				if (i.tipo === 'imagem') {
+					etapa = `Preparando a foto ${n} de ${novos}…`;
+					const foto = await prepararFoto(f, tipo, recorteDe(i));
+					await subir(`${id}.jpg`, foto.arquivo, 'image/jpeg', `Enviando ${n} de ${novos}…`);
+					midias.push({ id, tipo: 'imagem', caminho_arquivo: `${id}.jpg`, miniatura_caminho: null, largura: foto.largura, altura: foto.altura, duracao_seg: null, tamanho_bytes: foto.arquivo.size, formato: 'image/jpeg' });
+				} else {
+					const formato = i.formato === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
+					const caminho = `${id}.${formato === 'video/quicktime' ? 'mov' : 'mp4'}`;
+					await subir(caminho, f, formato, `Enviando o vídeo ${n} de ${novos}…`);
+					let mini: string | null = null;
+					const quadro = await quadroDoVideo(i.urlLocal!, tipo === 'reels' ? capaSeg || 1 : 1);
+					if (quadro) {
+						mini = caminhoDaMiniatura(id);
+						await subir(mini, quadro, 'image/jpeg', 'Enviando a miniatura…');
+					}
+					midias.push({ id, tipo: 'video', caminho_arquivo: caminho, miniatura_caminho: mini, largura: i.largura, altura: i.altura, duracao_seg: i.duracao_seg, tamanho_bytes: f.size, formato });
+				}
+			}
+
+			let capa_caminho = tipo === 'reels' ? (capaGravada?.caminho ?? null) : null;
+			if (tipo === 'reels' && capaArquivo) {
+				n++;
+				etapa = 'Preparando a capa…';
+				const foto = await prepararFoto(capaArquivo, 'capa', null);
+				capa_caminho = caminhoDaCapa(crypto.randomUUID());
+				await subir(capa_caminho, foto.arquivo, 'image/jpeg', 'Enviando a capa…');
+			}
+
+			etapa = 'Gravando…';
+			const id = await plany.salvar(
+				acao,
+				{
+					cliente_id: cliente,
+					conta_id: contaId,
+					tipo,
+					legenda: regra.legenda ? legenda : '',
+					colaboradores: regra.colaboradores ? listaColab.map((c) => c.replace(/^@/, '')) : [],
+					texto_alternativo: regra.textoAlternativo && textoAlt.trim() ? textoAlt.trim() : null,
+					capa_caminho,
+					capa_momento_ms: tipo === 'reels' ? Math.round(capaSeg * 1000) : null,
+					mostrar_no_feed: mostrarNoFeed,
+					agendado_para: quando?.toISOString() ?? null
+				},
+				midias,
+				original?.id
+			);
+			enviados.length = 0;
+			const textos: Record<AcaoDoPost, string> = {
+				rascunho: 'Rascunho salvo.',
+				agendar: `Agendado para ${dia.slice(8)}/${dia.slice(5, 7)} às ${hora}.`,
+				publicar: 'Na fila do robô: ele publica em até 1 minuto (em simulação).'
+			};
+			toast.success(textos[acao]);
+			salvando = false;
+			goto(acao === 'publicar' ? `${base}/fila` : acao === 'rascunho' ? `${base}/post/${id}` : base);
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Não deu para gravar. Tente de novo.');
+		} finally {
+			// o que subiu nesta tentativa e não ficou em post nenhum sai do bucket (a faxina
+			// diária pega o que escapar daqui)
+			if (enviados.length) plany.supabase?.storage.from(BUCKET).remove(enviados).catch(() => {});
+			salvando = false;
+			etapa = null;
+			andamento = null;
 		}
-		const post = plany.salvar(
-			{
-				cliente_id: cliente,
-				conta_id: contaId,
-				tipo,
-				legenda: regra.legenda ? legenda : '',
-				colaboradores: regra.colaboradores ? listaColab : [],
-				texto_alternativo: regra.textoAlternativo && textoAlt.trim() ? textoAlt.trim() : null,
-				capa_momento_ms: tipo === 'reels' ? Math.round(capaSeg * 1000) : null,
-				mostrar_no_feed: mostrarNoFeed,
-				agendado_para: quando?.toISOString() ?? null,
-				midias: itens.map(({ nome: _n, tamanhoBytes: _t, urlLocal: _u, legivel: _l, ...m }) => ({ ...m }))
-			},
-			acao,
-			original?.id
-		);
-		const textos: Record<AcaoDoPost, string> = {
-			rascunho: 'Rascunho salvo.',
-			agendar: `Agendado para ${dia.slice(8)}/${dia.slice(5, 7)} às ${hora}.`,
-			publicar: 'Enviado ao robô: em instantes ele publica (na prévia, de mentira).'
-		};
-		toast.success(textos[acao]);
-		goto(acao === 'publicar' ? `${base}/fila` : base);
-		return post;
+	}
+
+	beforeNavigate(({ cancel, willUnload }) => {
+		if (salvando && (willUnload || !confirm('As mídias ainda estão subindo. Sair agora e perder o envio?'))) cancel();
+	});
+
+	async function duplicarEste() {
+		if (!original || salvando) return;
+		try {
+			const id = await plany.duplicar(original.id);
+			toast.success('Cópia criada como rascunho.');
+			goto(`${base}/post/${id}`);
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Não deu para duplicar.');
+		}
+	}
+	async function cancelarEste() {
+		if (!original || salvando) return;
+		if (!confirm('Cancelar este post? Ele sai da fila e não volta. Para usar de novo, só duplicando.')) return;
+		try {
+			await plany.cancelar(original.id);
+			toast.success('Post cancelado.');
+			goto(base);
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Não deu para cancelar.');
+		}
 	}
 
 	const mb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -242,8 +466,10 @@
 	);
 </script>
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-	<div class="space-y-4">
+<!-- grid-cols-[minmax(0,1fr)] no celular: a coluna sem modelo crescia até o maior conteúdo e
+     passava da tela (63 px num carrossel com 10 mídias, medido em 02/12/2026). -->
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+	<div class="min-w-0 space-y-4">
 		{#if original}
 			<div class="flex flex-wrap items-center gap-2">
 				<Badge tone={STATUS_POST[original.status].tom}>{STATUS_POST[original.status].rotulo}</Badge>
@@ -252,33 +478,25 @@
 				{/if}
 				<span class="flex-1"></span>
 				<Button variant="ghost" size="sm" onclick={() => (plany.historicoDe = original.id)}><History size={15} /> Histórico</Button>
-				<Button
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						const c = plany.duplicar(original.id);
-						if (c) goto(`${base}/post/${c.id}`);
-						toast.success('Cópia criada como rascunho.');
-					}}><Copy size={15} /> Duplicar</Button
-				>
+				{#if !soVer}
+					<Button variant="ghost" size="sm" disabled={salvando} onclick={duplicarEste}><Copy size={15} /> Duplicar</Button>
+				{/if}
 				{#if !travado}
-					<Button
-						variant="ghost"
-						size="sm"
-						onclick={() => {
-							plany.cancelar(original.id);
-							toast.success('Post cancelado.');
-							goto(base);
-						}}><Ban size={15} /> Cancelar post</Button
-					>
+					<Button variant="ghost" size="sm" disabled={salvando} onclick={cancelarEste}><Ban size={15} /> Cancelar post</Button>
 				{/if}
 			</div>
 			{#if original.status === 'erro' && original.erro_mensagem}
 				<p class="flex items-start gap-2 rounded-[var(--radius)] bg-brand-danger/10 px-3 py-2 text-sm text-[#b42318]">
 					<TriangleAlert size={16} class="mt-0.5 shrink-0" /><span><strong>Não publicou:</strong> {original.erro_mensagem} Corrija e agende de novo.</span>
 				</p>
+			{:else if original.status === 'agendado' && original.proxima_tentativa_em}
+				<p class="flex items-start gap-2 rounded-[var(--radius)] bg-brand-amber/12 px-3 py-2 text-sm text-[#7a5310]">
+					<TriangleAlert size={16} class="mt-0.5 shrink-0" /><span
+						><strong>A {original.tentativas}ª tentativa falhou.</strong> {original.erro_mensagem ?? ''} O robô tenta de novo às {horaEmBrasilia(original.proxima_tentativa_em)}.</span
+					>
+				</p>
 			{/if}
-			{#if travado}
+			{#if travado && !soVer}
 				<p class="flex items-start gap-2 rounded-[var(--radius)] bg-bg px-3 py-2 text-sm text-slate">
 					<Lock size={16} class="mt-0.5 shrink-0" />
 					{original.status === 'publicando'
@@ -289,8 +507,14 @@
 				</p>
 			{/if}
 		{/if}
+		{#if soVer}
+			<p class="flex items-start gap-2 rounded-[var(--radius)] bg-bg px-3 py-2 text-sm text-slate">
+				<Lock size={16} class="mt-0.5 shrink-0" />Você pode ver os posts do Plany, mas não criar nem editar. Quem libera é a tela de Permissões.
+			</p>
+		{/if}
 
-		<fieldset disabled={travado} class="space-y-4 disabled:opacity-70">
+		<!-- min-w-0: o fieldset nasce com largura mínima igual ao maior conteúdo e passava da tela -->
+		<fieldset disabled={travado} class="min-w-0 space-y-4 disabled:opacity-70">
 			<!-- 1. Cliente e conta -->
 			<section class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-xs">
 				<h2 class="mb-3 text-sm font-semibold text-navy">1. Cliente e conta</h2>
@@ -357,7 +581,8 @@
 					<span class="hidden text-sm font-medium text-navy pointer-coarse:inline">Toque para escolher {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'}</span>
 					<span class="text-xs text-grey">
 						{regra.aceita.includes('imagem') ? 'Fotos viram JPEG sRGB e ganham nome simples no upload.' : ''}
-						{tipo === 'story_video' ? 'Story: 3 a 60 s, até 100 MB.' : tipo === 'reels' ? 'Reels: 3 s a 15 min, até 300 MB.' : ''}
+						{tipo === 'story_video' ? 'Story: de 3 a 60 s.' : tipo === 'reels' ? 'Reels: de 3 s a 15 min.' : ''}
+						{regra.aceita.includes('video') ? `Vídeo de até ${TETO_DO_BUCKET / 1024 / 1024} MB por arquivo.` : ''}
 					</span>
 					<input type="file" class="sr-only" accept={aceitar} multiple={tipo === 'carrossel'} onchange={(e) => adicionar((e.currentTarget as HTMLInputElement).files)} />
 				</label>
@@ -366,6 +591,8 @@
 					<ul class="mt-3 space-y-2">
 						{#each itens as m, i (m.id)}
 							{@const c = conferencias[i]}
+							{@const miniatura = m.urlLocal ?? (m.tipo === 'imagem' ? m.url_publica : m.miniatura_url)}
+							{@const saida = medidas(m)}
 							<li
 								class="rounded-[var(--radius)] border border-grey-200 p-2 {arrastado === i ? 'opacity-50' : ''}"
 								draggable={tipo === 'carrossel'}
@@ -380,20 +607,24 @@
 								<div class="flex items-center gap-2">
 									{#if tipo === 'carrossel'}<GripVertical size={16} class="shrink-0 cursor-grab text-grey" />{/if}
 									<span class="w-4 shrink-0 text-right text-xs font-bold tabular-nums text-grey">{m.ordem}</span>
-									<span class="size-11 shrink-0 overflow-hidden rounded-[6px]" style:background={m.urlLocal ? '#000' : m.cor}>
-										{#if m.urlLocal && m.tipo === 'imagem'}<img src={m.urlLocal} alt="" class="size-full object-cover" />{/if}
-										{#if m.urlLocal && m.tipo === 'video'}<!-- svelte-ignore a11y_media_has_caption --><video src={m.urlLocal} class="size-full object-cover" muted></video>{/if}
+										<span class="size-11 shrink-0 overflow-hidden rounded-[6px] bg-navy">
+										{#if m.urlLocal && m.tipo === 'video'}<!-- svelte-ignore a11y_media_has_caption --><video src={m.urlLocal} class="size-full object-cover" muted playsinline></video>
+										{:else if miniatura}<img src={miniatura} alt="" class="size-full object-cover" />{/if}
 									</span>
 									<div class="min-w-0 flex-1">
 										<p class="truncate text-sm text-navy" title={m.nome}>{m.nome}</p>
 										<p class="text-xs text-grey">
 											{m.tipo === 'video' ? 'Vídeo' : 'Foto'}
-											{#if m.largura && m.altura}· {m.largura}×{m.altura} ({nomeDaProporcao(m.largura, m.altura)}){/if}
+											{#if saida.largura && saida.altura}· {saida.largura}×{saida.altura} ({nomeDaProporcao(saida.largura, saida.altura)}){/if}
 											{#if m.duracao_seg}· {m.duracao_seg.toLocaleString('pt-BR')} s{/if}
-											{#if m.tamanhoBytes}· {mb(m.tamanhoBytes)}{/if}
+											{#if m.tamanho_bytes}· {mb(m.tamanho_bytes)}{/if}
 										</p>
-										{#if m.urlLocal}
-											<p class="text-xs text-grey">Sobe como <code class="text-slate">{nomeDoArquivo(m.id, m.tipo === 'imagem' ? 'image/jpeg' : (m.formato ?? ''))}</code></p>
+										{#if novo(m) && m.legivel}
+											<p class="text-xs text-grey">
+												{m.tipo === 'imagem'
+													? `Sobe como JPEG com nome simples${recorteDe(m) ? ', recortada pelo centro' : ''}${m.largura !== saida.largura && !recorteDe(m) ? `, reduzida de ${m.largura}×${m.altura}` : ''}.`
+													: 'Sobe como está, com nome simples.'}
+											</p>
 										{/if}
 									</div>
 									{#if tipo === 'carrossel'}
@@ -479,7 +710,18 @@
 									<input id="capa" type="range" min="0" max={Math.max(1, itens[0]?.duracao_seg ?? 30)} step="0.5" bind:value={capaSeg} class="flex-1 accent-[var(--color-brand)]" />
 									<span class="w-14 text-right text-sm tabular-nums text-slate">{capaSeg.toLocaleString('pt-BR')} s</span>
 								</div>
-								<p class="mt-1 text-xs text-grey">Ou mande uma imagem própria para a capa (JPEG, 9:16) — entra com o upload de verdade.</p>
+								<p class="mt-1 text-xs text-grey">Ou use uma imagem própria (fica melhor em 9:16). Ela vira JPEG ao subir.</p>
+								<div class="mt-2 flex flex-wrap items-center gap-2">
+									{#if capaNova || capaGravada}
+										<img src={capaNova?.urlLocal ?? capaGravada?.url} alt="Capa escolhida" class="h-16 w-9 rounded-[4px] object-cover" />
+										<span class="min-w-0 flex-1 truncate text-xs text-slate">{capaNova ? capaNova.nome : 'Capa já enviada'}</span>
+										<Button variant="ghost" size="sm" onclick={tirarCapa}>Tirar capa</Button>
+									{/if}
+									<label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] border border-grey-200 px-3 py-1.5 text-xs font-semibold text-navy hover:border-brand hover:text-brand pointer-coarse:min-h-11">
+										<ImagePlus size={14} />{capaNova || capaGravada ? 'Trocar a capa' : 'Escolher imagem de capa'}
+										<input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,.heic,.heif" onchange={(e) => escolherCapa((e.currentTarget as HTMLInputElement).files)} />
+									</label>
+								</div>
 							</div>
 							<label class="flex items-center gap-2 text-sm text-navy pointer-coarse:min-h-11">
 								<input type="checkbox" bind:checked={mostrarNoFeed} class="size-4 accent-[var(--color-brand)]" /> Mostrar o Reels também no feed
@@ -520,10 +762,20 @@
 			     (que cobria o "Agendar", no canto de baixo à direita) e, no celular, tomava duas linhas
 			     da tela. No celular "Agendar" vem em cima, com a largura toda. -->
 			<div class="grid grid-cols-2 gap-2 border-t border-grey-200 py-3 md:flex md:flex-wrap md:justify-end lg:sticky lg:bottom-0 lg:z-10 lg:-mx-1 lg:bg-bg/95 lg:px-1 lg:backdrop-blur">
-				<Button variant="ghost" onclick={() => goto(base)} class="max-md:order-4 max-md:col-span-2">Voltar</Button>
-				<Button variant="secondary" onclick={() => salvar('rascunho')} class="max-md:order-2">Salvar rascunho</Button>
-				<Button variant="secondary" onclick={() => salvar('publicar')} class="max-md:order-3">Publicar agora</Button>
-				<Button onclick={() => salvar('agendar')} class="max-md:order-1 max-md:col-span-2">Agendar</Button>
+				{#if etapa}
+					<!-- andamento do envio: a foto preparando, o vídeo subindo (com a porcentagem) -->
+					<div class="col-span-2 flex min-w-0 items-center gap-2 text-xs text-slate md:mr-auto md:max-w-sm md:flex-1" role="status" aria-live="polite">
+						<span class="shrink-0">{etapa}</span>
+						{#if andamento !== null}
+							<span class="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-grey-200"><span class="block h-full bg-brand transition-[width]" style:width="{Math.round(andamento * 100)}%"></span></span>
+							<span class="w-9 shrink-0 text-right tabular-nums">{Math.round(andamento * 100)}%</span>
+						{/if}
+					</div>
+				{/if}
+				<Button variant="ghost" onclick={() => goto(base)} disabled={salvando} class="max-md:order-4 max-md:col-span-2">Voltar</Button>
+				<Button variant="secondary" onclick={() => salvar('rascunho')} disabled={salvando} class="max-md:order-2">Salvar rascunho</Button>
+				<Button variant="secondary" onclick={() => salvar('publicar')} disabled={salvando} class="max-md:order-3">Publicar agora</Button>
+				<Button onclick={() => salvar('agendar')} loading={salvando} class="max-md:order-1 max-md:col-span-2">Agendar</Button>
 			</div>
 		{/if}
 	</div>
@@ -535,7 +787,7 @@
 			usuario={conta?.usuario ?? 'conta'}
 			foto={conta?.foto_url ?? null}
 			{tipo}
-			midias={itens.map((m) => ({ id: m.id, tipo: m.tipo, largura: m.largura, altura: m.altura, cor: m.cor, urlLocal: m.urlLocal }))}
+			midias={itens.map((m) => ({ id: m.id, tipo: m.tipo, ...medidas(m), urlLocal: m.urlLocal ?? m.url_publica }))}
 			legenda={regra.legenda ? legenda : ''}
 			colaboradores={regra.colaboradores ? listaColab : []}
 			{mostrarNoFeed}

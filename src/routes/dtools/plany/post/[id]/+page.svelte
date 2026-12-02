@@ -20,7 +20,7 @@
 		<EditorPost postId={post.id} />
 	{/key}
 {:else}
-	<EmptyState icon="calendar" title="Post não encontrado" description="Na prévia os posts somem ao recarregar a página. Volte ao calendário.">
+	<EmptyState icon="calendar" title="Post não encontrado" description="Ele pode ter sido apagado, ou é um post publicado ou cancelado há mais de 6 meses.">
 		<a href="/dtools/plany" class="text-sm font-semibold text-brand">Ir para o calendário</a>
 	</EmptyState>
 {/if}

@@ -1,12 +1,13 @@
 <script lang="ts">
-	// A miniatura do post: a primeira mídia (na prévia, um degradê no lugar da foto) com o
-	// ícone do tipo por cima.
+	// A miniatura do post: a primeira mídia (a foto, ou o quadro do vídeo) com o ícone do
+	// tipo por cima. Sem imagem (vídeo que o navegador não conseguiu fotografar), um degradê.
 	import { ICONE_DO_TIPO } from './icones';
 	import type { Post } from '$lib/plany/tipos';
 
 	let { post, tamanho = 32, icone = true }: { post: Pick<Post, 'tipo' | 'midias'>; tamanho?: number; icone?: boolean } = $props();
 
 	const primeira = $derived([...post.midias].sort((a, b) => a.ordem - b.ordem)[0]);
+	const imagem = $derived(primeira ? (primeira.tipo === 'imagem' ? primeira.url_publica : primeira.miniatura_url) : null);
 	const Ico = $derived(ICONE_DO_TIPO[post.tipo]);
 </script>
 
@@ -14,10 +15,10 @@
 	class="relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] bg-bg text-white"
 	style:width="{tamanho}px"
 	style:height="{tamanho}px"
-	style:background={primeira?.url_publica ? undefined : primeira?.cor}
+	style:background={imagem ? undefined : 'linear-gradient(135deg,#c4b5fd,#1e3a8a)'}
 >
-	{#if primeira?.url_publica && primeira.tipo === 'imagem'}
-		<img src={primeira.url_publica} alt="" class="size-full object-cover" />
+	{#if imagem}
+		<img src={imagem} alt="" loading="lazy" class="size-full object-cover" />
 	{/if}
 	{#if icone}
 		<span class="absolute grid place-items-center rounded-full bg-black/35 p-[3px]">

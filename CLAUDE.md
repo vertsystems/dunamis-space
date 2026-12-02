@@ -85,10 +85,10 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | Login e rotas públicas | `src/hooks.server.ts` (`publicRoute`) |
 | Tipos do banco | `src/lib/database.types.ts` (`npm run tipos`) |
 | DMetric | `src/lib/dmetric/`; coleta pelo `dm.js` em `/api/dm`; botões do PageLinks em `/api/dmetric/botoes` (webhook com segredo próprio); tabelas `dmetric_*`, com dezenas de milhares de linhas |
-| Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `tipos.ts` com a interface `Publicador`, `publicadorSimulado.ts`), telas em `src/lib/components/plany/`. Ver "Plany" abaixo |
+| Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `validar.ts`, `robo.ts`, `tipos.ts` com a interface `Publicador`), telas em `src/lib/components/plany/`, gravação em `/dtools/plany/acoes`, robô em `/api/plany/robo`. Ver "Plany" abaixo |
 | ARQx | juntar, comprimir e converter PDF e imagem, em `/dtools/arqx` (módulo `arqx`). Motores em `src/lib/arqx/`, telas em `src/lib/components/arqx/` (as quatro em `telas/`, com a `Moldura.svelte` comum). Ver "ARQx" abaixo |
 | CRM | o módulo Comercial (`/comercial`) |
-| Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS e do Pag's Up, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia; o que precisa rodar a cada minuto não cabe aqui |
+| Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS, do Pag's Up e do Plany, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia. O que roda a cada minuto (o robô do Plany) está no pg_cron do Supabase (`select * from cron.job`) |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
 | Responsividade | `docs/RESPONSIVO.md`; a moldura (sidebar, gaveta, topo) em `src/routes/+layout.svelte`, as regras globais de toque em `src/lib/styles/app.scss` |
 
@@ -98,19 +98,36 @@ Agendador de posts do Instagram, montado a partir do roteiro "Módulo de Agendam
 (Instagram)" que o Bruno mandou em 30/11/2026. Fase 1 é simulação (publicador de mentira); Fase 2
 liga a API oficial da Meta.
 
-- **Situação em 30/11/2026:** o painel está no ar como prévia (calendário, fila, criar e editar,
-  contas, histórico), com os clientes reais e posts de exemplo guardados só no navegador
-  (`src/lib/plany/exemplo.ts` e `estado.svelte.ts`). Ainda não há tabela, upload nem robô. O plano
-  dessa parte (tabelas `plany_*`, fotos convertidas em JPEG no navegador, vídeo direto para o
-  Storage, robô a cada minuto pelo `pg_cron` + `pg_net` do Supabase chamando uma rota com segredo)
-  espera a aprovação do Bruno
+- **Situação em 02/12/2026:** Fase 1 inteira no ar. Banco, mídias e robô de verdade, publicando
+  só pelo Publicador Simulado. Falta a Fase 2 (app na Meta, login oficial, Publicador Instagram)
+- **Banco (migration 0114):** `plany_contas`, `plany_posts`, `plany_midias`, `plany_eventos` (o
+  histórico) e `plany_contas_chaves` (chave da Fase 2, RLS sem regra: só o servidor lê). Gravar post
+  é `plany_salvar_post` e as ações da fila são `plany_acao`: as duas travam edição em "Publicando" e
+  horário em cima da hora. Quem fez cada ação sai do login, por gatilho; evento sem autor é o robô.
+  Nome e logo do cliente vêm por `plany_clientes()`, porque quem tem só o Plany não lê o cadastro
+- **Telas** gravam por `/dtools/plany/acoes`, que confere as regras de novo (`validar.ts`, as
+  mesmas da tela) e recarrega com `invalidate('plany:dados')`
+- **Mídias:** sobem direto do navegador para o bucket público `plany-midias` (`preparar.ts`). A
+  foto vira JPEG sRGB, recortada e reduzida; o vídeo sobe como está, com uma miniatura. O nome é
+  `<uuid>.jpg`/`.mp4`/`.mov`. **Teto de 50 MB por arquivo**, o do plano atual do Supabase (medido em
+  02/12/2026), abaixo dos 100 MB do Story e dos 300 MB do Reels. Subir pede o plano pago e mudar
+  `TETO_DO_BUCKET` e o `file_size_limit` juntos. Arquivo que sobrou sem post sai pela faxina
+  diária (`/api/plany/faxina`, cron da Vercel)
+- **Robô:** o pg_cron `plany-robo` roda `plany_robo_chamar()` a cada minuto. Ela só chama
+  `/api/plany/robo` (pg_net) quando há post na hora. O segredo nasceu no Vault
+  (`plany_robo_segredo`) e só existe lá: a rota confere pelo banco, sem variável na Vercel. A rodada
+  (`planyRobo.ts`) pega os posts com `plany_robo_rodada` (UPDATE só se ainda "agendado", SKIP
+  LOCKED). Falha temporária tenta de novo em 5, 15 e 30 min (4 tentativas). Preso em "Publicando" há
+  15 min vira erro e nunca é republicado sozinho. O job `cron-faxina-historico` limpa o
+  `cron.job_run_details`
 - **Senha de Instagram nunca é guardada, em fase nenhuma.** A conta entra pelo login oficial; o que
   fica é a chave (token), criptografada e lida só no servidor. Na Fase 1 nada chama Instagram nem Meta
 - Horário aparece em Brasília (`America/Sao_Paulo`) e é gravado em UTC (`deBrasilia` e
   `horaEmBrasilia` em `regras.ts`)
-- Publicador novo (o real, da Fase 2) implementa a interface `Publicador` de `tipos.ts`; o resto do
-  módulo não muda
+- Publicador novo (o real, da Fase 2) implementa a interface `Publicador` de `tipos.ts` e entra em
+  `rodarRobo` como `real`; o resto do módulo não muda
 - No simulado, `#teste-erro` na legenda dá falha temporária e `#teste-erro-definitivo`, definitiva
+- Quem só tem "ver" no Plany não vê os botões de criar, editar e remarcar
 
 ## ARQx
 
@@ -172,7 +189,7 @@ Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia co
 - O repositório `vertsystems/dunamis-space` é público: código, documento e comentário ficam
   visíveis para qualquer um
 - As rotas públicas (`/login`, `/redefinir-senha`, `/aprovar`, `/pagamentos/`, `/relatorio/`, os
-  crons e `/api/dm`) conferem token ou segredo sozinhas. Rota pública nova é ponto de auditoria, e
+  crons, o robô do Plany e `/api/dm`) conferem token ou segredo sozinhas. Rota pública nova é ponto de auditoria, e
   prévia `zz-prev-` esquecida em `/pagamentos/` é exposição
 - As funções `SECURITY DEFINER` do portal de aprovação
 - Dado pessoal guardado: CPF/CNPJ, Pix, telefone de prestador e de cliente e o cofre de acessos (módulo

@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Topo do Plany: nome, as abas (pílulas, no jeito do Organyze e do Pag's Up) e o
-	// "Novo post". O aviso amarelo diz que é prévia: nada é gravado nem publicado.
+	// "Novo post" (só para quem pode editar). O aviso diz que é a Fase 1: tudo é gravado, mas
+	// o robô publica de mentira, e nada sai no Instagram.
 	import { CalendarDays, ListOrdered, CircleUser, Plus, Info } from '@lucide/svelte';
 	import { plany } from '$lib/plany/estado.svelte';
 
-	let { atual, base = '/dtools/plany', previa = true }: { atual: 'calendario' | 'fila' | 'contas' | 'post'; base?: string; previa?: boolean } = $props();
+	let { atual, base = '/dtools/plany', faseUm = true }: { atual: 'calendario' | 'fila' | 'contas' | 'post'; base?: string; faseUm?: boolean } = $props();
 
 	const NAV = $derived([
 		{ id: 'calendario', href: base, label: 'Calendário', icon: CalendarDays },
@@ -43,20 +44,22 @@
 				</a>
 			{/each}
 		</nav>
+		{#if plany.podeEditar}
 		<a
 			href="{base}/novo"
 			class="order-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] bg-[color:color-mix(in_srgb,var(--color-brand)_90%,black)] px-3.5 text-sm font-semibold text-white no-underline shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] transition-all hover:brightness-[1.07] pointer-coarse:h-11 sm:order-3"
 		>
 			<Plus size={16} /> Novo post
 		</a>
+		{/if}
 	</div>
 
-	{#if previa}
+	{#if faseUm}
 		<div class="flex items-start gap-2 rounded-[var(--radius)] border border-brand-amber/30 bg-brand-amber/10 px-3 py-2 text-xs text-[#7a5310]">
 			<Info size={15} class="mt-px shrink-0" />
 			<p>
-				<strong>Prévia do painel.</strong> As contas e os posts são de exemplo, presos aos clientes de verdade. Dá para clicar em
-				tudo, mas nada é gravado nem publicado, e recarregar a página volta ao começo.
+				<strong>Fase 1, em simulação.</strong> Contas, posts e mídias ficam gravados, e o robô publica na hora marcada, mas de
+				mentira: nada sai no Instagram. A conexão de verdade chega na Fase 2.
 			</p>
 		</div>
 	{/if}

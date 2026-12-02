@@ -57,6 +57,9 @@ const authGuard: Handle = async ({ event, resolve }) => {
 		event.url.pathname === '/api/sos/limpeza' ||
 		event.url.pathname === '/api/dmetric/robos' ||
 		event.url.pathname === '/api/dmetric/relatorios' ||
+		event.url.pathname === '/api/plany/faxina' ||
+		// Robô do Plany: quem chama é o pg_cron do Supabase, com o segredo do Vault.
+		event.url.pathname === '/api/plany/robo' ||
 		// Portal do cliente (DMetric): o link sem login; a página confere o token.
 		event.url.pathname.startsWith('/relatorio/') ||
 		// DMetric: quem chama é o navegador do visitante, num site de cliente.

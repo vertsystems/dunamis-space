@@ -1,7 +1,9 @@
 <script lang="ts">
 	// Histórico do post (roteiro, tela 5): painel lateral com a linha do tempo. Mostra quem
-	// fez cada ação; quando foi o robô, aparece "Robô". Abre por plany.historicoDe.
+	// fez cada ação; quando foi o robô, aparece "Robô". Abre por plany.historicoDe e lê os
+	// eventos do banco ao abrir (e de novo a cada recarga dos dados, para o robô aparecer).
 	import { fade, fly } from 'svelte/transition';
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { travarRolagem } from '$lib/travaRolagem';
 	import { Bot, CalendarClock, CircleCheck, CircleX, ExternalLink, Pencil, Plus, RefreshCw, Ban, X } from '@lucide/svelte';
@@ -14,6 +16,18 @@
 	const post = $derived(plany.historicoDe ? plany.post(plany.historicoDe) : undefined);
 	const conta = $derived(post ? plany.conta(post.conta_id) : undefined);
 	const eventos = $derived(post ? [...plany.eventosDo(post.id)].reverse() : []);
+	let lendo = $state(false);
+
+	$effect(() => {
+		const id = post?.id;
+		void plany.geracao;
+		if (!id) return;
+		// untrack: ler a lista aqui faria a gravação dela rodar este efeito de novo, sem fim
+		untrack(() => {
+			lendo = !plany.eventos[id];
+			plany.carregarEventos(id).finally(() => (lendo = false));
+		});
+	});
 
 	const fechar = () => (plany.historicoDe = null);
 
@@ -41,7 +55,10 @@
 		if (e.evento === 'agendado' && d.para) return `Para ${dataHoraCurta(String(d.para))}`;
 		if (e.evento === 'tentativa' && d.numero) return `${d.numero}ª tentativa`;
 		if (e.evento === 'erro' && d.mensagem) return String(d.mensagem);
-		if (e.evento === 'editado' && d.campo) return `Mudou: ${d.campo}`;
+		const campos = (e.detalhes as { campos?: string[] }).campos;
+		if (e.evento === 'editado' && campos?.length) return `Mudou: ${campos.join(', ')}`;
+		if (e.evento === 'criado' && d.copiaDe) return 'Cópia de outro post (Duplicar)';
+		if (e.evento === 'cancelado' && d.estava === 'erro') return 'Estava com erro';
 		return null;
 	}
 
@@ -88,6 +105,9 @@
 		{/if}
 
 		<ol class="min-h-0 flex-1 space-y-0 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+var(--ds-safe-bottom,0px))]">
+			{#if lendo && !eventos.length}
+				<li class="text-sm text-grey">Carregando o histórico…</li>
+			{/if}
 			{#each eventos as e, i (e.id)}
 				{@const r = ROTULO[e.evento]}
 				{@const Ico = r.icone}
