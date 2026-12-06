@@ -6,7 +6,7 @@
 //      "Publicando" num UPDATE que só vale se ainda estiver "Agendado", com SKIP LOCKED.
 //      Dois robôs juntos dividem a fila e nunca pegam o mesmo post. O mesmo comando manda
 //      para Erro o que ficou preso em "Publicando" por mais de 15 minutos;
-//   2. publica cada um pelo publicador da conta (o Simulado, na Fase 1), todos juntos;
+//   2. publica cada um pelo publicador da conta (Simulado ou Instagram), todos juntos;
 //   3. grava o desfecho ($lib/plany/robo) só se o post ainda estiver em "Publicando", e o
 //      evento no histórico, sem autor: na tela aparece "Robô".
 // Fala com o banco pela service role: não há usuário logado.

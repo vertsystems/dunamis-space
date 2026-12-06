@@ -1,7 +1,7 @@
 // GERADO AUTOMATICAMENTE — não edite à mão.
 // Regenerar:  PGPASSWORD='<senha-postgres>' node scripts/gen-types.mjs
 //
-// Reflete o schema public do Supabase (2026-12-02).
+// Reflete o schema public do Supabase (2026-12-06).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1906,16 +1906,19 @@ export type Database = {
 					conta_id: string
 					token_criptografado: string
 					atualizado_em: string
+					meta_usuario_id: string | null
 				}
 				Insert: {
 					conta_id: string
 					token_criptografado: string
 					atualizado_em?: string
+					meta_usuario_id?: string | null
 				}
 				Update: {
 					conta_id?: string
 					token_criptografado?: string
 					atualizado_em?: string
+					meta_usuario_id?: string | null
 				}
 				Relationships: []
 			}

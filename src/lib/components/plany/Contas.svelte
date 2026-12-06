@@ -1,10 +1,17 @@
 <script lang="ts">
 	// Contas do Plany (roteiro, tela 4): por cliente, a foto, o @, o status e a validade da
-	// chave. Fase 1: "Adicionar conta (simulação)" pede só o cliente e o @. O "Conectar
-	// Instagram" (login oficial) fica no lugar, desligado, até a Fase 2. Nunca se pede senha.
-	import { Plug, Plus, TriangleAlert, ShieldCheck } from '@lucide/svelte';
+	// chave. Duas formas de conta:
+	//   - "Conectar Instagram" (Fase 2): escolhe o cliente e vai para o login da Meta (login
+	//     unificado). Na volta, /dtools/plany/contas/instagram/retorno liga a conta e manda
+	//     ?instagram=<código> para cá, que vira a mensagem do topo;
+	//   - "Adicionar conta (simulação)": só o cliente e o @, para testar sem tocar no Instagram.
+	// Nunca se pede senha.
+	import { Plug, Plus, RefreshCw, TriangleAlert, ShieldCheck } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { plany } from '$lib/plany/estado.svelte';
 	import { STATUS_CONTA, diasParaVencer } from '$lib/plany/regras';
+	import { CAMINHO_CONECTAR, mensagemDoRetorno } from '$lib/plany/instagram';
 	import type { ContaSocial } from '$lib/plany/tipos';
 	import { Badge, Button, EmptyState, Input, Modal, Select } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
@@ -14,6 +21,31 @@
 	let novoUsuario = $state('');
 	let erro = $state<string | null>(null);
 	let gravando = $state(false);
+
+	let conectarAberto = $state(false);
+	let clienteConectar = $state('');
+	let erroConectar = $state<string | null>(null);
+	let indo = $state(false);
+
+	/** Foto do Instagram que não abriu (o link da Meta vence): mostra a inicial no lugar. */
+	let fotoQuebrada = $state<Record<string, boolean>>({});
+
+	// A volta do login da Meta: mostra a mensagem uma vez e limpa o endereço.
+	let retornoAviso = $state<{ ok: boolean; texto: string } | null>(null);
+	$effect(() => {
+		const m = mensagemDoRetorno(page.url.searchParams);
+		if (!m) return;
+		retornoAviso = m;
+		if (m.ok) toast.success(m.texto);
+		const limpo = new URL(page.url);
+		for (const k of ['instagram', 'usuario', 'contas']) limpo.searchParams.delete(k);
+		try {
+			replaceState(limpo, page.state);
+		} catch {
+			// na primeira carga o roteador pode ainda não estar pronto
+			setTimeout(() => replaceState(limpo, page.state), 0);
+		}
+	});
 
 	const grupos = $derived(
 		plany.clientes
@@ -28,17 +60,31 @@
 			if (c.status === 'desconectada' || c.status === 'erro')
 				return [{ conta: c, texto: `@${c.usuario} perdeu a conexão. ${c.ultimo_erro ?? ''} Os posts dela não saem até reconectar.` }];
 			if (c.modo === 'real' && dias !== null && dias < 10)
-				return [{ conta: c, texto: `A chave de @${c.usuario} vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}. Na Fase 2 o robô renova sozinho; se falhar, reconecte.` }];
+				return [{ conta: c, texto: `A chave de @${c.usuario} vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}. Reconecte a conta antes disso.` }];
 			return [];
 		})
 	);
 
 	function validade(c: ContaSocial) {
 		if (c.modo === 'simulada') return 'Sem chave (simulação)';
+		if (c.status === 'desconectada' || c.status === 'erro') return 'Sem conexão: reconecte';
 		const dias = diasParaVencer(c.token_expira_em);
-		if (dias === null) return '—';
+		if (dias === null) return 'Chave sem validade';
 		if (dias < 0) return `Venceu há ${-dias} ${dias === -1 ? 'dia' : 'dias'}`;
 		return `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+	}
+
+	/** Vai para o login da Meta (página inteira: a rota redireciona para o facebook.com). */
+	function irParaLogin(clienteId: string) {
+		if (indo) return;
+		indo = true;
+		location.assign(`${CAMINHO_CONECTAR}?cliente=${encodeURIComponent(clienteId)}`);
+	}
+
+	function conectar() {
+		if (!clienteConectar) return (erroConectar = 'Escolha o cliente.');
+		erroConectar = null;
+		irParaLogin(clienteConectar);
 	}
 
 	async function adicionar() {
@@ -67,21 +113,24 @@
 		<div class="flex items-start gap-3">
 			<span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand-green/12 text-[#067647]"><ShieldCheck size={18} /></span>
 			<p class="max-w-xl text-sm text-slate">
-				O Plany <strong class="text-navy">nunca guarda senha de Instagram</strong>. Na Fase 2, cada conta entra pelo login oficial do
-				Instagram, e o que fica guardado é a chave que ele gera, criptografada e válida por 60 dias.
+				O Plany <strong class="text-navy">nunca guarda senha de Instagram</strong>. A conta entra pelo login oficial da Meta, e o que
+				fica guardado é a chave que ela gera, criptografada e lida só pelo servidor.
 			</p>
 		</div>
 		<!-- No celular os dois botões ocupam a linha toda, um embaixo do outro. -->
-		<div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
-			<span class="inline-flex flex-col items-end max-sm:items-stretch max-sm:text-center">
-				<Button variant="secondary" disabled title="Disponível na Fase 2" class="max-sm:w-full"><Plug size={16} /> Conectar Instagram</Button>
-				<span class="mt-1 text-xs font-semibold uppercase tracking-wide text-grey">Disponível na Fase 2</span>
-			</span>
-			{#if plany.podeEditar}
-				<Button onclick={() => (aberto = true)} class="max-sm:w-full"><Plus size={16} /> Adicionar conta (simulação)</Button>
-			{/if}
-		</div>
+		{#if plany.podeEditar}
+			<div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+				<Button variant="secondary" onclick={() => (aberto = true)} class="max-sm:w-full"><Plus size={16} /> Adicionar conta (simulação)</Button>
+				<Button onclick={() => (conectarAberto = true)} class="max-sm:w-full"><Plug size={16} /> Conectar Instagram</Button>
+			</div>
+		{/if}
 	</div>
+
+	{#if retornoAviso && !retornoAviso.ok}
+		<p class="flex items-start gap-2 rounded-[var(--radius)] bg-brand-danger/10 px-3 py-2 text-sm text-[#b42318]" role="alert">
+			<TriangleAlert size={16} class="mt-0.5 shrink-0" />{retornoAviso.texto}
+		</p>
+	{/if}
 
 	{#if alertas.length}
 		<div class="space-y-2">
@@ -104,8 +153,13 @@
 				<ul class="space-y-3">
 					{#each g.contas as c (c.id)}
 						<li class="flex items-center gap-3">
-							{#if c.foto_url}
-								<img src={c.foto_url} alt="" class="size-10 shrink-0 rounded-full border border-grey-200 bg-white object-contain p-0.5" />
+							{#if c.foto_url && !fotoQuebrada[c.id]}
+								<img
+									src={c.foto_url}
+									alt=""
+									class="size-10 shrink-0 rounded-full border border-grey-200 bg-white object-contain p-0.5"
+									onerror={() => (fotoQuebrada[c.id] = true)}
+								/>
 							{:else}
 								<span class="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f9a8d4] to-[#a78bfa] text-sm font-bold text-white uppercase">{c.usuario[0]}</span>
 							{/if}
@@ -113,6 +167,18 @@
 								<p class="truncate text-sm font-semibold text-navy" title="@{c.usuario}">@{c.usuario}</p>
 								<p class="text-xs text-grey">{validade(c)}</p>
 							</div>
+							{#if plany.podeEditar && c.modo === 'real'}
+								<Button
+									variant="ghost"
+									size="sm"
+									title="Entrar de novo pelo login da Meta"
+									aria-label="Reconectar @{c.usuario}"
+									disabled={indo}
+									onclick={() => irParaLogin(c.cliente_id)}
+								>
+									<RefreshCw size={14} /><span class="max-sm:sr-only">Reconectar</span>
+								</Button>
+							{/if}
 							<Badge tone={STATUS_CONTA[c.status].tom}>{STATUS_CONTA[c.status].rotulo}</Badge>
 						</li>
 					{/each}
@@ -126,8 +192,8 @@
 			icon="users"
 			title="Nenhuma conta ainda"
 			description={plany.podeEditar
-				? 'Adicione a conta do Instagram de um cliente como simulada para testar o agendamento. Na Fase 2 ela passa a entrar pelo login oficial.'
-				: 'Quem pode editar o Plany adiciona as contas dos clientes.'}
+				? 'Conecte a conta do Instagram de um cliente pelo login da Meta, ou adicione uma simulada para testar o agendamento sem publicar.'
+				: 'Quem pode editar o Plany conecta as contas dos clientes.'}
 		/>
 	{/if}
 
@@ -139,7 +205,40 @@
 	{/if}
 </div>
 
-<Modal open={aberto} title="Adicionar conta (simulação)" subtitle="Na Fase 1 a conta publica em simulação: o robô roda de verdade, mas nada sai no Instagram." onClose={() => (aberto = false)}>
+<Modal
+	open={conectarAberto}
+	title="Conectar Instagram"
+	subtitle="Os posts desta conta passam a sair no Instagram de verdade, na hora marcada."
+	onClose={() => (conectarAberto = false)}
+>
+	<form
+		id="plany-conectar"
+		class="space-y-4"
+		onsubmit={(e) => {
+			e.preventDefault();
+			conectar();
+		}}
+	>
+		<Select label="Cliente" name="cliente" bind:value={clienteConectar} erro={erroConectar}>
+			<option value="">Escolha…</option>
+			{#each plany.clientes.filter((c) => c.ativo) as c (c.id)}
+				<option value={c.id}>{c.nome}</option>
+			{/each}
+		</Select>
+		<ol class="list-decimal space-y-1 pl-5 text-xs text-grey">
+			<li>Você vai para o login da Meta. Entre com o Facebook ou o Instagram de quem cuida da conta do cliente.</li>
+			<li>Escolha só a conta profissional deste cliente e deixe marcada a permissão de publicar.</li>
+			<li>A Meta devolve você para cá, com a conta conectada.</li>
+		</ol>
+		<p class="text-xs text-grey">Nada de senha no Plany: ela é digitada só na tela da Meta.</p>
+	</form>
+	{#snippet rodape()}
+		<Button variant="ghost" onclick={() => (conectarAberto = false)}>Cancelar</Button>
+		<Button type="submit" form="plany-conectar" loading={indo}>Ir para o login da Meta</Button>
+	{/snippet}
+</Modal>
+
+<Modal open={aberto} title="Adicionar conta (simulação)" subtitle="A conta simulada publica de mentira: o robô roda de verdade, mas nada sai no Instagram." onClose={() => (aberto = false)}>
 	<form
 		id="plany-nova-conta"
 		class="space-y-4"
@@ -155,7 +254,7 @@
 			{/each}
 		</Select>
 		<Input label="@ da conta" name="usuario" placeholder="@nomedaconta" bind:value={novoUsuario} erro={erro} autocomplete="off" />
-		<p class="text-xs text-grey">Nada de senha: a conta só vai ser ligada de verdade pelo login oficial do Instagram, na Fase 2.</p>
+		<p class="text-xs text-grey">Nada de senha. Para publicar de verdade, use Conectar Instagram.</p>
 	</form>
 	{#snippet rodape()}
 		<Button variant="ghost" onclick={() => (aberto = false)}>Cancelar</Button>

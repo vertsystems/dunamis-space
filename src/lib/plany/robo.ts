@@ -87,12 +87,12 @@ export function publicadorDa(conta: Pick<ContaSocial, 'modo'>, p: Publicadores):
 	return conta.modo === 'simulada' ? p.simulada : p.real;
 }
 
-/** Quando a conta é real e o Publicador Instagram ainda não existe (Fase 1). */
+/** Quando a conta é real e o servidor está sem as variáveis da Meta (Publicador Instagram desligado). */
 export const SEM_PUBLICADOR_REAL: ResultadoPublicacao = {
 	ok: false,
 	tipo: 'definitivo',
-	mensagem: 'Esta conta é real, e a publicação de verdade no Instagram só chega na Fase 2.',
-	tecnico: 'sem Publicador Instagram (Fase 2)'
+	mensagem: 'O servidor está sem as chaves do app da Meta, e o post não saiu. Avise quem cuida do dspace e agende de novo.',
+	tecnico: 'sem Publicador Instagram: falta INSTAGRAM_APP_ID, INSTAGRAM_CONFIG_ID, INSTAGRAM_APP_SECRET ou CHAVE_CRIPTOGRAFIA_TOKENS'
 };
 
 /** Erro inesperado no publicador (exceção): conta como falha temporária. */

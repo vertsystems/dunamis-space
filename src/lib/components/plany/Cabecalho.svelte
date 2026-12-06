@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Topo do Plany: nome, as abas (pílulas, no jeito do Organyze e do Pag's Up) e o
-	// "Novo post" (só para quem pode editar). O aviso diz que é a Fase 1: tudo é gravado, mas
-	// o robô publica de mentira, e nada sai no Instagram.
+	// "Novo post" (só para quem pode editar). O aviso lembra a diferença entre a conta simulada
+	// (publica de mentira) e a conectada pelo login da Meta (publica de verdade).
 	import { CalendarDays, ListOrdered, CircleUser, Plus, Info } from '@lucide/svelte';
 	import { plany } from '$lib/plany/estado.svelte';
 
@@ -58,8 +58,8 @@
 		<div class="flex items-start gap-2 rounded-[var(--radius)] border border-brand-amber/30 bg-brand-amber/10 px-3 py-2 text-xs text-[#7a5310]">
 			<Info size={15} class="mt-px shrink-0" />
 			<p>
-				<strong>Fase 1, em simulação.</strong> Contas, posts e mídias ficam gravados, e o robô publica na hora marcada, mas de
-				mentira: nada sai no Instagram. A conexão de verdade chega na Fase 2.
+				<strong>Conta simulada publica de mentira</strong>, para testar: nada sai no Instagram. Conta conectada pelo login da Meta
+				publica de verdade, na hora marcada.
 			</p>
 		</div>
 	{/if}

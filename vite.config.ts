@@ -33,7 +33,12 @@ export default defineConfig({
 			// estava com o dspace aberto continuava no código velho até apertar F5
 			// (o Bruno reclamou em 10/11/2026). O que acontece depois está no
 			// +layout.svelte: a próxima navegação recarrega.
-			version: { pollInterval: 30_000 }
+			version: { pollInterval: 30_000 },
+
+			// A conferência de origem dos formulários (CSRF) está no src/hooks.server.ts,
+			// igual à do SvelteKit, com exceção só para as duas rotas que a Meta chama
+			// (desautorizar e excluir dados do Plany). Não tirar uma sem pôr a outra.
+			csrf: { trustedOrigins: ['*'] }
 		})
 	],
 	server: {

@@ -2,8 +2,42 @@ import { createServerClient } from '@supabase/ssr';
 import type { Database } from '$lib/database.types';
 import { type Handle, redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { MODULO_IDS, podeAcessarRota, type Permissoes } from '$lib/permissoes';
+
+// A conferência de origem dos formulários (CSRF) mora aqui, e não no SvelteKit
+// (csrf.trustedOrigins: ['*'] no vite.config.ts). O motivo: a Meta avisa o Plany
+// por um POST de formulário, de servidor para servidor e sem cabeçalho Origin, e o
+// SvelteKit recusaria (403) sem deixar exceção por rota. A regra abaixo é a mesma
+// dele (só em produção, só formulário, só método que grava), com exceção só para as
+// duas rotas da Meta, que conferem a assinatura sozinhas.
+const FORMULARIO = new Set([
+	'application/x-www-form-urlencoded',
+	'multipart/form-data',
+	'text/plain',
+	'application/x-sveltekit-formdata'
+]);
+const METODOS_QUE_GRAVAM = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const ROTAS_DA_META = new Set(['/api/plany/instagram/desautorizar', '/api/plany/instagram/excluir-dados']);
+
+const origem: Handle = async ({ event, resolve }) => {
+	const { request, url } = event;
+	const tipo = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+	if (
+		!dev &&
+		FORMULARIO.has(tipo) &&
+		METODOS_QUE_GRAVAM.has(request.method) &&
+		request.headers.get('origin') !== url.origin &&
+		!ROTAS_DA_META.has(url.pathname)
+	) {
+		const message = `Cross-site ${request.method} form submissions are forbidden`;
+		return request.headers.get('accept') === 'application/json'
+			? new Response(JSON.stringify({ message }), { status: 403, headers: { 'content-type': 'application/json' } })
+			: new Response(message, { status: 403 });
+	}
+	return resolve(event);
+};
 
 const supabase: Handle = async ({ event, resolve }) => {
 	event.locals.supabase = createServerClient<Database>(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_ANON_KEY, {
@@ -60,6 +94,9 @@ const authGuard: Handle = async ({ event, resolve }) => {
 		event.url.pathname === '/api/plany/faxina' ||
 		// Robô do Plany: quem chama é o pg_cron do Supabase, com o segredo do Vault.
 		event.url.pathname === '/api/plany/robo' ||
+		// Meta (app "Plany by Dunamis"): desautorizar e excluir dados. Conferem o signed_request.
+		event.url.pathname === '/api/plany/instagram/desautorizar' ||
+		event.url.pathname === '/api/plany/instagram/excluir-dados' ||
 		// Portal do cliente (DMetric): o link sem login; a página confere o token.
 		event.url.pathname.startsWith('/relatorio/') ||
 		// DMetric: quem chama é o navegador do visitante, num site de cliente.
@@ -110,4 +147,4 @@ const authGuard: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = sequence(supabase, authGuard);
+export const handle: Handle = sequence(origem, supabase, authGuard);

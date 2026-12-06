@@ -98,8 +98,9 @@ Agendador de posts do Instagram, montado a partir do roteiro "Módulo de Agendam
 (Instagram)" que o Bruno mandou em 30/11/2026. Fase 1 é simulação (publicador de mentira); Fase 2
 liga a API oficial da Meta.
 
-- **Situação em 02/12/2026:** Fase 1 inteira no ar. Banco, mídias e robô de verdade, publicando
-  só pelo Publicador Simulado. Falta a Fase 2 (app na Meta, login oficial, Publicador Instagram)
+- **Situação em 06/12/2026:** Fase 1 no ar desde 02/12. Fase 2 escrita em 06/12: login unificado
+  da Meta, Publicador Instagram e as rotas que a Meta chama. Conta simulada continua publicando de
+  mentira; conta conectada publica de verdade
 - **Banco (migration 0114):** `plany_contas`, `plany_posts`, `plany_midias`, `plany_eventos` (o
   histórico) e `plany_contas_chaves` (chave da Fase 2, RLS sem regra: só o servidor lê). Gravar post
   é `plany_salvar_post` e as ações da fila são `plany_acao`: as duas travam edição em "Publicando" e
@@ -121,11 +122,45 @@ liga a API oficial da Meta.
   15 min vira erro e nunca é republicado sozinho. O job `cron-faxina-historico` limpa o
   `cron.job_run_details`
 - **Senha de Instagram nunca é guardada, em fase nenhuma.** A conta entra pelo login oficial; o que
-  fica é a chave (token), criptografada e lida só no servidor. Na Fase 1 nada chama Instagram nem Meta
+  fica é a chave (token), criptografada e lida só no servidor. Conta simulada nunca chama a Meta
 - Horário aparece em Brasília (`America/Sao_Paulo`) e é gravado em UTC (`deBrasilia` e
   `horaEmBrasilia` em `regras.ts`)
 - Publicador novo (o real, da Fase 2) implementa a interface `Publicador` de `tipos.ts` e entra em
   `rodarRobo` como `real`; o resto do módulo não muda
+- **Fase 2, Instagram de verdade (06/12/2026), pelo login unificado.** O app da Meta é o "Plany by
+  Dunamis" (ID 1050902004699018), do portfólio Dunamis Company, ainda em modo de desenvolvimento: só
+  conta de quem tem função no app conecta. A Meta não oferece mais a "API com login do Instagram"
+  para app novo, então o roteiro original (graph.instagram.com, `instagram_business_*`) não vale:
+  - Login em `facebook.com/dialog/oauth` com `config_id` (configuração "Plany - Instagram", ID
+    1013222378523694, do Login do Facebook para Empresas), sem `scope`. Tudo em `graph.facebook.com`
+    (`VERSAO_GRAPH` em `src/lib/plany/instagram.ts`), permissões `instagram_basic` e
+    `instagram_content_publish`. A chave é de usuário do sistema e não vence (`token_expira_em` vazio)
+  - Caminho: Contas > "Conectar Instagram" escolhe o cliente e vai a
+    `/dtools/plany/contas/instagram/conectar` (cookie com estado aleatório) → Meta → `.../retorno`,
+    que troca o código, confere a chave no `debug_token`, acha a conta em
+    `/me/assigned_instagram_accounts` (ou nos alvos da permissão) e grava. A volta para Contas leva
+    `?instagram=<código>`, traduzido por `mensagemDoRetorno`. Conta que já é de outro cliente não
+    muda de cliente; conta simulada com post agendado não vira real (para teste não sair no Instagram)
+  - A chave fica em `plany_contas_chaves`, criptografada com AES-256-GCM (`src/lib/server/plany/cofre.ts`),
+    com o `meta_usuario_id` do `debug_token` (migration 0115)
+  - Publicador Instagram em `src/lib/server/plany/publicadorInstagram.ts`: cria o container, espera
+    ficar pronto (até 30 s por rodada), publica e busca o permalink. Vídeo que não fica pronto a tempo
+    deixa o `ig_container_id` gravado e a próxima tentativa reaproveita, sem mandar de novo; container
+    já publicado nunca é publicado outra vez. Chave inválida ou permissão tirada põem a conta em Erro.
+    Limite conhecido: carrossel com vídeo que demora mais que o prazo refaz os filhos a cada tentativa
+  - `/api/plany/instagram/desautorizar` e `/api/plany/instagram/excluir-dados` são públicas e só agem
+    com o `signed_request` assinado pela chave do app. A primeira apaga a chave e desconecta; a
+    segunda também limpa ID e foto e responde `{ url, confirmation_code }`
+  - **CSRF:** a Meta chama essas duas rotas com POST de formulário sem Origin, e o SvelteKit recusaria.
+    Por isso o `vite.config.ts` tem `csrf.trustedOrigins: ['*']` e a mesma conferência mora no hook
+    `origem` do `src/hooks.server.ts`, com exceção só para essas duas rotas. Não tirar uma sem a outra
+  - Variáveis da Vercel (dunamis-space, Production): `INSTAGRAM_APP_ID` (o ID do app da Meta),
+    `INSTAGRAM_CONFIG_ID`, `INSTAGRAM_APP_SECRET` (Secret) e `CHAVE_CRIPTOGRAFIA_TOKENS` (Secret, 32
+    bytes em base64). As chaves nunca passam pela conversa: o Bruno cola. Sem alguma delas, o botão
+    avisa e o robô manda o post da conta real para Erro. Trocar a `CHAVE_CRIPTOGRAFIA_TOKENS` obriga a
+    reconectar todas as contas
+  - Antes de ir para a análise da Meta: a política de privacidade (dunamiscompany.pro/privacidade.html)
+    precisa do trecho do Plany, e o app precisa de acesso avançado às duas permissões
 - No simulado, `#teste-erro` na legenda dá falha temporária e `#teste-erro-definitivo`, definitiva
 - Quem só tem "ver" no Plany não vê os botões de criar, editar e remarcar
 
@@ -189,7 +224,7 @@ Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia co
 - O repositório `vertsystems/dunamis-space` é público: código, documento e comentário ficam
   visíveis para qualquer um
 - As rotas públicas (`/login`, `/redefinir-senha`, `/aprovar`, `/pagamentos/`, `/relatorio/`, os
-  crons, o robô do Plany e `/api/dm`) conferem token ou segredo sozinhas. Rota pública nova é ponto de auditoria, e
+  crons, o robô do Plany, as duas rotas da Meta do Plany e `/api/dm`) conferem token ou segredo sozinhas. Rota pública nova é ponto de auditoria, e
   prévia `zz-prev-` esquecida em `/pagamentos/` é exposição
 - As funções `SECURITY DEFINER` do portal de aprovação
 - Dado pessoal guardado: CPF/CNPJ, Pix, telefone de prestador e de cliente e o cofre de acessos (módulo

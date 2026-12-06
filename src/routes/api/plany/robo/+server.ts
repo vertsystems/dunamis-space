@@ -4,12 +4,14 @@
 //
 // O segredo que o pg_cron manda nasceu no Vault do Supabase e só existe lá: a rota confere
 // pelo próprio banco (plany_robo_segredo_ok), sem variável nova na Vercel. A rodada em si
-// está em $lib/server/planyRobo.
+// está em $lib/server/planyRobo; o Publicador Instagram, em $lib/server/plany/.
 import { json, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { env as envPublic } from '$env/dynamic/public';
 import { createClient } from '@supabase/supabase-js';
 import { rodarRobo } from '$lib/server/planyRobo';
+import { PublicadorSimulado } from '$lib/plany/publicadorSimulado';
+import { publicadorReal } from '$lib/server/plany/contasReais';
 import type { RequestHandler } from './$types';
 
 export const config = { maxDuration: 60 };
@@ -28,7 +30,9 @@ const rodar: RequestHandler = async ({ request }) => {
 	if (ok !== true) error(401, 'Não autorizado.');
 
 	try {
-		return json({ ok: true, ...(await rodarRobo(supabase)) });
+		// Conta simulada → Publicador Simulado; conta real → Publicador Instagram (Fase 2). Sem as
+		// variáveis da Meta, o real fica null e o post da conta real vai para Erro com o aviso.
+		return json({ ok: true, ...(await rodarRobo(supabase, { simulada: new PublicadorSimulado(), real: publicadorReal(supabase) })) });
 	} catch (falha) {
 		console.error('[plany] robô', falha);
 		error(500, 'A rodada do robô falhou.');
