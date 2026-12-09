@@ -420,9 +420,53 @@ describe('montarPagina', () => {
 		expect(c.altura).toBeCloseTo((a4a - 80) / 2);
 	});
 
-	it('imagem: a página é a imagem, sem margem, mesmo pedindo margem e orientação', () => {
-		const r = montarPagina(720, 360, { tamanho: 'imagem', orientacao: 'retrato', margem: 'grande' });
-		expect(r).toEqual({ largura: 720, altura: 360, caixa: { x: 0, y: 0, largura: 720, altura: 360 } });
+	it('imagem sem margem: a página é exatamente a imagem, sem um filete branco', () => {
+		// Medidas reais, com casas quebradas: arte A4 a 300 DPI, print de iPhone, foto de celular em pé.
+		const naturais = [
+			tamanhoNatural(2480, 3508, { x: 300, y: 300 }),
+			tamanhoNatural(1179, 2556, null),
+			tamanhoNatural(4032, 3024, { x: 72, y: 72 }, 6),
+			{ largura: 595.2755905511812, altura: 841.8897637795276 },
+			{ largura: 333.3333333333333, altura: 100.1 + 0.2 }
+		];
+		for (const { largura: w, altura: h } of naturais) {
+			expect(montarPagina(w, h, IMAGEM)).toEqual({ largura: w, altura: h, caixa: { x: 0, y: 0, largura: w, altura: h } });
+		}
+	});
+
+	it('imagem com margem pequena ou grande: a página é a imagem mais o branco em volta', () => {
+		for (const margem of ['pequena', 'grande'] as const) {
+			const m = MARGENS_PT[margem];
+			for (const [w, h] of [
+				[720, 360],
+				[360, 720],
+				[595.2755905511812, 841.8897637795276],
+				[123.4, 56.7]
+			]) {
+				const r = montarPagina(w, h, { tamanho: 'imagem', orientacao: 'auto', margem });
+				expect(r.largura).toBe(w + 2 * m);
+				expect(r.altura).toBe(h + 2 * m);
+				// A imagem não encolhe nem estica: fica inteira, em (m, m), com a margem igual nos quatro lados.
+				expect(r.caixa).toEqual({ x: m, y: m, largura: w, altura: h });
+			}
+		}
+		expect(montarPagina(720, 360, { tamanho: 'imagem', orientacao: 'auto', margem: 'grande' })).toEqual({
+			largura: 800,
+			altura: 440,
+			caixa: { x: 40, y: 40, largura: 720, altura: 360 }
+		});
+	});
+
+	it('imagem: a orientação não muda nada, com ou sem margem', () => {
+		for (const margem of ['nenhuma', 'pequena', 'grande'] as const) {
+			const auto = montarPagina(720, 360, { tamanho: 'imagem', orientacao: 'auto', margem });
+			for (const orientacao of ['retrato', 'paisagem'] as const) {
+				expect(montarPagina(720, 360, { tamanho: 'imagem', orientacao, margem })).toEqual(auto);
+				expect(montarPagina(360, 720, { tamanho: 'imagem', orientacao, margem })).toEqual(
+					montarPagina(360, 720, { tamanho: 'imagem', orientacao: 'auto', margem })
+				);
+			}
+		}
 	});
 
 	it('imagem enorme é reduzida ao limite do Acrobat, mantendo a proporção', () => {
@@ -432,11 +476,57 @@ describe('montarPagina', () => {
 		expect(r.caixa).toEqual({ x: 0, y: 0, largura: LADO_MAX_PT, altura: LADO_MAX_PT / 2 });
 	});
 
+	it('imagem com margem: a página, com o branco, nunca passa do limite do Acrobat', () => {
+		// A conta da redução pode errar na 12ª casa (≈ 2e-12 pt); passar disso seria erro de verdade.
+		const folga = 1e-9;
+		for (const margem of ['nenhuma', 'pequena', 'grande'] as const) {
+			const m = MARGENS_PT[margem];
+			for (const [w, h] of [
+				[30_000, 15_000],
+				[15_000, 30_000],
+				[50_000, 50_000],
+				[14_390, 100],
+				[100, 14_399.5],
+				[LADO_MAX_PT, 7_000]
+			]) {
+				const r = montarPagina(w, h, { tamanho: 'imagem', orientacao: 'auto', margem });
+				expect(Math.max(r.largura, r.altura)).toBeLessThanOrEqual(LADO_MAX_PT + folga);
+				if (Math.max(w, h) + 2 * m > LADO_MAX_PT) {
+					// Passou do limite com a margem: encolhe até a página bater nele, nem um ponto a menos.
+					expect(Math.max(r.largura, r.altura)).toBeCloseTo(LADO_MAX_PT, 6);
+				} else {
+					expect([r.largura, r.altura]).toEqual([w + 2 * m, h + 2 * m]);
+				}
+				expect(r.caixa.x).toBe(m);
+				expect(r.caixa.y).toBe(m);
+				expect(r.largura).toBeCloseTo(r.caixa.largura + 2 * m, 9);
+				expect(r.altura).toBeCloseTo(r.caixa.altura + 2 * m, 9);
+				expect(r.caixa.largura / r.caixa.altura).toBeCloseTo(w / h, 9);
+			}
+		}
+		// Cabe certinho com a margem: não encolhe nada.
+		const justa = montarPagina(LADO_MAX_PT - 80, 500, { tamanho: 'imagem', orientacao: 'auto', margem: 'grande' });
+		expect(justa).toEqual({ largura: LADO_MAX_PT, altura: 580, caixa: { x: 40, y: 40, largura: LADO_MAX_PT - 80, altura: 500 } });
+	});
+
 	it('imagem minúscula ganha página de pelo menos 3 pt, com a imagem inteira no meio', () => {
 		const r = montarPagina(1.5, 0.75, IMAGEM);
 		expect(r.largura).toBe(3);
 		expect(r.altura).toBe(3);
 		expect(r.caixa).toEqual({ x: 0, y: 0.75, largura: 3, altura: 1.5 });
+	});
+
+	it('imagem minúscula com margem: a margem já passa do mínimo, e a imagem fica inteira em (m, m)', () => {
+		expect(montarPagina(1.5, 0.75, { tamanho: 'imagem', orientacao: 'auto', margem: 'pequena' })).toEqual({
+			largura: 41.5,
+			altura: 40.75,
+			caixa: { x: 20, y: 20, largura: 1.5, altura: 0.75 }
+		});
+		expect(montarPagina(0.5, 2, { tamanho: 'imagem', orientacao: 'paisagem', margem: 'grande' })).toEqual({
+			largura: 80.5,
+			altura: 82,
+			caixa: { x: 40, y: 40, largura: 0.5, altura: 2 }
+		});
 	});
 });
 
@@ -544,10 +634,14 @@ describe('imagensParaPdf', () => {
 		confereMatriz(paginas[0].matriz, [300, 0, 0, 225, 0, 0]);
 	});
 
-	it('página de cada opção: A4 e Carta, auto, retrato e paisagem, com margem', async () => {
+	it('página de cada opção: Da imagem, A4 e Carta, auto, retrato e paisagem, com margem', async () => {
+		// Sem DPI declarado: 96 DPI, então 400 x 200 px viram 300 x 150 pt no tamanho "imagem".
 		const deitada = await lisa(400, 200).jpeg().toBuffer();
 		const emPe = await lisa(200, 400).jpeg().toBuffer();
 		const casos: [OpcoesPagina, Buffer, [number, number]][] = [
+			[{ tamanho: 'imagem', orientacao: 'auto', margem: 'nenhuma' }, deitada, [300, 150]],
+			[{ tamanho: 'imagem', orientacao: 'retrato', margem: 'pequena' }, deitada, [340, 190]],
+			[{ tamanho: 'imagem', orientacao: 'paisagem', margem: 'grande' }, emPe, [230, 380]],
 			[{ tamanho: 'a4', orientacao: 'auto', margem: 'nenhuma' }, deitada, [841.89, 595.28]],
 			[{ tamanho: 'a4', orientacao: 'auto', margem: 'nenhuma' }, emPe, [595.28, 841.89]],
 			[{ tamanho: 'a4', orientacao: 'retrato', margem: 'pequena' }, deitada, [595.28, 841.89]],
@@ -561,9 +655,15 @@ describe('imagensParaPdf', () => {
 			expect(p.largura).toBeCloseTo(pl, 2);
 			expect(p.altura).toBeCloseTo(pa, 2);
 			// A matriz desenha exatamente a caixa calculada (largura, altura, x, y).
-			const { caixa } = montarPagina(img === deitada ? 400 : 200, img === deitada ? 200 : 400, opcoes);
+			const natural = tamanhoNatural(img === deitada ? 400 : 200, img === deitada ? 200 : 400, null);
+			const { caixa } = montarPagina(natural.largura, natural.altura, opcoes);
 			confereMatriz(p.matriz, [caixa.largura, 0, 0, caixa.altura, caixa.x, caixa.y]);
 			expect(caixa.x).toBeGreaterThanOrEqual(MARGENS_PT[opcoes.margem] - 0.01);
+			if (opcoes.tamanho === 'imagem') {
+				// Da imagem: a margem é a mesma nos quatro lados, e sem margem a imagem cobre a página toda.
+				const m = MARGENS_PT[opcoes.margem];
+				confereMatriz(p.matriz, [pl - 2 * m, 0, 0, pa - 2 * m, m, m]);
+			}
 		}
 	});
 
@@ -596,6 +696,19 @@ describe('imagensParaPdf', () => {
 		expect(branco).toBeGreaterThanOrEqual(0);
 		expect(p.conteudo.indexOf(' re')).toBeGreaterThan(branco);
 		expect(p.conteudo.indexOf(' Do')).toBeGreaterThan(p.conteudo.indexOf(' re'));
+	});
+
+	it('PNG com transparência e margem: o fundo branco fica só sob a imagem, não na página inteira', async () => {
+		// 60 x 40 px sem DPI = 45 x 30 pt; com margem pequena a página tem 85 x 70.
+		const png = await lisa(60, 40, { r: 0, g: 0, b: 255 }, 0.5).png().toBuffer();
+		const opcoes: OpcoesPagina = { tamanho: 'imagem', orientacao: 'auto', margem: 'pequena' };
+		const { paginas } = await lerPdf((await imagensParaPdf([ent('logo.png', png)], opcoes)).bytes);
+		const p = paginas[0];
+		expect([p.largura, p.altura]).toEqual([85, 70]);
+		const n = '(-?[\\d.]+)';
+		const retangulos = [...p.conteudo.matchAll(new RegExp(`${n} ${n} ${n} ${n} re`, 'g'))].map((r) => r.slice(1, 5).map(Number));
+		expect(retangulos).toEqual([[20, 20, 45, 30]]);
+		confereMatriz(p.matriz, [45, 0, 0, 30, 20, 20]);
 	});
 
 	it('PNG sem transparência: sem máscara e sem retângulo', async () => {

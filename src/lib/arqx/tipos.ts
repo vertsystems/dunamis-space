@@ -92,7 +92,11 @@ export type OrientacaoPagina = 'auto' | 'retrato' | 'paisagem';
 export type MargemPagina = 'nenhuma' | 'pequena' | 'grande';
 
 export type OpcoesPagina = {
-	/** imagem: a página fica do tamanho da própria imagem (sem margem branca). */
+	/**
+	 * imagem (o padrão da tela): a página fica do tamanho da própria imagem; com margem, o branco
+	 * entra em volta. a4/carta: a imagem entra inteira e centralizada na folha, e sobra branco
+	 * quando o formato dela é diferente do da folha.
+	 */
 	tamanho: TamanhoPagina;
 	/** auto: cada página segue o formato da sua imagem (foto deitada, página deitada). */
 	orientacao: OrientacaoPagina;

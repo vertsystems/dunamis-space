@@ -1,7 +1,10 @@
 <script lang="ts">
 	// ARQx — JPG/PNG para PDF: uma imagem por página, na ordem da lista. As escolhas são as da
-	// página: tamanho, orientação e margem. Com "Da imagem", a página é a própria imagem, e
-	// orientação e margem deixam de valer (o motor ignora): somem da tela, com a explicação no lugar.
+	// página: tamanho, orientação e margem. O padrão é "Da imagem" com margem "Nenhuma" (pedido do
+	// Bruno em 09/12/2026): a página é a própria imagem, sem branco em volta e sem cortar nada.
+	// Margem pequena ou grande acrescenta o branco em volta, em qualquer tamanho. A orientação só
+	// vale em A4 e Carta, onde a imagem entra inteira e centralizada; ali, sem margem, a tela avisa
+	// que sobra branco quando o formato da imagem não é o da folha.
 	import { onDestroy } from 'svelte';
 	import { RectangleHorizontal, RectangleVertical, Scan } from '@lucide/svelte';
 	import { ferramenta } from '$lib/arqx/ferramentas';
@@ -19,9 +22,9 @@
 	const motor = sobDemanda(() => import('$lib/arqx/imagensParaPdf'));
 
 	const TAMANHOS: OpcaoEscolha<TamanhoPagina>[] = [
+		{ valor: 'imagem', rotulo: 'Da imagem', detalhe: 'Cada página do tamanho da sua imagem' },
 		{ valor: 'a4', rotulo: 'A4', detalhe: 'Folha A4 (21 × 29,7 cm)' },
-		{ valor: 'carta', rotulo: 'Carta', detalhe: 'Folha Carta (21,6 × 27,9 cm)' },
-		{ valor: 'imagem', rotulo: 'Da imagem', detalhe: 'Cada página do tamanho da sua imagem' }
+		{ valor: 'carta', rotulo: 'Carta', detalhe: 'Folha Carta (21,6 × 27,9 cm)' }
 	];
 	const ORIENTACOES: OpcaoEscolha<OrientacaoPagina>[] = [
 		{ valor: 'auto', rotulo: 'Automática', icone: Scan, detalhe: 'Segue o formato de cada imagem' },
@@ -29,14 +32,19 @@
 		{ valor: 'paisagem', rotulo: 'Paisagem', icone: RectangleHorizontal, detalhe: 'Todas as páginas deitadas' }
 	];
 	const MARGENS: OpcaoEscolha<MargemPagina>[] = [
-		{ valor: 'nenhuma', rotulo: 'Nenhuma', detalhe: 'A imagem encosta na borda' },
+		{ valor: 'nenhuma', rotulo: 'Nenhuma', detalhe: 'Sem margem' },
 		{ valor: 'pequena', rotulo: 'Pequena', detalhe: 'Uns 7 mm de branco em volta' },
 		{ valor: 'grande', rotulo: 'Grande', detalhe: 'Uns 14 mm de branco em volta' }
 	];
 
-	// Margem pequena de saída: a maioria das impressoras não imprime até a borda do papel, e sem
-	// margem a foto sairia cortada no papel.
-	let pagina = $state<OpcoesPagina>({ tamanho: 'a4', orientacao: 'auto', margem: 'pequena' });
+	let pagina = $state<OpcoesPagina>({ tamanho: 'imagem', orientacao: 'auto', margem: 'nenhuma' });
+
+	// Na folha (A4, Carta) a imagem entra inteira: se o formato não for o da folha, sobra branco.
+	const dicaMargem = $derived(
+		pagina.tamanho !== 'imagem' && pagina.margem === 'nenhuma'
+			? 'Se a imagem não tiver o formato da folha, sobra branco nas bordas. Para não sobrar nada, escolha "Da imagem" no tamanho.'
+			: ''
+	);
 </script>
 
 <Moldura
@@ -52,8 +60,7 @@
 		<Escolha legenda="Tamanho da página" opcoes={TAMANHOS} bind:valor={pagina.tamanho} />
 		{#if pagina.tamanho === 'imagem'}
 			<p class="rounded-[var(--radius)] bg-bg px-3 py-2.5 text-xs text-slate">
-				Cada página fica do tamanho da própria imagem, sem margem. Arte exportada para impressão sai no tamanho de
-				impressão.
+				A página é a própria imagem, sem branco e sem cortar nada. Com margem, o branco entra em volta da imagem.
 			</p>
 		{:else}
 			<Escolha
@@ -62,7 +69,7 @@
 				bind:valor={pagina.orientacao}
 				dica={pagina.orientacao === 'auto' ? 'Foto deitada vira página deitada.' : ''}
 			/>
-			<Escolha legenda="Margem" opcoes={MARGENS} bind:valor={pagina.margem} />
 		{/if}
+		<Escolha legenda="Margem" opcoes={MARGENS} bind:valor={pagina.margem} dica={dicaMargem} />
 	{/snippet}
 </Moldura>

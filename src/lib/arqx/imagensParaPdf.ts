@@ -15,12 +15,16 @@
 //   o perfil, o PDF lê os números como sRGB e a cor sai lavada (o vermelho da marca fica
 //   alaranjado). O perfil vai junto para o PDF (ICCBased), uma vez só mesmo que dez fotos usem.
 // - PNG: o pdf-lib decodifica e regrava comprimido sem perda. Transparência vira máscara (SMask)
-//   e ganha um retângulo branco por baixo, para o fundo sair branco em qualquer leitor ou
-//   programa que importe o PDF.
-// - Tamanho "imagem": a página fica do tamanho que a própria imagem declara (DPI do JFIF, do
-//   EXIF ou do pHYs do PNG). Assim uma arte exportada em A4 a 300 DPI vira página A4 de
-//   verdade, e não um cartaz de 80 cm. Sem DPI declarado (ou com valor absurdo), vale 96 DPI, o
-//   "pixel de tela" do CSS: 1.080 px viram 28,6 cm, tamanho razoável para ver e imprimir.
+//   e ganha um retângulo branco por baixo, do tamanho da imagem (nunca da página inteira), para
+//   o fundo sair branco em qualquer leitor ou programa que importe o PDF.
+// - Tamanho "imagem" (o padrão da tela desde 09/12/2026, com margem "nenhuma"): a página é a
+//   própria imagem, sem branco em volta e sem cortar nada; margem pequena ou grande acrescenta o
+//   branco em volta. A medida é a que a imagem declara (DPI do JFIF, do EXIF ou do pHYs do PNG).
+//   Assim uma arte exportada em A4 a 300 DPI vira página A4 de verdade, e não um cartaz de 80 cm.
+//   Sem DPI declarado (ou com valor absurdo), vale 96 DPI, o "pixel de tela" do CSS: 1.080 px
+//   viram 28,6 cm, tamanho razoável para ver e imprimir.
+// - A4 e Carta: a imagem entra inteira e centralizada, sem cortar e sem distorcer. Quando o
+//   formato dela é diferente do da folha, sobra branco nas bordas, mesmo com margem "nenhuma".
 
 import {
 	PDFDocument,
@@ -465,13 +469,18 @@ function caber(largura: number, altura: number, x0: number, y0: number, areaL: n
  */
 export function montarPagina(largura: number, altura: number, pagina: OpcoesPagina): LayoutPagina {
 	if (pagina.tamanho === 'imagem') {
-		// Sem margem e sem orientação: a página é a imagem. Só os limites do Acrobat valem.
-		const reduz = Math.min(1, LADO_MAX_PT / Math.max(largura, altura));
+		// A página é a imagem, e a margem pedida entra em volta dela (com "nenhuma", página e
+		// imagem têm exatamente a mesma medida: nem um filete branco). A orientação não vale aqui.
+		// Limites do Acrobat: a imagem encolhe para a página, já com a margem dos dois lados, caber
+		// no lado máximo; imagem minúscula ganha a página mínima e fica no meio dela.
+		const m = MARGENS_PT[pagina.margem];
+		const reduz = Math.min(1, (LADO_MAX_PT - 2 * m) / Math.max(largura, altura));
 		const l = largura * reduz;
 		const a = altura * reduz;
-		const pl = Math.max(l, LADO_MIN_PT);
-		const pa = Math.max(a, LADO_MIN_PT);
-		return { largura: pl, altura: pa, caixa: caber(l, a, 0, 0, pl, pa) };
+		// Área da imagem: ela mesma, sem conta que arredonde. A página é essa área mais a margem.
+		const areaL = Math.max(l, LADO_MIN_PT - 2 * m);
+		const areaA = Math.max(a, LADO_MIN_PT - 2 * m);
+		return { largura: areaL + 2 * m, altura: areaA + 2 * m, caixa: caber(l, a, m, m, areaL, areaA) };
 	}
 	const [menor, maior] = TAMANHOS_PT[pagina.tamanho];
 	const deitada = pagina.orientacao === 'paisagem' || (pagina.orientacao === 'auto' && largura > altura);

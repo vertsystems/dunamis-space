@@ -98,9 +98,10 @@ Agendador de posts do Instagram, montado a partir do roteiro "Módulo de Agendam
 (Instagram)" que o Bruno mandou em 30/11/2026. Fase 1 é simulação (publicador de mentira); Fase 2
 liga a API oficial da Meta.
 
-- **Situação em 06/12/2026:** Fase 1 no ar desde 02/12. Fase 2 escrita em 06/12: login unificado
-  da Meta, Publicador Instagram e as rotas que a Meta chama. Conta simulada continua publicando de
-  mentira; conta conectada publica de verdade
+- **Situação em 06/12/2026:** Fase 1 no ar desde 02/12. Fase 2 no ar desde 06/12 (commit
+  `b818efd`): login unificado da Meta, Publicador Instagram e as rotas que a Meta chama. Conta
+  simulada continua publicando de mentira; conta conectada publica de verdade. Falta o primeiro
+  teste real: conectar o @digitaldunamis no cliente Dunamis Company
 - **Banco (migration 0114):** `plany_contas`, `plany_posts`, `plany_midias`, `plany_eventos` (o
   histórico) e `plany_contas_chaves` (chave da Fase 2, RLS sem regra: só o servidor lê). Gravar post
   é `plany_salvar_post` e as ações da fila são `plany_acao`: as duas travam edição em "Publicando" e
@@ -156,7 +157,9 @@ liga a API oficial da Meta.
     `origem` do `src/hooks.server.ts`, com exceção só para essas duas rotas. Não tirar uma sem a outra
   - Variáveis da Vercel (dunamis-space, Production): `INSTAGRAM_APP_ID` (o ID do app da Meta),
     `INSTAGRAM_CONFIG_ID`, `INSTAGRAM_APP_SECRET` (Secret) e `CHAVE_CRIPTOGRAFIA_TOKENS` (Secret, 32
-    bytes em base64). As chaves nunca passam pela conversa: o Bruno cola. Sem alguma delas, o botão
+    bytes em base64). As chaves nunca passam pela conversa: o Bruno cola, ou a chave nasce e entra direto na Vercel
+    (`openssl rand -base64 32 | tr -d '\n' | npx -y vercel@latest env add CHAVE_CRIPTOGRAFIA_TOKENS
+    --environment production --sensitive --yes --scope vert-projects`, como em 06/12/2026). Sem alguma delas, o botão
     avisa e o robô manda o post da conta real para Erro. Trocar a `CHAVE_CRIPTOGRAFIA_TOKENS` obriga a
     reconectar todas as contas
   - Antes de ir para a análise da Meta: a política de privacidade (dunamiscompany.pro/privacidade.html)
@@ -192,6 +195,10 @@ em 30/11/2026, no ar em 01/12/2026, logo abaixo do Plany na Home.
 - O pdf.js tem um worker só por aba, encerrado no `destruir()` da sessão
 - Juntar recusa PDF com senha, inclusive a que só impede edição (extrato, boleto). Aceitar pediria
   um decifrador próprio; a saída hoje é o Comprimir extremo ou "Imprimir > Salvar como PDF"
+- JPG/PNG para PDF começa em "Da imagem" com margem Nenhuma (pedido do Bruno em 09/12/2026): a
+  página é a própria imagem, sem branco. Pequena e Grande acrescentam 20 e 40 pt de branco em
+  volta, também em "Da imagem". Em A4 e Carta a imagem entra inteira e sobra branco quando o
+  formato é diferente (a tela avisa)
 - Teste no navegador sem login: prévia temporária em `/pagamentos/zz-prev-arqx`, apagada antes de
   publicar (ver "Testar e conferir")
 
