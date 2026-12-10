@@ -270,6 +270,9 @@ export type Database = {
 					recuperacao: string | null
 					situacao: string
 					restrito: boolean
+					tipo: string
+					titular: string | null
+					segredos: string | null
 				}
 				Insert: {
 					id?: string
@@ -292,6 +295,9 @@ export type Database = {
 					recuperacao?: string | null
 					situacao?: string
 					restrito?: boolean
+					tipo?: string
+					titular?: string | null
+					segredos?: string | null
 				}
 				Update: {
 					id?: string
@@ -314,6 +320,9 @@ export type Database = {
 					recuperacao?: string | null
 					situacao?: string
 					restrito?: boolean
+					tipo?: string
+					titular?: string | null
+					segredos?: string | null
 				}
 				Relationships: []
 			}

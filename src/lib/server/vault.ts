@@ -27,6 +27,8 @@ export async function carregarVault(supabase: Supa, clienteId: string): Promise<
 		.from('cliente_vault')
 		.select(COLUNAS)
 		.eq('cliente_id', clienteId)
+		// Banco e cartão do cliente (0117) aparecem só na ferramenta Vault, que sabe abrir o sigilo.
+		.eq('tipo', 'acesso')
 		.order('posicao', { ascending: true })
 		.order('titulo', { ascending: true });
 
@@ -68,7 +70,8 @@ export type CofreGeral = {
 	erro: string | null;
 };
 
-const COLUNAS_GERAL = `${COLUNAS}, escopo, cliente_id, projeto_id, pessoa_id, entra_por, dois_fatores, recuperacao, situacao, restrito`;
+// `segredos` vem só para dizer se existe: o conteúdo criptografado não sai desta função.
+const COLUNAS_GERAL = `${COLUNAS}, escopo, cliente_id, projeto_id, pessoa_id, entra_por, dois_fatores, recuperacao, situacao, restrito, tipo, titular, segredos`;
 
 /** Cargos de um colaborador, do mesmo jeito que o banco lê (lista ou cargo único). */
 function cargos(c: { funcao?: string | null; funcoes?: string[] | null }): string[] {
@@ -148,7 +151,10 @@ export async function carregarCofreGeral(supabase: Supa): Promise<CofreGeral> {
 			dois_fatores: (linha.dois_fatores as string | null) ?? null,
 			recuperacao: (linha.recuperacao as string | null) ?? null,
 			situacao: (linha.situacao as VaultSituacao) ?? 'ativo',
-			restrito: linha.restrito === true
+			restrito: linha.restrito === true,
+			tipo: linha.tipo === 'financeiro' ? ('financeiro' as const) : ('acesso' as const),
+			titular: (linha.titular as string | null) ?? null,
+			tem_segredos: typeof linha.segredos === 'string' && linha.segredos !== ''
 		};
 	});
 

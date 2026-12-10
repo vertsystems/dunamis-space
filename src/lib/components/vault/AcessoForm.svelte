@@ -6,11 +6,10 @@
 	import { untrack } from 'svelte';
 	import { Input, Select, Checkbox, FormShell, RichText } from '$lib/components/ui';
 	import { Eye, EyeOff } from '@lucide/svelte';
+	import EscolhaDono from './EscolhaDono.svelte';
 	import {
 		VAULT_CATEGORIAS,
-		VAULT_ESCOPOS,
 		VAULT_SITUACOES,
-		chaveDono,
 		donoDoAcesso,
 		type VaultAcesso,
 		type VaultDono,
@@ -45,19 +44,7 @@
 
 	// Dono: o do acesso que está sendo editado, senão o que a tela já tinha escolhido.
 	const chaveInicial = untrack(() => (item ? donoDoAcesso(item) : donoInicial));
-	const donoDeInicio = untrack(() => donos.find((d) => chaveDono(d.escopo, d.id) === chaveInicial) ?? null);
-
-	// Só aparecem os escopos que têm dono para escolher (quem não é da direção só tem clientes).
-	const escopos = $derived(VAULT_ESCOPOS.filter((e) => donos.some((d) => d.escopo === e.id)));
-	let escopo = $state<VaultEscopo>(untrack(() => donoDeInicio?.escopo ?? donos[0]?.escopo ?? 'cliente'));
-	let donoId = $state(untrack(() => donoDeInicio?.id ?? ''));
-	const donosDoEscopo = $derived(donos.filter((d) => d.escopo === escopo));
-	const rotuloDono = $derived(VAULT_ESCOPOS.find((e) => e.id === escopo)?.label ?? 'Dono');
-
-	function trocarEscopo() {
-		// O dono escolhido era de outro tipo: não vale mais.
-		if (!donosDoEscopo.some((d) => d.id === donoId)) donoId = '';
-	}
+	let escopo = $state<VaultEscopo>('cliente');
 
 	const categoriaAtual = $derived(v('categoria'));
 	const categorias = $derived(
@@ -76,24 +63,10 @@
 	{#if item?.id}
 		<input type="hidden" name="id" value={item.id} />
 	{/if}
+	<input type="hidden" name="tipo" value="acesso" />
 
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-		<!-- De quem é: primeiro o tipo, depois o dono daquele tipo. -->
-		<Select
-			label="De quem é *"
-			name="escopo"
-			bind:value={escopo}
-			onchange={trocarEscopo}
-			wrapperClass="md:col-span-4"
-		>
-			{#each escopos as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
-		</Select>
-		<Select label="{rotuloDono} *" name="dono_id" required bind:value={donoId} wrapperClass="md:col-span-8">
-			<option value="">— escolha —</option>
-			{#each donosDoEscopo as d (d.id)}
-				<option value={d.id}>{d.nome}{d.detalhe ? ` (${d.detalhe})` : ''}</option>
-			{/each}
-		</Select>
+		<EscolhaDono {donos} {chaveInicial} bind:escopo />
 
 		<Input
 			label="Nome do acesso *"

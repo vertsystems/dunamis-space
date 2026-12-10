@@ -221,9 +221,26 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
   - pessoa: só ceo
   - a função é `vault_direcao(p_so_ceo)`. Cada ramo da política é um `(select ...)` sem coluna da
     linha, para o Postgres calcular uma vez por consulta
-- **A senha fica em texto no banco**, como já era no cofre do cliente (decisão de produto da 0051).
-  Por isso bancos, cartões e cripto da planilha (aba Financeiro) ainda não entraram: antes de trazer,
-  vale criptografar no servidor, como o Plany faz com as chaves (`src/lib/server/plany/cofre.ts`)
+- **A senha de login fica em texto no banco**, como já era no cofre do cliente (decisão de produto da
+  0051). O Bruno foi avisado e aprovou trazer os acessos pessoais assim (09/12/2026)
+- **Banco, cartão, pagamento e carteira são registros `tipo = 'financeiro'` (migration 0117), com o
+  sigilo criptografado.** Agência, conta, número e código do cartão, senhas, Pix e frase da carteira
+  viajam num JSON só, trancado com AES-256-GCM no servidor (`src/lib/server/vaultSegredos.ts`, sobre o
+  cofre do Plany) e gravado na coluna `segredos`. Em texto ficam só instituição, tipo, titular, login
+  e observações
+  - A lista nunca traz o sigilo. Ele abre um registro por vez, pela ação `revelar`, que consulta com o
+    RLS de quem pediu antes de usar a chave. Editar abre o sigilo primeiro, porque salvar regrava o
+    conjunto inteiro
+  - Três travas no banco: financeiro nunca tem `senha` em texto, acesso comum nunca usa `segredos`, e
+    financeiro de cliente é sempre "só a direção". O `atualizar` confere o `tipo`, para um formulário
+    não gravar por cima do registro do outro tipo
+  - **Chave: variável `CHAVE_CRIPTOGRAFIA_VAULT` da Vercel** (Production, Secret, criada em
+    09/12/2026). A cópia de segurança está em `~/.config/dunamisspace/vault.env`, fora do Drive, ao
+    lado do `backup.env`. **Sem a chave o financeiro não abre nunca mais**: nunca trocar nem apagar a
+    variável sem antes regravar todos os registros, e nunca pôr a chave no `.env` do projeto (ele mora
+    no Drive, junto dos backups do banco). No dev local, sem a variável, a tela avisa e não grava
+  - Carga inicial (09/12/2026): a aba Financeiro da planilha entrou por um script local que lê a mesma
+    chave e tranca no mesmo formato (`v1.<iv>.<tag>.<cifra>`, base64url)
 - **Campos a mais que a planilha tinha:** `entra_por` (conta que dá entrada quando não há senha
   própria), `dois_fatores`, `recuperacao` e `situacao` (ativo, conferir, arquivado). Arquivado some
   da lista do dia a dia, mas a busca ainda acha
@@ -236,8 +253,11 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
   cliente (`VaultForm`) não mexe no dono nem nos campos novos
 - O verificador de migration acusa dois falsos positivos na 0116 (linhas do `drop not null` e do
   `check` com `is not null`)
-- **Falta:** trazer os acessos da planilha (decisão do Bruno sobre donos que não existem no cadastro
-  e sobre os repetidos da Lojas Mari), mostrar a senha na janela de detalhes e a aba Financeiro
+- **Carga da planilha (09/12/2026):** entraram 82 acessos de login (36 do Bruno, 33 da Aline, 9 da
+  Dunamis Company marcados "só a direção", 2 do Realzão e 2 da Casa do Tita) e os registros da aba
+  Financeiro. Os 9 da Lojas Mari não entraram: 8 já estavam no sistema com a mesma senha
+- **Falta:** o Bruno decidir duas diferenças da Lojas Mari (senha do FTP e login do Reclame Aqui da
+  Aline) e conferir, logado, que um registro financeiro abre
 
 ## Celular, tablet e computador
 

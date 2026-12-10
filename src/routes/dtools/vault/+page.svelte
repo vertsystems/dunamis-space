@@ -2,18 +2,20 @@
 	// Vault: todos os acessos num lugar só. Escolhe-se de quem é (cliente, projeto ou pessoa),
 	// busca-se por qualquer palavra e copia-se login e senha sem abrir cadastro nenhum.
 	// O que cada pessoa vê é decidido no banco (RLS da migration 0116); a tela só mostra.
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Button, EmptyState, Modal, Select, Tabs } from '$lib/components/ui';
 	import Icon from '$lib/components/Icon.svelte';
 	import AcessoForm from '$lib/components/vault/AcessoForm.svelte';
+	import FinanceiroForm from '$lib/components/vault/FinanceiroForm.svelte';
 	import LinhaAcesso from '$lib/components/vault/LinhaAcesso.svelte';
-	import { ExternalLink, Search, X } from '@lucide/svelte';
+	import { Copy, ExternalLink, Eye, EyeOff, Search, ShieldCheck, X } from '@lucide/svelte';
 	import { podeEditar, podeExcluir } from '$lib/permissoes';
 	import { ehHtml, sanitizarHtml } from '$lib/richtext';
 	import { toast } from '$lib/toast.svelte';
 	import {
+		VAULT_CAMPOS_SEGREDO,
 		VAULT_ESCOPOS,
 		VAULT_SITUACOES,
 		agruparPorDono,
@@ -26,7 +28,8 @@
 		type VaultAcesso,
 		type VaultDono,
 		type VaultEscopo,
-		type VaultFiltro
+		type VaultFiltro,
+		type VaultSegredos
 	} from '$lib/vault';
 
 	let { data, form } = $props();
@@ -80,6 +83,7 @@
 	);
 	const numeros = $derived({
 		emUso: daSelecao.filter((a) => a.situacao !== 'arquivado').length,
+		financeiro: daSelecao.filter((a) => a.tipo === 'financeiro' && a.situacao !== 'arquivado').length,
 		repetidas: daSelecao.filter((a) => repetidas.has(a.id) && a.situacao !== 'arquivado').length,
 		conferir: daSelecao.filter((a) => a.situacao === 'conferir').length,
 		arquivados: daSelecao.filter((a) => a.situacao === 'arquivado').length
@@ -114,16 +118,88 @@
 
 	// ---------- modais ----------
 	let criandoEm = $state<string | null>(null); // chave do dono ('' = sem dono escolhido)
+	let tipoNovo = $state('acesso'); // 'acesso' ou 'financeiro', na janela de novo
 	let vendo = $state<VaultAcesso | null>(null);
+	let senhaVisivel = $state(false);
 	let editando = $state<VaultAcesso | null>(null);
 	let excluindo = $state<VaultAcesso | null>(null);
 	let apagando = $state(false);
+
+	// Sigilo de banco, cartão e carteira: vem do servidor só quando a pessoa abre o registro,
+	// e fica na memória só enquanto a janela está aberta.
+	let segredos = $state<VaultSegredos | null>(null);
+	let abrindoSegredos = $state(false);
+	let erroSegredos = $state<string | null>(null);
+
+	async function buscarSegredos(id: string): Promise<VaultSegredos | null> {
+		abrindoSegredos = true;
+		erroSegredos = null;
+		try {
+			const corpo = new FormData();
+			corpo.set('id', id);
+			const resposta = await fetch('?/revelar', { method: 'POST', body: corpo, headers: { 'x-sveltekit-action': 'true' } });
+			const resultado = deserialize(await resposta.text());
+			if (resultado.type === 'success') return ((resultado.data as { segredos?: VaultSegredos })?.segredos ?? {}) as VaultSegredos;
+			erroSegredos =
+				resultado.type === 'failure'
+					? ((resultado.data as { erro?: string })?.erro ?? 'Não foi possível abrir os dados.')
+					: 'Não foi possível abrir os dados.';
+			return null;
+		} catch {
+			erroSegredos = 'Sem conexão para abrir os dados. Tente de novo.';
+			return null;
+		} finally {
+			abrindoSegredos = false;
+		}
+	}
+
+	async function ver(a: VaultAcesso) {
+		segredos = null;
+		erroSegredos = null;
+		senhaVisivel = false;
+		vendo = a;
+		if (a.tipo === 'financeiro') segredos = await buscarSegredos(a.id);
+	}
+
+	async function editar(a: VaultAcesso) {
+		vendo = null;
+		if (a.tipo === 'financeiro') {
+			// Salvar regrava o sigilo inteiro: sem conseguir abrir, não se edita.
+			const abertos = await buscarSegredos(a.id);
+			if (!abertos) {
+				toast.error(erroSegredos ?? 'Não foi possível abrir os dados para editar.');
+				return;
+			}
+			segredos = abertos;
+		}
+		editando = a;
+	}
+
+	function fecharVer() {
+		vendo = null;
+		segredos = null;
+		senhaVisivel = false;
+	}
+	function fecharEdicao() {
+		editando = null;
+		segredos = null;
+	}
+
+	async function copiar(texto: string | null | undefined, rotulo: string) {
+		if (!texto) return;
+		try {
+			await navigator.clipboard.writeText(texto);
+			toast.success(`${rotulo} copiado`);
+		} catch {
+			toast.error('Não foi possível copiar. Copie manualmente.');
+		}
+	}
 
 	const erroDoForm = $derived((form as { erro?: string } | null)?.erro ?? null);
 
 	async function aposSalvar() {
 		criandoEm = null;
-		editando = null;
+		fecharEdicao();
 		toast.success('Acesso salvo');
 		await invalidate('vault:dados');
 	}
@@ -145,6 +221,7 @@
 
 	const RECORTES: { id: VaultFiltro['recorte']; label: string; n: () => number }[] = [
 		{ id: 'todos', label: 'Em uso', n: () => numeros.emUso },
+		{ id: 'financeiro', label: 'Bancos e cartões', n: () => numeros.financeiro },
 		{ id: 'repetidas', label: 'Senha repetida', n: () => numeros.repetidas },
 		{ id: 'conferir', label: 'A conferir', n: () => numeros.conferir },
 		{ id: 'arquivados', label: 'Arquivados', n: () => numeros.arquivados }
@@ -175,7 +252,12 @@
 			<p class="mt-1 text-xs text-grey">Logins e senhas de clientes, projetos e pessoas, num lugar só</p>
 		</div>
 		{#if podeMexer}
-			<Button onclick={() => (criandoEm = dono)}>
+			<Button
+				onclick={() => {
+					tipoNovo = recorte === 'financeiro' ? 'financeiro' : 'acesso';
+					criandoEm = dono;
+				}}
+			>
 				<Icon name="plus" size={16} /> Novo acesso
 			</Button>
 		{/if}
@@ -364,7 +446,10 @@
 									class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
 									title="Novo acesso de {g.dono.nome}"
 									aria-label="Novo acesso de {g.dono.nome}"
-									onclick={() => (criandoEm = k)}
+									onclick={() => {
+										tipoNovo = recorte === 'financeiro' ? 'financeiro' : 'acesso';
+										criandoEm = k;
+									}}
 								>
 									<Icon name="plus" size={15} />
 								</button>
@@ -385,8 +470,8 @@
 									repetida={repetidas.has(a.id)}
 									{podeMexer}
 									{podeApagar}
-									onVer={(x) => (vendo = x)}
-									onEditar={(x) => (editando = x)}
+									onVer={ver}
+									onEditar={editar}
 									onExcluir={(x) => (excluindo = x)}
 								/>
 							{/each}
@@ -398,104 +483,192 @@
 	</div>
 </div>
 
+{#snippet campo(rotulo: string, valor: string | null | undefined, opcoes: { mono?: boolean; copiar?: boolean; largo?: boolean } = {})}
+	<div class={opcoes.largo ? 'sm:col-span-2' : ''}>
+		<dt class="text-xs font-semibold uppercase tracking-wide text-grey">{rotulo}</dt>
+		<dd class="flex items-start gap-1 text-navy-900">
+			<span class="min-w-0 flex-1 whitespace-pre-wrap wrap-break-word" class:font-mono={opcoes.mono && !!valor}>{valor || '—'}</span>
+			{#if opcoes.copiar && valor}
+				<button
+					type="button"
+					class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
+					aria-label="Copiar {rotulo}"
+					title="Copiar"
+					onclick={() => copiar(valor, rotulo)}
+				>
+					<Copy size={13} />
+				</button>
+			{/if}
+		</dd>
+	</div>
+{/snippet}
+
 <!-- Detalhes de um acesso -->
-<Modal open={!!vendo} title={vendo?.titulo ?? ''} subtitle={vendo ? nomeDoDono(donoDoAcesso(vendo)) : ''} size="lg" onClose={() => (vendo = null)}>
+<Modal open={!!vendo} title={vendo?.titulo ?? ''} subtitle={vendo ? nomeDoDono(donoDoAcesso(vendo)) : ''} size="lg" onClose={fecharVer}>
 	{#if vendo}
 		{@const link = urlAbsoluta(vendo.url)}
+		{@const situacao = `${rotuloSituacao(vendo.situacao)}${vendo.restrito ? ' · só a direção vê' : ''}${repetidas.has(vendo.id) ? ' · senha repetida' : ''}`}
 		<dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Categoria</dt>
-				<dd class="text-navy-900">{vendo.categoria ?? '—'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Situação</dt>
-				<dd class="text-navy-900">
-					{rotuloSituacao(vendo.situacao)}{vendo.restrito ? ' · só a direção vê' : ''}{repetidas.has(vendo.id) ? ' · senha repetida' : ''}
-				</dd>
-			</div>
+			{@render campo(vendo.tipo === 'financeiro' ? 'Tipo' : 'Categoria', vendo.categoria)}
+			{@render campo('Situação', situacao)}
+			{#if vendo.tipo === 'financeiro'}
+				{@render campo('Titular', vendo.titular, { copiar: true })}
+				{@render campo('Login do app ou site', vendo.login, { copiar: true })}
+			{:else}
+				{@render campo('Login', vendo.login, { copiar: true })}
+				<div>
+					<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Senha</dt>
+					<dd class="flex items-start gap-1 text-navy-900">
+						<span class="min-w-0 flex-1 font-mono wrap-break-word">
+							{#if !vendo.senha}—{:else if senhaVisivel}{vendo.senha}{:else}••••••••{/if}
+						</span>
+						{#if vendo.senha}
+							<button
+								type="button"
+								class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
+								aria-label={senhaVisivel ? 'Ocultar senha' : 'Mostrar senha'}
+								title={senhaVisivel ? 'Ocultar' : 'Mostrar'}
+								onclick={() => (senhaVisivel = !senhaVisivel)}
+							>
+								{#if senhaVisivel}<EyeOff size={13} />{:else}<Eye size={13} />{/if}
+							</button>
+							<button
+								type="button"
+								class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] text-grey/70 transition-colors hover:bg-bg hover:text-navy pointer-coarse:size-11"
+								aria-label="Copiar senha"
+								title="Copiar"
+								onclick={() => copiar(vendo?.senha, 'Senha')}
+							>
+								<Copy size={13} />
+							</button>
+						{/if}
+					</dd>
+				</div>
+				{@render campo('Entra por outra conta', vendo.entra_por)}
+				{@render campo('Verificação em 2 etapas', vendo.dois_fatores)}
+				{@render campo('Recuperação', vendo.recuperacao, { copiar: true })}
+			{/if}
 			<div class="sm:col-span-2">
 				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Endereço</dt>
 				<dd class="wrap-break-word text-navy-900">
 					{#if link}<a href={link} target="_blank" rel="noopener" class="text-brand underline">{urlCurta(vendo.url)}</a>{:else}—{/if}
 				</dd>
 			</div>
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Login</dt>
-				<dd class="wrap-break-word text-navy-900">{vendo.login ?? '—'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Entra por outra conta</dt>
-				<dd class="wrap-break-word text-navy-900">{vendo.entra_por ?? '—'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Verificação em 2 etapas</dt>
-				<dd class="wrap-break-word text-navy-900">{vendo.dois_fatores ?? '—'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Recuperação</dt>
-				<dd class="wrap-break-word text-navy-900">{vendo.recuperacao ?? '—'}</dd>
-			</div>
-			{#if vendo.observacoes}
-				<div class="sm:col-span-2">
-					<dt class="text-xs font-semibold uppercase tracking-wide text-grey">Observações</dt>
-					<dd class="mt-1 text-navy-900">
-						{#if ehHtml(vendo.observacoes)}
-							<!-- Passa pelo sanitizador na saída também: o que está no banco pode ser anterior à higienização na gravação. -->
-							<div class="vault-nota">{@html sanitizarHtml(vendo.observacoes)}</div>
-						{:else}
-							<p class="whitespace-pre-wrap wrap-break-word">{vendo.observacoes}</p>
-						{/if}
-					</dd>
-				</div>
-			{/if}
 		</dl>
+
+		{#if vendo.tipo === 'financeiro'}
+			<div class="mt-4 rounded-[var(--radius)] border border-grey-200 p-3">
+				<p class="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#067647]">
+					<ShieldCheck size={14} aria-hidden="true" /> Dados guardados criptografados
+				</p>
+				{#if abrindoSegredos}
+					<p class="text-sm text-grey" aria-live="polite">Abrindo os dados…</p>
+				{:else if erroSegredos}
+					<p role="alert" class="text-sm text-brand-danger">{erroSegredos}</p>
+				{:else if segredos}
+					{@const preenchidos = VAULT_CAMPOS_SEGREDO.filter((c) => segredos?.[c.id])}
+					{#if preenchidos.length}
+						<dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+							{#each preenchidos as c (c.id)}
+								{@render campo(c.label, segredos[c.id], { mono: true, copiar: true, largo: c.longo })}
+							{/each}
+						</dl>
+					{:else}
+						<p class="text-sm text-grey">Nenhum dado sigiloso guardado neste registro.</p>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+
+		{#if vendo.observacoes}
+			<div class="mt-4 text-sm">
+				<p class="text-xs font-semibold uppercase tracking-wide text-grey">Observações</p>
+				<div class="mt-1 text-navy-900">
+					{#if ehHtml(vendo.observacoes)}
+						<!-- Passa pelo sanitizador na saída também: o que está no banco pode ser anterior à higienização na gravação. -->
+						<div class="vault-nota">{@html sanitizarHtml(vendo.observacoes)}</div>
+					{:else}
+						<p class="whitespace-pre-wrap wrap-break-word">{vendo.observacoes}</p>
+					{/if}
+				</div>
+			</div>
+		{/if}
 		{#if vendo.updated_at}
 			<p class="mt-4 text-xs text-grey">Atualizado em {dataCurta(vendo.updated_at)}</p>
 		{/if}
 	{/if}
 	{#snippet rodape()}
-		{#if podeMexer}
-			<Button
-				variant="secondary"
-				onclick={() => {
-					editando = vendo;
-					vendo = null;
-				}}
-			>
-				Editar
-			</Button>
+		{#if podeMexer && vendo}
+			{@const alvo = vendo}
+			<Button variant="secondary" loading={abrindoSegredos} onclick={() => editar(alvo)}>Editar</Button>
 		{/if}
-		<Button onclick={() => (vendo = null)}>Fechar</Button>
+		<Button onclick={fecharVer}>Fechar</Button>
 	{/snippet}
 </Modal>
 
 <Modal open={criandoEm !== null} title="Novo acesso" size="lg" onClose={() => (criandoEm = null)}>
 	{#if criandoEm !== null}
-		<AcessoForm
-			action="?/criar"
-			submitLabel="Adicionar"
-			donos={cofre.donos}
-			donoInicial={criandoEm || null}
-			podeRestringir={cofre.direcao}
-			error={erroDoForm}
-			onCancel={() => (criandoEm = null)}
-			onDone={aposSalvar}
-		/>
+		<!-- Banco e cartão de cliente são sempre "só a direção": o tipo só aparece para quem é da direção. -->
+		{#if cofre.direcao}
+			<Tabs
+				class="mb-4"
+				items={[
+					{ value: 'acesso', label: 'Login e senha' },
+					{ value: 'financeiro', label: 'Banco, cartão ou carteira' }
+				]}
+				bind:value={tipoNovo}
+			/>
+		{/if}
+		{#if cofre.direcao && tipoNovo === 'financeiro'}
+			<FinanceiroForm
+				action="?/criar"
+				submitLabel="Adicionar"
+				donos={cofre.donos}
+				donoInicial={criandoEm || null}
+				error={erroDoForm}
+				onCancel={() => (criandoEm = null)}
+				onDone={aposSalvar}
+			/>
+		{:else}
+			<AcessoForm
+				action="?/criar"
+				submitLabel="Adicionar"
+				donos={cofre.donos}
+				donoInicial={criandoEm || null}
+				podeRestringir={cofre.direcao}
+				error={erroDoForm}
+				onCancel={() => (criandoEm = null)}
+				onDone={aposSalvar}
+			/>
+		{/if}
 	{/if}
 </Modal>
 
-<Modal open={!!editando} title="Editar acesso" size="lg" onClose={() => (editando = null)}>
+<Modal open={!!editando} title={editando?.tipo === 'financeiro' ? 'Editar banco, cartão ou carteira' : 'Editar acesso'} size="lg" onClose={fecharEdicao}>
 	{#if editando}
-		<AcessoForm
-			action="?/atualizar"
-			submitLabel="Salvar alterações"
-			donos={cofre.donos}
-			item={editando}
-			podeRestringir={cofre.direcao}
-			error={erroDoForm}
-			onCancel={() => (editando = null)}
-			onDone={aposSalvar}
-		/>
+		{#if editando.tipo === 'financeiro'}
+			<FinanceiroForm
+				action="?/atualizar"
+				submitLabel="Salvar alterações"
+				donos={cofre.donos}
+				item={editando}
+				segredos={segredos ?? {}}
+				error={erroDoForm}
+				onCancel={fecharEdicao}
+				onDone={aposSalvar}
+			/>
+		{:else}
+			<AcessoForm
+				action="?/atualizar"
+				submitLabel="Salvar alterações"
+				donos={cofre.donos}
+				item={editando}
+				podeRestringir={cofre.direcao}
+				error={erroDoForm}
+				onCancel={fecharEdicao}
+				onDone={aposSalvar}
+			/>
+		{/if}
 	{/if}
 </Modal>
 

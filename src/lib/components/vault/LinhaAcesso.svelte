@@ -2,7 +2,7 @@
 	// Uma linha do Vault: acesso, login e senha, com copiar e mostrar. É o mesmo
 	// desenho da linha do cofre do cliente (VaultCard), com os avisos da ferramenta:
 	// senha repetida, a conferir, arquivado e "só a direção".
-	import { Copy, Eye, EyeOff, Info, Pencil, Trash2, ExternalLink, Lock } from '@lucide/svelte';
+	import { Copy, Eye, EyeOff, Info, Landmark, Pencil, Trash2, ExternalLink, Lock, ShieldCheck } from '@lucide/svelte';
 	import { urlAbsoluta, urlCurta, type VaultAcesso } from '$lib/vault';
 	import { toast } from '$lib/toast.svelte';
 
@@ -29,9 +29,12 @@
 
 	const link = $derived(urlAbsoluta(acesso.url));
 	const arquivado = $derived(acesso.situacao === 'arquivado');
+	// Banco, cartão ou carteira: o sigilo não vem na lista, abre na janela de detalhes.
+	const financeiro = $derived(acesso.tipo === 'financeiro');
 	// O "i" abre os detalhes quando há algo além do que a linha mostra.
 	const temDetalhe = $derived(
-		!!(acesso.observacoes || acesso.dois_fatores || acesso.recuperacao || (acesso.entra_por && acesso.login))
+		!financeiro &&
+			!!(acesso.observacoes || acesso.dois_fatores || acesso.recuperacao || (acesso.entra_por && acesso.login))
 	);
 
 	async function copiar(texto: string | null, rotulo: string) {
@@ -60,7 +63,7 @@
 			title="Ver detalhes de {acesso.titulo}"
 			onclick={() => onVer(acesso)}
 		>
-			{acesso.titulo}
+			{#if financeiro}<Landmark size={13} class="mr-1 inline-block align-[-2px] text-grey" aria-hidden="true" />{/if}{acesso.titulo}
 		</button>
 		<div class="flex min-w-0 flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap">
 			{#if acesso.categoria}
@@ -112,6 +115,28 @@
 		</div>
 	</div>
 
+	{#if financeiro}
+		<!-- Titular (ou o login do app) no lugar do login -->
+		<div class="col-span-2 flex min-w-0 items-center gap-1 lg:col-span-1">
+			<span class="w-12 shrink-0 text-xs text-grey lg:hidden">Titular</span>
+			<span class="min-w-0 flex-1 truncate text-sm text-slate" title={acesso.titular ?? acesso.login ?? ''}>
+				{acesso.titular || acesso.login || '—'}
+			</span>
+		</div>
+		<!-- O sigilo fica guardado criptografado: abre só a pedido -->
+		<div class="col-span-2 flex min-w-0 items-center gap-1 lg:col-span-1">
+			<span class="w-12 shrink-0 text-xs text-grey lg:hidden">Dados</span>
+			<button
+				type="button"
+				class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-brand-green/12 px-2 py-0.5 text-xs font-medium text-[#067647] transition-colors hover:bg-brand-green/20 pointer-coarse:min-h-11"
+				title="Abrir agência, conta, cartão e senhas"
+				onclick={() => onVer(acesso)}
+			>
+				<ShieldCheck size={13} aria-hidden="true" />
+				<span class="truncate">Ver dados</span>
+			</button>
+		</div>
+	{:else}
 	<!-- Login (ou por qual conta se entra, quando não há login próprio) -->
 	<div class="col-span-2 flex min-w-0 items-center gap-1 lg:col-span-1">
 		<span class="w-12 shrink-0 text-xs text-grey lg:hidden">Login</span>
@@ -150,6 +175,7 @@
 			</button>
 		{/if}
 	</div>
+	{/if}
 
 	<!-- Ações -->
 	<div class="col-start-2 row-start-2 flex shrink-0 items-center gap-0.5 justify-self-end lg:col-start-auto lg:row-start-auto">

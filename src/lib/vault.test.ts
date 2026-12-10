@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+	VAULT_CAMPOS_SEGREDO,
 	acessoFromForm,
 	agruparPorDono,
 	casaComBusca,
@@ -7,6 +8,8 @@ import {
 	colunasDoDono,
 	donoDoAcesso,
 	filtrarAcessos,
+	limparSegredos,
+	segredosFromForm,
 	semAcento,
 	senhasRepetidas,
 	validarAcesso,
@@ -35,6 +38,9 @@ function acesso(parcial: Partial<VaultAcesso> & { id: string }): VaultAcesso {
 		recuperacao: null,
 		situacao: 'ativo',
 		restrito: false,
+		tipo: 'acesso',
+		titular: null,
+		tem_segredos: false,
 		...parcial
 	};
 }
@@ -200,5 +206,54 @@ describe('formulário', () => {
 		expect(validarAcesso(acessoFromForm(form({ escopo: 'cliente', dono_id: 'c1' })))).toBe(
 			'O nome do acesso é obrigatório.'
 		);
+	});
+});
+
+describe('financeiro', () => {
+	function form(campos: Record<string, string>) {
+		const fd = new FormData();
+		for (const [k, v] of Object.entries(campos)) fd.set(k, v);
+		return fd;
+	}
+
+	it('nunca guarda senha em texto e leva o titular', () => {
+		const v = acessoFromForm(
+			form({ tipo: 'financeiro', titulo: 'Banco', escopo: 'pessoa', dono_id: 'u1', senha: 'nao-pode', titular: 'Fulano' })
+		);
+		expect(v).toMatchObject({ tipo: 'financeiro', senha: null, titular: 'Fulano', restrito: false });
+	});
+
+	it('financeiro de cliente é sempre "só a direção"', () => {
+		const v = acessoFromForm(form({ tipo: 'financeiro', titulo: 'Banco', escopo: 'cliente', dono_id: 'c1' }));
+		expect(v.restrito).toBe(true);
+	});
+
+	it('acesso comum não ganha titular', () => {
+		const v = acessoFromForm(form({ titulo: 'Gmail', escopo: 'pessoa', dono_id: 'u1', titular: 'Fulano' }));
+		expect(v).toMatchObject({ tipo: 'acesso', titular: null });
+	});
+
+	it('lê só os campos sigilosos preenchidos', () => {
+		const s = segredosFromForm(form({ segredo_agencia: ' 0001 ', segredo_conta: '', segredo_codigo: '123', segredo_invasor: 'x' }));
+		expect(s).toEqual({ agencia: '0001', codigo: '123' });
+	});
+
+	it('o que volta do banco passa por uma lista fechada de campos', () => {
+		expect(limparSegredos({ agencia: '0001', conta: 12345, estranho: 'x', pix: '  ' })).toEqual({ agencia: '0001' });
+		expect(limparSegredos(null)).toEqual({});
+		expect(limparSegredos('texto')).toEqual({});
+	});
+
+	it('o recorte financeiro mostra só banco, cartão e carteira', () => {
+		const itens = [...ITENS, acesso({ id: 'f', titulo: 'Banco', tipo: 'financeiro', titular: 'Ciclano Souza', tem_segredos: true })];
+		const r = filtrarAcessos(itens, { ...FILTRO, recorte: 'financeiro' }, nome, new Set());
+		expect(ids(r)).toEqual(['f']);
+		// e a busca acha pelo titular
+		expect(ids(filtrarAcessos(itens, { ...FILTRO, termo: 'ciclano' }, nome, new Set()))).toEqual(['f']);
+	});
+
+	it('os campos sigilosos têm ids únicos', () => {
+		const idsDosCampos = VAULT_CAMPOS_SEGREDO.map((c) => c.id);
+		expect(new Set(idsDosCampos).size).toBe(idsDosCampos.length);
 	});
 });

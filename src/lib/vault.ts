@@ -97,6 +97,40 @@ export const VAULT_ESCOPOS: { id: VaultEscopo; label: string; plural: string }[]
 	{ id: 'pessoa', label: 'Pessoa', plural: 'Pessoas' }
 ];
 
+/** 'acesso' é login e senha; 'financeiro' é banco, cartão, pagamento ou carteira (migration 0117). */
+export type VaultTipo = 'acesso' | 'financeiro';
+
+/** Tipos de registro financeiro: vão na coluna `categoria`. */
+export const VAULT_TIPOS_FINANCEIRO = [
+	'Conta',
+	'Conta e cartão',
+	'Conta e cartão de débito',
+	'Cartão',
+	'Pagamento',
+	'Carteira cripto'
+];
+
+/**
+ * O que um registro financeiro guarda em sigilo. Tudo isto viaja junto num JSON
+ * criptografado no servidor (coluna `segredos`) e só chega à tela quando a
+ * pessoa pede para ver. `longo` vira caixa de texto de várias linhas.
+ */
+export const VAULT_CAMPOS_SEGREDO = [
+	{ id: 'agencia', label: 'Agência', longo: false },
+	{ id: 'conta', label: 'Conta', longo: false },
+	{ id: 'cartao', label: 'Número do cartão', longo: false },
+	{ id: 'validade', label: 'Validade', longo: false },
+	{ id: 'codigo', label: 'Código de segurança', longo: false },
+	{ id: 'senha_app', label: 'Senha do app', longo: false },
+	{ id: 'senha_conta', label: 'Senha da conta', longo: false },
+	{ id: 'outras_senhas', label: 'Outras senhas', longo: true },
+	{ id: 'pix', label: 'Pix', longo: false },
+	{ id: 'carteira', label: 'Carteira (endereço ou frase)', longo: true }
+] as const;
+
+export type VaultCampoSegredo = (typeof VAULT_CAMPOS_SEGREDO)[number]['id'];
+export type VaultSegredos = Partial<Record<VaultCampoSegredo, string>>;
+
 export const VAULT_SITUACOES: { id: VaultSituacao; label: string }[] = [
 	{ id: 'ativo', label: 'Ativo' },
 	{ id: 'conferir', label: 'A conferir' },
@@ -116,6 +150,11 @@ export interface VaultAcesso extends VaultItem {
 	situacao: VaultSituacao;
 	/** Acesso de cliente que só a direção vê. */
 	restrito: boolean;
+	tipo: VaultTipo;
+	/** Financeiro: em nome de quem está a conta ou o cartão. */
+	titular: string | null;
+	/** Financeiro: há dado sigiloso guardado (o conteúdo nunca vem na lista). */
+	tem_segredos: boolean;
 }
 
 /** Quem pode ser dono de um acesso: um cliente, um projeto ou uma pessoa. */
@@ -179,6 +218,7 @@ export function casaComBusca(a: VaultAcesso, termo: string, nomeDoDono: string):
 			a.entra_por,
 			a.recuperacao,
 			a.dois_fatores,
+			a.titular,
 			nomeDoDono,
 			textoPuro(a.observacoes)
 		]
@@ -215,7 +255,7 @@ export type VaultFiltro = {
 	dono: string | null;
 	categoria: string;
 	/** 'todos' esconde os arquivados, a não ser que haja busca. */
-	recorte: 'todos' | 'repetidas' | 'conferir' | 'arquivados';
+	recorte: 'todos' | 'financeiro' | 'repetidas' | 'conferir' | 'arquivados';
 };
 
 /** Aplica dono, escopo, categoria, recorte e busca, nessa ordem. */
@@ -230,6 +270,7 @@ export function filtrarAcessos(
 		const chave = donoDoAcesso(a);
 		if (f.dono ? chave !== f.dono : f.escopo !== 'tudo' && a.escopo !== f.escopo) return false;
 		if (f.categoria && (a.categoria ?? '') !== f.categoria) return false;
+		if (f.recorte === 'financeiro' && a.tipo !== 'financeiro') return false;
 		if (f.recorte === 'repetidas' && !repetidas.has(a.id)) return false;
 		if (f.recorte === 'conferir' && a.situacao !== 'conferir') return false;
 		if (f.recorte === 'arquivados' && a.situacao !== 'arquivado') return false;
@@ -287,9 +328,14 @@ export function acessoFromForm(fd: FormData) {
 	const escopoBruto = str(fd, 'escopo') ?? '';
 	const situacaoBruta = str(fd, 'situacao') ?? 'ativo';
 	const escopo = (ESCOPOS_VALIDOS.has(escopoBruto) ? escopoBruto : null) as VaultEscopo | null;
+	const tipo: VaultTipo = fd.get('tipo') === 'financeiro' ? 'financeiro' : 'acesso';
 	const { responsavel_id: _fora, ...campos } = vaultFromForm(fd);
 	return {
 		...campos,
+		// Financeiro nunca guarda senha em texto: o sigilo dele vai em `segredos`.
+		senha: tipo === 'financeiro' ? null : campos.senha,
+		tipo,
+		titular: tipo === 'financeiro' ? str(fd, 'titular') : null,
 		escopo,
 		dono_id: str(fd, 'dono_id'),
 		entra_por: str(fd, 'entra_por'),
@@ -297,8 +343,30 @@ export function acessoFromForm(fd: FormData) {
 		recuperacao: str(fd, 'recuperacao'),
 		situacao: (SITUACOES_VALIDAS.has(situacaoBruta) ? situacaoBruta : 'ativo') as VaultSituacao,
 		// "Só a direção" só existe em acesso de cliente: projeto e pessoa já são fechados.
-		restrito: escopo === 'cliente' && fd.get('restrito') != null
+		// Financeiro de cliente é sempre restrito (a 0117 recusa o contrário).
+		restrito: escopo === 'cliente' && (tipo === 'financeiro' || fd.get('restrito') != null)
 	};
+}
+
+/** Campos sigilosos do formulário financeiro (`segredo_<campo>`); vazio fica de fora. */
+export function segredosFromForm(fd: FormData): VaultSegredos {
+	const segredos: VaultSegredos = {};
+	for (const c of VAULT_CAMPOS_SEGREDO) {
+		const v = str(fd, `segredo_${c.id}`);
+		if (v) segredos[c.id] = v;
+	}
+	return segredos;
+}
+
+/** Só os campos conhecidos e com texto: o que veio do banco não é confiável por ser JSON. */
+export function limparSegredos(bruto: unknown): VaultSegredos {
+	const segredos: VaultSegredos = {};
+	if (!bruto || typeof bruto !== 'object') return segredos;
+	for (const c of VAULT_CAMPOS_SEGREDO) {
+		const v = (bruto as Record<string, unknown>)[c.id];
+		if (typeof v === 'string' && v.trim() !== '') segredos[c.id] = v;
+	}
+	return segredos;
 }
 
 /** Primeiro problema do formulário, ou null. */
