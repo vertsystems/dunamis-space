@@ -42,6 +42,12 @@ export const DTOOLS_FERRAMENTAS: Ferramenta[] = [
 		descricao: 'Juntar, comprimir e converter PDF e imagem no próprio navegador: nenhum arquivo é guardado.'
 	},
 	{
+		href: '/dtools/vault',
+		label: 'Vault',
+		icon: 'vault',
+		descricao: 'Logins e senhas de clientes, projetos e pessoas num lugar só, com busca e cópia rápida.'
+	},
+	{
 		href: '/dtools/organyze',
 		label: 'Organyze',
 		icon: 'organyze',

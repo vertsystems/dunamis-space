@@ -1,7 +1,7 @@
 // GERADO AUTOMATICAMENTE — não edite à mão.
 // Regenerar:  PGPASSWORD='<senha-postgres>' node scripts/gen-types.mjs
 //
-// Reflete o schema public do Supabase (2026-12-06).
+// Reflete o schema public do Supabase (2026-12-10).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -251,7 +251,7 @@ export type Database = {
 			cliente_vault: {
 				Row: {
 					id: string
-					cliente_id: string
+					cliente_id: string | null
 					titulo: string
 					categoria: string | null
 					url: string | null
@@ -262,10 +262,18 @@ export type Database = {
 					posicao: number
 					created_at: string
 					updated_at: string
+					escopo: string
+					projeto_id: string | null
+					pessoa_id: string | null
+					entra_por: string | null
+					dois_fatores: string | null
+					recuperacao: string | null
+					situacao: string
+					restrito: boolean
 				}
 				Insert: {
 					id?: string
-					cliente_id: string
+					cliente_id?: string | null
 					titulo: string
 					categoria?: string | null
 					url?: string | null
@@ -276,10 +284,18 @@ export type Database = {
 					posicao?: number
 					created_at?: string
 					updated_at?: string
+					escopo?: string
+					projeto_id?: string | null
+					pessoa_id?: string | null
+					entra_por?: string | null
+					dois_fatores?: string | null
+					recuperacao?: string | null
+					situacao?: string
+					restrito?: boolean
 				}
 				Update: {
 					id?: string
-					cliente_id?: string
+					cliente_id?: string | null
 					titulo?: string
 					categoria?: string | null
 					url?: string | null
@@ -290,6 +306,14 @@ export type Database = {
 					posicao?: number
 					created_at?: string
 					updated_at?: string
+					escopo?: string
+					projeto_id?: string | null
+					pessoa_id?: string | null
+					entra_por?: string | null
+					dois_fatores?: string | null
+					recuperacao?: string | null
+					situacao?: string
+					restrito?: boolean
 				}
 				Relationships: []
 			}

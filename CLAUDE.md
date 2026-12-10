@@ -87,6 +87,7 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | DMetric | `src/lib/dmetric/`; coleta pelo `dm.js` em `/api/dm`; botões do PageLinks em `/api/dmetric/botoes` (webhook com segredo próprio); tabelas `dmetric_*`, com dezenas de milhares de linhas |
 | Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `validar.ts`, `robo.ts`, `tipos.ts` com a interface `Publicador`), telas em `src/lib/components/plany/`, gravação em `/dtools/plany/acoes`, robô em `/api/plany/robo`. Ver "Plany" abaixo |
 | ARQx | juntar, comprimir e converter PDF e imagem, em `/dtools/arqx` (módulo `arqx`). Motores em `src/lib/arqx/`, telas em `src/lib/components/arqx/` (as quatro em `telas/`, com a `Moldura.svelte` comum). Ver "ARQx" abaixo |
+| Vault | o cofre de acessos (login e senha) de cliente, projeto e pessoa, em `/dtools/vault` (módulo `vault`). Regras em `src/lib/vault.ts`, leitura em `src/lib/server/vault.ts`, telas em `src/lib/components/vault/`. A mesma tabela (`cliente_vault`) aparece na área do cliente (`VaultCard`). Ver "Vault" abaixo |
 | CRM | o módulo Comercial (`/comercial`) |
 | Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS, do Pag's Up e do Plany, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia. O que roda a cada minuto (o robô do Plany) está no pg_cron do Supabase (`select * from cron.job`) |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
@@ -202,6 +203,42 @@ em 30/11/2026, no ar em 01/12/2026, logo abaixo do Plany na Home.
 - Teste no navegador sem login: prévia temporária em `/pagamentos/zz-prev-arqx`, apagada antes de
   publicar (ver "Testar e conferir")
 
+## Vault
+
+Cofre de acessos num lugar só, com busca. Pedido do Bruno em 09/12/2026, no ar no mesmo dia, logo
+abaixo do ARQx na Home. Nasceu para substituir a planilha "Acessos e Senhas" (`#Core/Pass` do
+Drive), que continua valendo até ele dizer que a ferramenta está 100%.
+
+- **Uma tabela só, `cliente_vault`** (migrations 0051 e 0116), vista de dois lugares: o cartão Vault
+  da área do cliente (`VaultCard`, `/cadastro/[id]`) e a ferramenta (`/dtools/vault`). Mexer num
+  lugar aparece no outro
+- **Dono:** cada acesso é de um cliente, de um projeto ou de uma pessoa (`escopo` + `cliente_id`,
+  `projeto_id` ou `pessoa_id`; uma regra no banco garante um dono só, do tipo certo). Pessoa é
+  colaborador com cargo ceo: o Bruno e a Aline
+- **Quem vê o quê é o banco que decide (RLS da 0116), não a tela:**
+  - cliente: quem tem o módulo `vault` (a equipe tem "ver")
+  - cliente marcado "só a direção" (`restrito`) e projeto: ceo, admin ou super-admin
+  - pessoa: só ceo
+  - a função é `vault_direcao(p_so_ceo)`. Cada ramo da política é um `(select ...)` sem coluna da
+    linha, para o Postgres calcular uma vez por consulta
+- **A senha fica em texto no banco**, como já era no cofre do cliente (decisão de produto da 0051).
+  Por isso bancos, cartões e cripto da planilha (aba Financeiro) ainda não entraram: antes de trazer,
+  vale criptografar no servidor, como o Plany faz com as chaves (`src/lib/server/plany/cofre.ts`)
+- **Campos a mais que a planilha tinha:** `entra_por` (conta que dá entrada quando não há senha
+  própria), `dois_fatores`, `recuperacao` e `situacao` (ativo, conferir, arquivado). Arquivado some
+  da lista do dia a dia, mas a busca ainda acha
+- **Busca** (`casaComBusca`): todas as palavras, em qualquer campo e no nome do dono, sem acento.
+  Nunca procura dentro da senha. "Senha repetida" compara o texto exato entre os acessos que a
+  pessoa enxerga (`senhasRepetidas`)
+- As ações (`criar`, `atualizar`, `excluir`) estão no `+page.server.ts` da rota e contam as linhas
+  tocadas: o RLS não dá erro quando a pessoa não alcança a linha, só não grava
+- O formulário da ferramenta (`AcessoForm`) não mexe no responsável do acesso; o da área do
+  cliente (`VaultForm`) não mexe no dono nem nos campos novos
+- O verificador de migration acusa dois falsos positivos na 0116 (linhas do `drop not null` e do
+  `check` com `is not null`)
+- **Falta:** trazer os acessos da planilha (decisão do Bruno sobre donos que não existem no cadastro
+  e sobre os repetidos da Lojas Mari), mostrar a senha na janela de detalhes e a aba Financeiro
+
 ## Celular, tablet e computador
 
 Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia completo está em
@@ -235,6 +272,7 @@ Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia co
   prévia `zz-prev-` esquecida em `/pagamentos/` é exposição
 - As funções `SECURITY DEFINER` do portal de aprovação
 - Dado pessoal guardado: CPF/CNPJ, Pix, telefone de prestador e de cliente e o cofre de acessos (módulo
-  `vault`)
+  `vault`), que desde 09/12/2026 também guarda acessos de projeto e pessoais da direção. Política nova
+  no `cliente_vault` se ensaia como direção e como equipe antes de aplicar ([docs/BANCO.md](docs/BANCO.md))
 - Auditoria, de `Dunamis Company/`: `node scripts/auditar-rls.js dunamisspace` e
   `node scripts/vazamento.js dunamisspace` (depois de um build)
