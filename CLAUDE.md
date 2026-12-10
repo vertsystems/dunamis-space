@@ -256,8 +256,9 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
 - **Carga da planilha (09/12/2026):** entraram 82 acessos de login (36 do Bruno, 33 da Aline, 9 da
   Dunamis Company marcados "só a direção", 2 do Realzão e 2 da Casa do Tita) e os registros da aba
   Financeiro. Os 9 da Lojas Mari não entraram: 8 já estavam no sistema com a mesma senha
-- **Falta:** o Bruno conferir, logado, que um registro financeiro abre. As duas diferenças da Lojas
-  Mari foram resolvidas em 09/12/2026: o sistema estava certo e a planilha foi corrigida
+- **Conferido pelo Bruno, logado, em 09/12/2026:** a tela e a abertura de um registro financeiro
+  ("tá tudo ok"). As duas diferenças da Lojas Mari foram resolvidas no mesmo dia: o sistema estava
+  certo e a planilha foi corrigida. Falta ele decidir se a planilha continua existindo
 
 ## Celular, tablet e computador
 
