@@ -256,6 +256,11 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
 - **Carga da planilha (09/12/2026):** entraram 82 acessos de login (36 do Bruno, 33 da Aline, 9 da
   Dunamis Company marcados "só a direção", 2 do Realzão e 2 da Casa do Tita) e os registros da aba
   Financeiro. Os 9 da Lojas Mari não entraram: 8 já estavam no sistema com a mesma senha
+- **Carga dos projetos (09/12/2026):** os 18 acessos que estavam escritos na descrição dos 6 projetos
+  (Vercel, GitHub e Supabase de cada um, mais a senha do banco do Meufinanceiro) entraram no Vault
+  com dono projeto. A descrição dos projetos não foi mexida: as senhas continuam lá também, até o
+  Bruno mandar tirar. Quem tem o módulo `projetos` lê a descrição (designer, gestor e tráfego têm;
+  hoje ninguém da equipe tem esses cargos), e no Vault só a direção vê
 - **Conferido pelo Bruno, logado, em 09/12/2026:** a tela e a abertura de um registro financeiro
   ("tá tudo ok"). As duas diferenças da Lojas Mari foram resolvidas no mesmo dia: o sistema estava
   certo e a planilha foi corrigida. Falta ele decidir se a planilha continua existindo
