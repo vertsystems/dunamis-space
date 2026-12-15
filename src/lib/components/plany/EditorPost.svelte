@@ -1,8 +1,14 @@
 <script lang="ts">
-	// Criar / Editar post do Plany (roteiro, tela 3). Cliente e conta, tipo, mídias (com a
+	// Criar / Editar post do Plany (roteiro, tela 3). Cliente e conta, formato, mídias (com a
 	// conferência das regras do Instagram na hora), legenda com contadores, opções avançadas,
 	// data e hora em Brasília e a prévia ao lado. Um post agendado pode ser editado até o robô
 	// começar a publicar: em "Publicando" a edição trava (a trava de verdade está no banco).
+	//
+	// Formato, e não tipo (pedido do Bruno, 15/12/2026): a pessoa escolhe Feed, Reels ou
+	// Story, e o tipo do post sai das mídias. No Feed, 1 foto é post único e 2 ou mais viram
+	// carrossel. No Story entram até 10 fotos e vídeos, e cada um vira um post. As datas são
+	// uma lista: o mesmo conteúdo sai em cada uma. Um envio pode, então, gravar vários posts
+	// ($lib/plany/lote); editando, o primeiro atualiza o post aberto e os outros nascem novos.
 	//
 	// Mídias: o arquivo fica no aparelho até gravar. Ao gravar, cada foto nova vira JPEG
 	// (recortada e reduzida, $lib/plany/preparar), cada vídeo sobe como está com uma
@@ -16,6 +22,7 @@
 		ArrowDown,
 		ArrowUp,
 		Ban,
+		CalendarPlus,
 		ChevronDown,
 		Copy,
 		ExternalLink,
@@ -30,35 +37,40 @@
 	} from '@lucide/svelte';
 	import { plany, type AcaoDoPost, type MidiaParaGravar } from '$lib/plany/estado.svelte';
 	import {
+		FORMATO,
+		FORMATOS,
 		FOTOS_ACEITAS,
 		LIMITES,
 		RECORTES,
 		STATUS_POST,
-		TIPO,
-		TIPOS,
 		VIDEOS_ACEITOS,
 		conferirMidia,
 		contarLegenda,
 		deBrasilia,
 		diaEmBrasilia,
+		formatoDoTipo,
 		horaEmBrasilia,
 		nomeDaProporcao,
 		podeEditar,
 		problemaDoHorario,
 		problemasDaLegenda,
-		problemasDoConjunto,
+		problemasDaQuantidade,
 		problemasDosColaboradores,
 		somarDias,
+		tipoDaMidia,
+		tipoDoFormato,
 		type ConferenciaMidia,
+		type Formato,
 		type InfoMidia
 	} from '$lib/plany/regras';
+	import { quantosPosts } from '$lib/plany/lote';
 	import { BUCKET, TETO_DO_BUCKET, caminhoDaCapa, caminhoDaMiniatura, medidasDaFoto, problemaDoTeto } from '$lib/plany/armazenamento';
 	import { enviarArquivo, medirVideo, prepararFoto, quadroDoVideo, type Envio } from '$lib/plany/preparar';
-	import { problemasDaAcao } from '$lib/plany/validar';
+	import { problemasDaAcaoNoEnvio, problemasDasDatas } from '$lib/plany/validar';
 	import type { TipoMidia, TipoPost } from '$lib/plany/tipos';
 	import { Badge, Button, Input, Select, Textarea } from '$lib/components/ui';
 	import { toast } from '$lib/toast.svelte';
-	import { ICONE_DO_TIPO } from './icones';
+	import { ICONE_DO_FORMATO } from './icones';
 	import PreviaInstagram from './PreviaInstagram.svelte';
 
 	let {
@@ -104,7 +116,7 @@
 	// svelte-ignore state_referenced_locally
 	let cliente = $state(original?.cliente_id ?? clienteInicial ?? '');
 	let contaId = $state(original?.conta_id ?? '');
-	let tipo = $state<TipoPost>(original?.tipo ?? 'feed_foto');
+	let formato = $state<Formato>(original ? formatoDoTipo(original.tipo) : 'feed');
 	let legenda = $state(original?.legenda ?? '');
 	let colaboradores = $state((original?.colaboradores ?? []).map((c) => `@${c.replace(/^@/, '')}`).join(', '));
 	let textoAlt = $state(original?.texto_alternativo ?? '');
@@ -112,9 +124,14 @@
 	let mostrarNoFeed = $state(original?.mostrar_no_feed ?? true);
 	let avancado = $state(false);
 	const amanha = somarDias(diaEmBrasilia(new Date()), 1);
+	// As datas do agendamento: o mesmo conteúdo sai em cada uma.
 	// svelte-ignore state_referenced_locally
-	let dia = $state(original?.agendado_para ? diaEmBrasilia(original.agendado_para) : (dataInicial ?? amanha));
-	let hora = $state(original?.agendado_para ? horaEmBrasilia(original.agendado_para) : '18:00');
+	let datas = $state<{ dia: string; hora: string }[]>([
+		{
+			dia: original?.agendado_para ? diaEmBrasilia(original.agendado_para) : (dataInicial ?? amanha),
+			hora: original?.agendado_para ? horaEmBrasilia(original.agendado_para) : '18:00'
+		}
+	]);
 	let itens = $state<Item[]>(
 		(original?.midias ?? []).map((m) => ({
 			...m,
@@ -140,7 +157,14 @@
 
 	const contasDoCliente = $derived(plany.contas.filter((c) => c.cliente_id === cliente));
 	const conta = $derived(plany.conta(contaId));
-	const regra = $derived(TIPO[tipo]);
+	const regra = $derived(FORMATO[formato]);
+	const tiposDasMidias = $derived(itens.map((i) => i.tipo));
+	/** O tipo do post que sai (no Story, o do primeiro: cada mídia é um post). */
+	const tipo = $derived(tipoDoFormato(formato, tiposDasMidias));
+	/** O tipo do post em que esta mídia vai sair. */
+	const tipoDe = (i: Item): TipoPost => tipoDaMidia(formato, i.tipo, tiposDasMidias);
+	/** Feed e Story levam várias mídias, e aí a ordem importa. */
+	const ordenavel = $derived(regra.maxItens > 1 && itens.length > 1);
 
 	// conta escolhida tem de ser do cliente; com uma só, já vem escolhida
 	$effect(() => {
@@ -150,11 +174,11 @@
 
 	// ------------------------------------------------------------ mídias
 	/** O recorte só vale para foto de feed e de carrossel. */
-	const recorteDe = (i: Item) => (tipo === 'feed_foto' || tipo === 'carrossel' ? i.recorte : null);
+	const recorteDe = (i: Item) => (formato === 'feed' ? i.recorte : null);
 
 	/** Como a mídia vai sair: a foto nova já convertida em JPEG, recortada e reduzida. */
 	function medidas(i: Item) {
-		if (novo(i) && i.tipo === 'imagem' && i.largura && i.altura) return medidasDaFoto(i.largura, i.altura, tipo, recorteDe(i)).saida;
+		if (novo(i) && i.tipo === 'imagem' && i.largura && i.altura) return medidasDaFoto(i.largura, i.altura, tipoDe(i), recorteDe(i)).saida;
 		return { largura: i.largura ?? 0, altura: i.altura ?? 0 };
 	}
 	function info(i: Item): InfoMidia {
@@ -180,7 +204,7 @@
 			};
 		if (!i.legivel)
 			return { bloqueios: [], avisos: ['Este navegador não conseguiu medir o vídeo. Confira duração e tamanho antes de agendar.'], recortar: false };
-		const c = conferirMidia(info(i), tipo);
+		const c = conferirMidia(info(i), tipoDe(i));
 		const teto = novo(i) ? problemaDoTeto(i.tamanho_bytes) : null;
 		return teto ? { ...c, bloqueios: [...c.bloqueios, teto] } : c;
 	}
@@ -234,10 +258,14 @@
 	async function adicionar(lista: FileList | File[] | null) {
 		if (!lista?.length || travado) return;
 		const escolhidos = [...lista];
-		const cabem = regra.maxItens === 1 ? 1 : escolhidos.length;
-		const novos = await Promise.all(escolhidos.slice(0, cabem).map(ler));
-		if (regra.maxItens === 1) itens.forEach(soltarItem);
-		itens = (regra.maxItens === 1 ? novos : [...itens, ...novos]).map((m, i) => ({ ...m, ordem: i + 1 }));
+		const max = regra.maxItens;
+		// Reels: o arquivo novo troca o que estava. Feed e Story: soma aos que já estão, até o teto.
+		const vagas = max === 1 ? 1 : Math.max(0, max - itens.length);
+		if (!vagas) return toast.error(`Já são ${max}, o máximo de uma vez. Tire algum para trocar.`);
+		const novos = await Promise.all(escolhidos.slice(0, vagas).map(ler));
+		if (max === 1) itens.forEach(soltarItem);
+		itens = (max === 1 ? novos : [...itens, ...novos]).map((m, i) => ({ ...m, ordem: i + 1 }));
+		if (max > 1 && escolhidos.length > vagas) toast.info(`Entraram ${vagas} de ${escolhidos.length}: o máximo é ${max} de uma vez.`);
 	}
 
 	function mover(de: number, para: number) {
@@ -298,13 +326,36 @@
 	// ------------------------------------------------------------ conferência geral
 	const contagem = $derived(contarLegenda(legenda));
 	const listaColab = $derived(colaboradores.split(/[,\s]+/).filter(Boolean));
-	const quando = $derived(deBrasilia(dia, hora));
-	const erroHorario = $derived(problemaDoHorario(quando));
+	const quandos = $derived(datas.map((d) => deBrasilia(d.dia, d.hora)));
+	/** O que há de errado com a data da linha i (a mesma conferência de problemasDasDatas). */
+	function erroDaData(i: number): string | null {
+		const h = problemaDoHorario(quandos[i]);
+		if (h) return h;
+		const t = quandos[i]!.getTime();
+		return quandos.some((q, j) => j < i && q?.getTime() === t) ? 'Esta data repete outra da lista.' : null;
+	}
+	const algumaDataErrada = $derived(datas.some((_, i) => erroDaData(i)));
+	function outraData() {
+		if (datas.length >= LIMITES.datasMax) return;
+		const ultima = datas[datas.length - 1];
+		datas.push({ dia: /^\d{4}-\d{2}-\d{2}$/.test(ultima.dia) ? somarDias(ultima.dia, 1) : amanha, hora: ultima.hora || '18:00' });
+	}
+	/** Quantos posts o envio grava: um por data e, no Story, um por mídia. */
+	const totalDePosts = $derived(quantosPosts(formato, itens.length, datas.length));
+	/** Como as mídias vão sair, em uma linha. */
+	const resumoDasMidias = $derived.by(() => {
+		const n = itens.length;
+		if (formato === 'story' && n > 1) return `Saem ${n} stories, um por minuto, nesta ordem.`;
+		if (formato === 'story' && n === 1) return 'Sai como 1 story. Envie mais arquivos para uma sequência.';
+		if (formato === 'feed' && n > 1) return `Sai como carrossel de ${n} itens, nesta ordem.`;
+		if (formato === 'feed' && n === 1 && itens[0].tipo === 'imagem') return 'Sai como foto única. Com mais uma mídia, vira carrossel.';
+		return null;
+	});
 
 	const paraConferir = $derived({
 		cliente_id: cliente,
 		conta_id: contaId,
-		tipo,
+		formato,
 		legenda: regra.legenda ? legenda : '',
 		colaboradores: regra.colaboradores ? listaColab : [],
 		texto_alternativo: regra.textoAlternativo && textoAlt.trim() ? textoAlt.trim() : null,
@@ -312,7 +363,7 @@
 	});
 	/** Tudo o que impede de agendar (a mesma conferência do servidor) e o que só a tela vê. */
 	const problemas = $derived.by(() => {
-		const p = problemasDaAcao('publicar', paraConferir, conta, null);
+		const p = problemasDaAcaoNoEnvio('publicar', paraConferir, conta, []);
 		conferencias.forEach((c, i) => {
 			if (!itens[i].legivel) c.bloqueios.forEach((b) => p.push(`Mídia ${i + 1}: ${b}`));
 		});
@@ -329,14 +380,16 @@
 	async function salvar(acao: AcaoDoPost) {
 		if (salvando || travado) return;
 		tentou = true;
-		const lista = acao === 'rascunho' ? problemasDaAcao('rascunho', paraConferir, conta, null) : [...problemas];
-		if (acao === 'agendar' && erroHorario) lista.push(erroHorario);
+		const lista = acao === 'rascunho' ? problemasDaAcaoNoEnvio('rascunho', paraConferir, conta, quandos) : [...problemas];
+		if (acao === 'agendar') lista.push(...problemasDasDatas(quandos));
 		if (lista.length) return toast.error(lista[0]);
+		// Publicar agora não usa data; o rascunho guarda só as que estão preenchidas direito.
+		const datasDoEnvio = acao === 'publicar' ? [] : quandos.filter((q): q is Date => !!q && !isNaN(q.getTime())).map((q) => q.toISOString());
 
 		salvando = true;
 		const enviados: string[] = [];
 		try {
-			const novos = itens.filter(novo).length + (capaArquivo && tipo === 'reels' ? 1 : 0);
+			const novos = itens.filter(novo).length + (capaArquivo && formato === 'reels' ? 1 : 0);
 			let n = 0;
 			const envio = novos ? await sessaoDeEnvio() : null;
 			const subir = async (caminho: string, arquivo: Blob, formato: string, rotulo: string) => {
@@ -369,25 +422,26 @@
 				const id = crypto.randomUUID();
 				if (i.tipo === 'imagem') {
 					etapa = `Preparando a foto ${n} de ${novos}…`;
-					const foto = await prepararFoto(f, tipo, recorteDe(i));
+					const foto = await prepararFoto(f, tipoDe(i), recorteDe(i));
 					await subir(`${id}.jpg`, foto.arquivo, 'image/jpeg', `Enviando ${n} de ${novos}…`);
 					midias.push({ id, tipo: 'imagem', caminho_arquivo: `${id}.jpg`, miniatura_caminho: null, largura: foto.largura, altura: foto.altura, duracao_seg: null, tamanho_bytes: foto.arquivo.size, formato: 'image/jpeg' });
 				} else {
-					const formato = i.formato === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
-					const caminho = `${id}.${formato === 'video/quicktime' ? 'mov' : 'mp4'}`;
-					await subir(caminho, f, formato, `Enviando o vídeo ${n} de ${novos}…`);
+					// `mime`, e não `formato`: esse nome é do formato do post (Feed, Reels, Story).
+					const mime = i.formato === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
+					const caminho = `${id}.${mime === 'video/quicktime' ? 'mov' : 'mp4'}`;
+					await subir(caminho, f, mime, `Enviando o vídeo ${n} de ${novos}…`);
 					let mini: string | null = null;
-					const quadro = await quadroDoVideo(i.urlLocal!, tipo === 'reels' ? capaSeg || 1 : 1);
+					const quadro = await quadroDoVideo(i.urlLocal!, formato === 'reels' ? capaSeg || 1 : 1);
 					if (quadro) {
 						mini = caminhoDaMiniatura(id);
 						await subir(mini, quadro, 'image/jpeg', 'Enviando a miniatura…');
 					}
-					midias.push({ id, tipo: 'video', caminho_arquivo: caminho, miniatura_caminho: mini, largura: i.largura, altura: i.altura, duracao_seg: i.duracao_seg, tamanho_bytes: f.size, formato });
+					midias.push({ id, tipo: 'video', caminho_arquivo: caminho, miniatura_caminho: mini, largura: i.largura, altura: i.altura, duracao_seg: i.duracao_seg, tamanho_bytes: f.size, formato: mime });
 				}
 			}
 
-			let capa_caminho = tipo === 'reels' ? (capaGravada?.caminho ?? null) : null;
-			if (tipo === 'reels' && capaArquivo) {
+			let capa_caminho = formato === 'reels' ? (capaGravada?.caminho ?? null) : null;
+			if (formato === 'reels' && capaArquivo) {
 				n++;
 				etapa = 'Preparando a capa…';
 				const foto = await prepararFoto(capaArquivo, 'capa', null);
@@ -396,32 +450,44 @@
 			}
 
 			etapa = 'Gravando…';
-			const id = await plany.salvar(
+			const ids = await plany.salvar(
 				acao,
 				{
 					cliente_id: cliente,
 					conta_id: contaId,
-					tipo,
+					formato,
 					legenda: regra.legenda ? legenda : '',
 					colaboradores: regra.colaboradores ? listaColab.map((c) => c.replace(/^@/, '')) : [],
 					texto_alternativo: regra.textoAlternativo && textoAlt.trim() ? textoAlt.trim() : null,
 					capa_caminho,
-					capa_momento_ms: tipo === 'reels' ? Math.round(capaSeg * 1000) : null,
-					mostrar_no_feed: mostrarNoFeed,
-					agendado_para: quando?.toISOString() ?? null
+					capa_momento_ms: formato === 'reels' ? Math.round(capaSeg * 1000) : null,
+					mostrar_no_feed: mostrarNoFeed
 				},
 				midias,
+				datasDoEnvio,
 				original?.id
 			);
 			enviados.length = 0;
+			const stories = formato === 'story' ? midias.length : 0;
+			const emQuantas = datasDoEnvio.length;
+			const naData = `${datas[0].dia.slice(8)}/${datas[0].dia.slice(5, 7)} às ${datas[0].hora}`;
+			const simulacao = conta?.modo === 'simulada' ? ' (em simulação)' : '';
 			const textos: Record<AcaoDoPost, string> = {
-				rascunho: 'Rascunho salvo.',
-				agendar: `Agendado para ${dia.slice(8)}/${dia.slice(5, 7)} às ${hora}.`,
-				publicar: 'Na fila do robô: ele publica em até 1 minuto (em simulação).'
+				rascunho: ids.length > 1 ? `${ids.length} rascunhos salvos.` : 'Rascunho salvo.',
+				agendar:
+					stories > 1
+						? `${stories} stories agendados ${emQuantas > 1 ? `em cada uma das ${emQuantas} datas` : `para ${naData}`}, um por minuto.`
+						: emQuantas > 1
+							? `Agendado para ${emQuantas} datas.`
+							: `Agendado para ${naData}.`,
+				publicar:
+					stories > 1
+						? `Na fila do robô: o primeiro story sai em até 1 minuto e os outros em seguida, um por minuto${simulacao}.`
+						: `Na fila do robô: ele publica em até 1 minuto${simulacao}.`
 			};
 			toast.success(textos[acao]);
 			salvando = false;
-			goto(acao === 'publicar' ? `${base}/fila` : acao === 'rascunho' ? `${base}/post/${id}` : base);
+			goto(acao === 'publicar' ? `${base}/fila` : acao === 'rascunho' ? (ids.length === 1 ? `${base}/post/${ids[0]}` : `${base}/fila`) : base);
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : 'Não deu para gravar. Tente de novo.');
 		} finally {
@@ -537,26 +603,33 @@
 				{/if}
 			</section>
 
-			<!-- 2. Tipo -->
+			<!-- 2. Formato -->
 			<section class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-xs">
-				<h2 class="mb-3 text-sm font-semibold text-navy">2. Tipo</h2>
-				<div class="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Tipo do post">
-					{#each TIPOS as t (t.id)}
-						{@const Ico = ICONE_DO_TIPO[t.id]}
+				<h2 class="mb-3 text-sm font-semibold text-navy">2. Formato</h2>
+				<div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Formato do post">
+					{#each FORMATOS as f (f.id)}
+						{@const Ico = ICONE_DO_FORMATO[f.id]}
 						<button
 							type="button"
 							role="radio"
-							aria-checked={tipo === t.id}
-							class="flex flex-col items-center gap-1.5 rounded-[var(--radius)] border px-2 py-3 text-xs font-semibold transition-colors {tipo === t.id
+							aria-checked={formato === f.id}
+							class="flex flex-col items-center gap-1.5 rounded-[var(--radius)] border px-2 py-3 text-xs font-semibold transition-colors {formato === f.id
 								? 'border-brand bg-brand/5 text-navy'
 								: 'border-grey-200 text-slate hover:border-grey'}"
-							onclick={() => (tipo = t.id)}
+							onclick={() => (formato = f.id)}
 						>
-							<Ico size={20} class={tipo === t.id ? 'text-brand' : 'text-grey'} />
-							{t.rotulo}
+							<Ico size={20} class={formato === f.id ? 'text-brand' : 'text-grey'} />
+							{f.rotulo}
 						</button>
 					{/each}
 				</div>
+				<p class="mt-2 text-xs text-grey">
+					{formato === 'feed'
+						? `Uma foto sai como post único. Duas ou mais mídias (fotos e vídeos, até ${LIMITES.carrosselMax}) viram carrossel.`
+						: formato === 'reels'
+							? 'Um vídeo só, de preferência vertical (9:16).'
+							: `Até ${LIMITES.storiesMax} fotos e vídeos de uma vez. Cada um vira um story, e eles saem na ordem da lista, um por minuto.`}
+				</p>
 			</section>
 
 			<!-- 3. Mídias -->
@@ -564,7 +637,7 @@
 				<div class="mb-3 flex items-baseline justify-between gap-2">
 					<h2 class="text-sm font-semibold text-navy">3. Mídias</h2>
 					<span class="text-xs text-grey">
-						{tipo === 'carrossel' ? `${itens.length} de até ${LIMITES.carrosselMax}` : regra.aceita.includes('video') ? 'MP4 ou MOV' : 'JPEG, PNG, WebP ou HEIC'}
+						{regra.maxItens > 1 ? `${itens.length} de até ${regra.maxItens}` : 'MP4 ou MOV'}
 					</span>
 				</div>
 				<label
@@ -577,14 +650,14 @@
 				>
 					<Upload size={20} class="text-grey" />
 					<!-- Na tela de toque não há o que arrastar: o convite é tocar. -->
-					<span class="text-sm font-medium text-navy pointer-coarse:hidden">Arraste {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'} aqui ou clique para escolher</span>
-					<span class="hidden text-sm font-medium text-navy pointer-coarse:inline">Toque para escolher {tipo === 'carrossel' ? 'os arquivos' : 'o arquivo'}</span>
+					<span class="text-sm font-medium text-navy pointer-coarse:hidden">Arraste {regra.maxItens > 1 ? 'os arquivos' : 'o arquivo'} aqui ou clique para escolher</span>
+					<span class="hidden text-sm font-medium text-navy pointer-coarse:inline">Toque para escolher {regra.maxItens > 1 ? 'os arquivos' : 'o arquivo'}</span>
 					<span class="text-xs text-grey">
 						{regra.aceita.includes('imagem') ? 'Fotos viram JPEG sRGB e ganham nome simples no upload.' : ''}
-						{tipo === 'story_video' ? 'Story: de 3 a 60 s.' : tipo === 'reels' ? 'Reels: de 3 s a 15 min.' : ''}
+						{formato === 'story' ? 'Vídeo de story: de 3 a 60 s.' : formato === 'reels' ? 'Reels: de 3 s a 15 min.' : ''}
 						{regra.aceita.includes('video') ? `Vídeo de até ${TETO_DO_BUCKET / 1024 / 1024} MB por arquivo.` : ''}
 					</span>
-					<input type="file" class="sr-only" accept={aceitar} multiple={tipo === 'carrossel'} onchange={(e) => adicionar((e.currentTarget as HTMLInputElement).files)} />
+					<input type="file" class="sr-only" accept={aceitar} multiple={regra.maxItens > 1} onchange={(e) => adicionar((e.currentTarget as HTMLInputElement).files)} />
 				</label>
 
 				{#if itens.length}
@@ -595,7 +668,7 @@
 							{@const saida = medidas(m)}
 							<li
 								class="rounded-[var(--radius)] border border-grey-200 p-2 {arrastado === i ? 'opacity-50' : ''}"
-								draggable={tipo === 'carrossel'}
+								draggable={ordenavel}
 								ondragstart={() => (arrastado = i)}
 								ondragend={() => (arrastado = null)}
 								ondragover={(e) => e.preventDefault()}
@@ -605,7 +678,7 @@
 								}}
 							>
 								<div class="flex items-center gap-2">
-									{#if tipo === 'carrossel'}<GripVertical size={16} class="shrink-0 cursor-grab text-grey" />{/if}
+									{#if ordenavel}<GripVertical size={16} class="shrink-0 cursor-grab text-grey" />{/if}
 									<span class="w-4 shrink-0 text-right text-xs font-bold tabular-nums text-grey">{m.ordem}</span>
 										<span class="size-11 shrink-0 overflow-hidden rounded-[6px] bg-navy">
 										{#if m.urlLocal && m.tipo === 'video'}<!-- svelte-ignore a11y_media_has_caption --><video src={m.urlLocal} class="size-full object-cover" muted playsinline></video>
@@ -627,7 +700,7 @@
 											</p>
 										{/if}
 									</div>
-									{#if tipo === 'carrossel'}
+									{#if ordenavel}
 										<button type="button" class="grid size-7 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === 0} onclick={() => mover(i, i - 1)} aria-label="Subir"><ArrowUp size={14} /></button>
 										<button type="button" class="grid size-7 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-navy disabled:opacity-30" disabled={i === itens.length - 1} onclick={() => mover(i, i + 1)} aria-label="Descer"><ArrowDown size={14} /></button>
 									{/if}
@@ -651,10 +724,12 @@
 						{/each}
 					</ul>
 				{/if}
-				{#each problemasDoConjunto(itens.length, tipo).filter((p) => itens.length > 0 || tentou) as p (p)}
+				{#each problemasDaQuantidade(tiposDasMidias, formato).filter(() => itens.length > 0 || tentou) as p (p)}
 					<p class="mt-2 text-xs text-[#b42318]">{p}</p>
+				{:else}
+					{#if resumoDasMidias}<p class="mt-2 text-xs font-medium text-slate">{resumoDasMidias}</p>{/if}
 				{/each}
-				{#if tipo.startsWith('story')}
+				{#if formato === 'story'}
 					<p class="mt-3 flex items-start gap-1.5 text-xs text-grey">
 						<Info size={13} class="mt-px shrink-0" />Música da biblioteca do Instagram e figurinhas interativas (enquete, link) não saem por aqui: o Instagram não publica esses itens por fora do app.
 					</p>
@@ -703,7 +778,7 @@
 								<p class="mt-1 text-xs text-grey">{[...textoAlt].length} / {LIMITES.textoAlternativo.toLocaleString('pt-BR')} · só nas fotos de feed e de carrossel</p>
 							</div>
 						{/if}
-						{#if tipo === 'reels'}
+						{#if formato === 'reels'}
 							<div>
 								<label for="capa" class="mb-1 block text-sm font-medium text-navy">Capa do Reels: momento do vídeo</label>
 								<div class="flex items-center gap-3">
@@ -734,16 +809,37 @@
 			<!-- 6. Data e hora -->
 			<section class="rounded-[var(--radius-lg)] border border-grey-200 bg-surface p-4 shadow-xs">
 				<h2 class="mb-3 text-sm font-semibold text-navy">6. Data e hora <span class="font-normal text-grey">(horário de Brasília)</span></h2>
-				<!-- Dia e hora lado a lado também no celular, cada um com metade da linha. -->
-				<div class="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
-					<Input label="Dia" name="dia" type="date" bind:value={dia} min={diaEmBrasilia(new Date())} wrapperClass="min-w-0" />
-					<Input label="Hora" name="hora" type="time" bind:value={hora} step="300" wrapperClass="min-w-0" />
+				<ul class="space-y-3">
+					{#each datas as _, i (i)}
+						{@const erro = erroDaData(i)}
+						<li>
+							<!-- Dia e hora lado a lado também no celular, cada um com metade da linha. -->
+							<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap">
+								<Input label={datas.length > 1 ? `Dia ${i + 1}` : 'Dia'} name="dia-{i}" type="date" bind:value={datas[i].dia} min={diaEmBrasilia(new Date())} wrapperClass="min-w-0" />
+								<Input label="Hora" name="hora-{i}" type="time" bind:value={datas[i].hora} step="300" wrapperClass="min-w-0" />
+								{#if datas.length > 1}
+									<button type="button" class="mb-1 grid size-9 shrink-0 place-items-center rounded text-grey pointer-coarse:size-11 hover:bg-bg hover:text-brand-danger" onclick={() => datas.splice(i, 1)} aria-label="Tirar a data {i + 1}"><Trash2 size={15} /></button>
+								{/if}
+							</div>
+							{#if erro && (tentou || original || datas.length > 1)}
+								<p class="mt-1 text-xs text-[#b42318]">{erro}</p>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+				<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+					<Button variant="secondary" size="sm" onclick={outraData} disabled={datas.length >= LIMITES.datasMax}><CalendarPlus size={15} /> Adicionar outra data</Button>
+					{#if datas.length >= LIMITES.datasMax}<span class="text-xs text-grey">Até {LIMITES.datasMax} datas de uma vez.</span>{/if}
 				</div>
-				{#if erroHorario && (tentou || original)}
-					<p class="mt-2 text-xs text-[#b42318]">{erroHorario}</p>
-				{:else if !erroHorario}
-					<p class="mt-2 text-xs text-grey">Pode editar até o robô começar a publicar.</p>
-				{/if}
+				<p class="mt-2 text-xs text-grey">
+					{#if totalDePosts > 1}
+						{datas.length > 1 ? `O mesmo conteúdo sai em cada uma das ${datas.length} datas.` : ''}
+						São {totalDePosts} posts na fila{formato === 'story' && itens.length > 1 ? ` (${itens.length} stories${datas.length > 1 ? ' por data' : ''})` : ''}: cada um pode ser editado ou cancelado sozinho.
+						{original ? 'Este post fica com o primeiro; os outros nascem como posts novos.' : ''}
+					{:else if !algumaDataErrada}
+						Pode editar até o robô começar a publicar. Para repetir o conteúdo em outros dias, adicione mais datas.
+					{/if}
+				</p>
 			</section>
 		</fieldset>
 
@@ -775,7 +871,7 @@
 				<Button variant="ghost" onclick={() => goto(base)} disabled={salvando} class="max-md:order-4 max-md:col-span-2">Voltar</Button>
 				<Button variant="secondary" onclick={() => salvar('rascunho')} disabled={salvando} class="max-md:order-2">Salvar rascunho</Button>
 				<Button variant="secondary" onclick={() => salvar('publicar')} disabled={salvando} class="max-md:order-3">Publicar agora</Button>
-				<Button onclick={() => salvar('agendar')} loading={salvando} class="max-md:order-1 max-md:col-span-2">Agendar</Button>
+				<Button onclick={() => salvar('agendar')} loading={salvando} class="max-md:order-1 max-md:col-span-2">{totalDePosts > 1 ? `Agendar ${totalDePosts} posts` : 'Agendar'}</Button>
 			</div>
 		{/if}
 	</div>

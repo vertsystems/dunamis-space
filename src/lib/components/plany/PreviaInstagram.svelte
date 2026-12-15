@@ -13,6 +13,7 @@
 <script lang="ts">
 	// Prévia do post como ele aparece no Instagram (roteiro, tela 3, item 7). Não é pixel a
 	// pixel: mostra o enquadramento, a ordem do carrossel e onde a legenda corta no "mais".
+	// No Story com várias mídias cada uma é um story: as setas passam de um para o outro.
 	import { Bookmark, Heart, MessageCircle, Play, SendHorizontal, Music2, Images } from '@lucide/svelte';
 	import type { TipoPost } from '$lib/plany/tipos';
 
@@ -84,14 +85,28 @@
 		<div class="relative" style:aspect-ratio="9 / 16">
 			{@render midia(atual)}
 			<div class="absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent p-2.5">
-				<div class="mb-2 h-[2px] overflow-hidden rounded-full bg-white/40"><div class="h-full w-1/3 bg-white"></div></div>
+				<!-- um traço por story, como no app: os anteriores cheios, o atual pela metade -->
+				<div class="mb-2 flex gap-[3px]">
+					{#each midias.length ? midias : [null] as m, i (m?.id ?? i)}
+						<div class="h-[2px] flex-1 overflow-hidden rounded-full bg-white/40"><div class="h-full bg-white {i < indice ? 'w-full' : i === indice ? 'w-1/2' : 'w-0'}"></div></div>
+					{/each}
+				</div>
 				<div class="flex items-center gap-2 text-white">
 					{@render avatar('size-7')}
 					<span class="text-xs font-semibold">{usuario}</span>
 					<span class="text-[11px] text-white/80">agora</span>
 				</div>
 			</div>
-			{#if tipo === 'story_video'}<Play size={34} class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/85" fill="currentColor" />{/if}
+			{#if atual?.tipo === 'video'}<Play size={34} class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/85" fill="currentColor" />{/if}
+			{#if midias.length > 1}
+				<span class="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">{indice + 1}/{midias.length}</span>
+				{#if indice > 0}
+					<button class="absolute left-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 pointer-coarse:size-10 text-navy shadow" onclick={() => indice--} aria-label="Story anterior">‹</button>
+				{/if}
+				{#if indice < midias.length - 1}
+					<button class="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/85 pointer-coarse:size-10 text-navy shadow" onclick={() => indice++} aria-label="Próximo story">›</button>
+				{/if}
+			{/if}
 		</div>
 	{:else}
 		<div class="flex items-center gap-2 px-2.5 py-2">

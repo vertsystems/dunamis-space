@@ -166,6 +166,24 @@ liga a API oficial da Meta.
     reconectar todas as contas
   - Antes de ir para a análise da Meta: a política de privacidade (dunamiscompany.pro/privacidade.html)
     precisa do trecho do Plany, e o app precisa de acesso avançado às duas permissões
+- **Formato, e não tipo, no editor (pedido do Bruno em 15/12/2026).** A pessoa escolhe Feed, Reels ou
+  Story, e o tipo do post, que é o que o banco guarda (`feed_foto`, `carrossel`, `reels`, `story_foto`,
+  `story_video`), sai das mídias (`tipoDoFormato` e `tipoDaMidia` em `regras.ts`):
+  - Feed: 1 foto é post único; 2 a 10 fotos e vídeos viram carrossel. Um vídeo sozinho é recusado
+    com o aviso de usar Reels
+  - Reels: um vídeo só
+  - Story: até 10 fotos e vídeos de uma vez. **Cada um vira um post**, porque o Instagram publica
+    story um a um. Na mesma data eles ficam um minuto um depois do outro, na ordem da lista: o robô
+    publica junto tudo o que está na hora, e é o minuto que garante a ordem
+- **Várias datas (mesmo pedido):** a seção de data do editor é uma lista, até 20. O mesmo conteúdo
+  vira um post por data, dividindo os arquivos do bucket, como no Duplicar
+- **Um envio do editor pode gravar vários posts.** A conta de quais nascem é de `src/lib/plany/lote.ts`
+  (`desdobrar`), a mesma na tela e no servidor. A gravação é `plany_salvar_lote` (migration 0119), que
+  chama `plany_salvar_post` para cada um numa transação só: entram todos ou nenhum. Editando, o
+  primeiro atualiza o post aberto e os outros nascem novos. Cada post continua independente na fila
+  e no calendário (editar, cancelar, remarcar). Não existe "grupo" no banco
+- A conferência do envio é `problemasDaAcaoNoEnvio` (`validar.ts`); `problemasDoPost`, pelo tipo,
+  ficou só para a fila publicar um post já gravado
 - No simulado, `#teste-erro` na legenda dá falha temporária e `#teste-erro-definitivo`, definitiva
 - Quem só tem "ver" no Plany não vê os botões de criar, editar e remarcar
 

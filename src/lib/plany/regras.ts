@@ -16,6 +16,10 @@ export const LIMITES = {
 	textoAlternativo: 1000,
 	carrosselMin: 2,
 	carrosselMax: 10,
+	/** Stories enviados de uma vez: cada um vira um post, um por minuto, na ordem. */
+	storiesMax: 10,
+	/** Datas em que o mesmo conteúdo pode ser agendado de uma vez. */
+	datasMax: 20,
 	antecedenciaMinutos: 5
 } as const;
 
@@ -33,14 +37,79 @@ export type RegraTipo = {
 };
 
 export const TIPOS: RegraTipo[] = [
-	{ id: 'feed_foto', rotulo: 'Foto no feed', aceita: ['imagem'], legenda: true, colaboradores: true, textoAlternativo: true, maxItens: 1 },
+	{ id: 'feed_foto', rotulo: 'Feed', aceita: ['imagem'], legenda: true, colaboradores: true, textoAlternativo: true, maxItens: 1 },
 	{ id: 'carrossel', rotulo: 'Carrossel', aceita: ['imagem', 'video'], legenda: true, colaboradores: true, textoAlternativo: true, maxItens: LIMITES.carrosselMax },
 	{ id: 'reels', rotulo: 'Reels', aceita: ['video'], legenda: true, colaboradores: true, textoAlternativo: false, maxItens: 1 },
-	{ id: 'story_foto', rotulo: 'Story com foto', aceita: ['imagem'], legenda: false, colaboradores: false, textoAlternativo: false, maxItens: 1 },
-	{ id: 'story_video', rotulo: 'Story com vídeo', aceita: ['video'], legenda: false, colaboradores: false, textoAlternativo: false, maxItens: 1 }
+	{ id: 'story_foto', rotulo: 'Story', aceita: ['imagem'], legenda: false, colaboradores: false, textoAlternativo: false, maxItens: 1 },
+	{ id: 'story_video', rotulo: 'Story', aceita: ['video'], legenda: false, colaboradores: false, textoAlternativo: false, maxItens: 1 }
 ];
 
 export const TIPO: Record<TipoPost, RegraTipo> = Object.fromEntries(TIPOS.map((t) => [t.id, t])) as Record<TipoPost, RegraTipo>;
+
+// ------------------------------------------------------------------ formatos
+//
+// O que a pessoa escolhe na tela são três formatos (pedido do Bruno, 15/12/2026). O tipo
+// do post, que é o que o banco guarda e o Instagram publica, sai do formato e das mídias:
+//
+//   Feed   1 foto → feed_foto; 2 a 10 fotos e vídeos → carrossel
+//   Reels  1 vídeo → reels
+//   Story  até 10 fotos e vídeos de uma vez; CADA UM vira um post (story_foto ou
+//          story_video), porque o Instagram publica story um a um. Saem na ordem da lista,
+//          um por minuto (ver lote.ts)
+
+export type Formato = 'feed' | 'reels' | 'story';
+
+export type RegraFormato = {
+	id: Formato;
+	rotulo: string;
+	aceita: TipoMidia[];
+	legenda: boolean;
+	colaboradores: boolean;
+	textoAlternativo: boolean;
+	maxItens: number;
+};
+
+export const FORMATOS: RegraFormato[] = [
+	{ id: 'feed', rotulo: 'Feed', aceita: ['imagem', 'video'], legenda: true, colaboradores: true, textoAlternativo: true, maxItens: LIMITES.carrosselMax },
+	{ id: 'reels', rotulo: 'Reels', aceita: ['video'], legenda: true, colaboradores: true, textoAlternativo: false, maxItens: 1 },
+	{ id: 'story', rotulo: 'Story', aceita: ['imagem', 'video'], legenda: false, colaboradores: false, textoAlternativo: false, maxItens: LIMITES.storiesMax }
+];
+
+export const FORMATO: Record<Formato, RegraFormato> = Object.fromEntries(FORMATOS.map((f) => [f.id, f])) as Record<Formato, RegraFormato>;
+
+export const formatoDoTipo = (tipo: TipoPost): Formato => (tipo === 'reels' ? 'reels' : tipo === 'feed_foto' || tipo === 'carrossel' ? 'feed' : 'story');
+
+/**
+ * O tipo do post que sai de um formato e das mídias escolhidas. No Story é o do primeiro
+ * item (cada story é um post: o de cada mídia sai por tipoDaMidia).
+ * Um vídeo sozinho no feed conta como carrossel: a conferência do vídeo vale, e quem
+ * reclama é a quantidade (problemasDaQuantidade), que manda usar Reels.
+ */
+export function tipoDoFormato(formato: Formato, midias: TipoMidia[]): TipoPost {
+	if (formato === 'reels') return 'reels';
+	if (formato === 'story') return midias[0] === 'video' ? 'story_video' : 'story_foto';
+	return midias.length > 1 || midias[0] === 'video' ? 'carrossel' : 'feed_foto';
+}
+
+/** O tipo do post em que esta mídia vai sair. */
+export function tipoDaMidia(formato: Formato, midia: TipoMidia, todas: TipoMidia[]): TipoPost {
+	if (formato === 'story') return midia === 'video' ? 'story_video' : 'story_foto';
+	return tipoDoFormato(formato, todas);
+}
+
+/** A quantidade e a mistura de mídias certas para o formato. */
+export function problemasDaQuantidade(midias: TipoMidia[], formato: Formato): string[] {
+	const n = midias.length;
+	if (n === 0) return ['Adicione a mídia do post.'];
+	if (formato === 'reels') return n > 1 ? ['Reels leva um vídeo só.'] : [];
+	if (formato === 'story') {
+		return n > LIMITES.storiesMax ? [`São ${n} stories. Dá para enviar até ${LIMITES.storiesMax} por vez: tire ${n - LIMITES.storiesMax}.`] : [];
+	}
+	if (n > LIMITES.carrosselMax) return [`São ${n} itens. O feed aceita até ${LIMITES.carrosselMax} por post: tire ${n - LIMITES.carrosselMax}.`];
+	if (n === 1 && midias[0] === 'video')
+		return ['Um vídeo sozinho sai como Reels: escolha Reels. No Feed ele só entra junto de outras mídias, como carrossel.'];
+	return [];
+}
 
 // ------------------------------------------------------------------ status
 
@@ -258,7 +327,10 @@ export function conferirMidia(m: InfoMidia, tipo: TipoPost): ConferenciaMidia {
 	return c;
 }
 
-/** O conjunto: quantidade certa para o tipo. */
+/**
+ * O conjunto: quantidade certa para o tipo de um post JÁ gravado (a fila publicando um
+ * rascunho antigo). No editor quem confere é problemasDaQuantidade, pelo formato.
+ */
 export function problemasDoConjunto(quantidade: number, tipo: TipoPost): string[] {
 	if (quantidade === 0) return ['Adicione a mídia do post.'];
 	if (tipo === 'carrossel') {

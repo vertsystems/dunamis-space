@@ -5,9 +5,9 @@
 
 import { invalidate } from '$app/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { deBrasilia, horaEmBrasilia } from './regras';
+import { deBrasilia, horaEmBrasilia, type Formato } from './regras';
 import type { AcaoDoPost } from './validar';
-import type { ClientePlany, ContaSocial, Post, PostEvento, PostMidia, TipoPost } from './tipos';
+import type { ClientePlany, ContaSocial, Post, PostEvento, PostMidia } from './tipos';
 
 export type { AcaoDoPost };
 
@@ -19,18 +19,20 @@ export type DadosDoPlany = {
 	podeEditar: boolean;
 };
 
-/** O que a tela manda para gravar um post (as URLs públicas o servidor monta). */
+/**
+ * O que a tela manda para gravar (as URLs públicas o servidor monta). Vai o formato, e não
+ * o tipo: o tipo de cada post sai das mídias, e as datas vão à parte ($lib/plany/lote).
+ */
 export type PostParaGravar = {
 	cliente_id: string;
 	conta_id: string;
-	tipo: TipoPost;
+	formato: Formato;
 	legenda: string;
 	colaboradores: string[];
 	texto_alternativo: string | null;
 	capa_caminho: string | null;
 	capa_momento_ms: number | null;
 	mostrar_no_feed: boolean;
-	agendado_para: string | null;
 };
 
 export type MidiaParaGravar = Pick<
@@ -76,7 +78,7 @@ class EstadoPlany {
 	post = (id: string) => this.posts.find((p) => p.id === id);
 	eventosDo = (postId: string) => this.eventos[postId] ?? [];
 
-	private async pedir(corpo: Record<string, unknown>): Promise<{ id: string }> {
+	private async pedir(corpo: Record<string, unknown>): Promise<{ id: string; ids?: string[] }> {
 		let r: Response;
 		try {
 			r = await fetch('/dtools/plany/acoes', {
@@ -94,11 +96,16 @@ class EstadoPlany {
 
 	atualizar = () => invalidate('plany:dados');
 
-	/** Cria (sem id) ou edita um post. "publicar" agenda para agora: o robô pega em até 1 minuto. */
-	async salvar(modo: AcaoDoPost, post: PostParaGravar, midias: MidiaParaGravar[], id?: string): Promise<string> {
-		const r = await this.pedir({ acao: 'salvar', modo, id: id ?? null, post, midias });
+	/**
+	 * Grava o envio do editor e devolve os posts que ele virou: um por data e, no Story, um
+	 * por mídia. Com id, o primeiro atualiza aquele post e os outros nascem novos.
+	 * "publicar" não usa as datas: agenda para agora, e o robô pega em até 1 minuto.
+	 * @param datas instantes em UTC (ISO)
+	 */
+	async salvar(modo: AcaoDoPost, post: PostParaGravar, midias: MidiaParaGravar[], datas: string[], id?: string): Promise<string[]> {
+		const r = await this.pedir({ acao: 'salvar', modo, id: id ?? null, post, midias, datas });
 		await this.atualizar();
-		return r.id;
+		return r.ids ?? [r.id];
 	}
 
 	/** Cópia como rascunho, sem data, com as mesmas mídias. Devolve o id da cópia. */

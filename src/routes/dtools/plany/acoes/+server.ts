@@ -1,4 +1,4 @@
-// Plany — tudo o que grava: criar e editar post, cancelar, publicar agora, remarcar,
+// Plany — tudo o que grava: criar e editar post (um ou vários de uma vez), cancelar, publicar agora, remarcar,
 // duplicar e adicionar conta simulada. A tela chama com JSON; aqui as regras do Instagram
 // são conferidas de novo ($lib/plany/validar, as mesmas da tela) e a gravação vai para as
 // funções do banco (migration 0114), que travam o que não pode falhar: edição em
@@ -9,8 +9,9 @@ import { env as envPublic } from '$env/dynamic/public';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { exigirPermissao } from '$lib/server/permissao';
 import { BUCKET, caminhoValido, urlPublica } from '$lib/plany/armazenamento';
-import { TIPO, problemaDoHorario } from '$lib/plany/regras';
-import { infoDaMidia, problemasDaAcao, problemasDoPost, type AcaoDoPost } from '$lib/plany/validar';
+import { LOTE_MAX, desdobrar } from '$lib/plany/lote';
+import { FORMATO, LIMITES, formatoDoTipo, problemaDoHorario, type Formato } from '$lib/plany/regras';
+import { infoDaMidia, problemasDaAcaoNoEnvio, problemasDoPost, type AcaoDoPost } from '$lib/plany/validar';
 import type { PostMidia, TipoMidia, TipoPost } from '$lib/plany/tipos';
 import type { RequestHandler } from './$types';
 
@@ -65,6 +66,14 @@ async function contaDe(supabase: SupabaseClient, id: string | null) {
 	return data;
 }
 
+/** Uma data do pedido em UTC (ISO), ou null se não for data. */
+const instante = (v: unknown) => (typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+
+/**
+ * Grava o envio do editor: um formato, as mídias e as datas. Ele pode virar vários posts
+ * (um por story, um por data; a conta é de $lib/plany/lote), e todos entram juntos ou
+ * nenhum (plany_salvar_lote). Editando, o primeiro atualiza o post aberto.
+ */
 async function salvar(supabase: SupabaseClient, corpo: Record<string, unknown>) {
 	const base = envPublic.PUBLIC_SUPABASE_URL;
 	const modo = corpo.modo as AcaoDoPost;
@@ -72,16 +81,21 @@ async function salvar(supabase: SupabaseClient, corpo: Record<string, unknown>) 
 	const id = corpo.id ? uuid(corpo.id) : null;
 	if (corpo.id && !id) error(400, 'Post inválido.');
 	const p = (corpo.post ?? {}) as Record<string, unknown>;
-	const tipo = p.tipo as TipoPost;
-	const regra = TIPO[tipo];
-	if (!regra) error(400, 'Escolha o tipo do post.');
+	// Aba aberta antes de 15/12/2026 ainda manda o tipo e uma data só, dentro do post.
+	const formato = (typeof p.formato === 'string' ? p.formato : typeof p.tipo === 'string' ? formatoDoTipo(p.tipo as TipoPost) : '') as Formato;
+	const regra = FORMATO[formato];
+	if (!regra) error(400, 'Escolha o formato do post.');
+
+	const pedidas = Array.isArray(corpo.datas) ? corpo.datas : [p.agendado_para];
+	if (pedidas.length > LIMITES.datasMax) error(400, `Dá para gravar até ${LIMITES.datasMax} datas de uma vez.`);
+	// Publicar agora não tem data (o banco marca a hora); rascunho guarda as que vierem certas.
+	const datas = modo === 'publicar' ? [] : pedidas.map(instante).filter((d) => modo === 'agendar' || d !== null);
 
 	const midias = midiasDoCorpo(corpo.midias, base);
-	const capa = tipo === 'reels' && caminhoValido(p.capa_caminho) ? p.capa_caminho : null;
-	const post = {
+	const capa = formato === 'reels' && caminhoValido(p.capa_caminho) ? p.capa_caminho : null;
+	const comum = {
 		cliente_id: uuid(p.cliente_id) ?? '',
 		conta_id: uuid(p.conta_id) ?? '',
-		tipo,
 		legenda: regra.legenda ? texto(p.legenda, 5000) : '',
 		colaboradores: regra.colaboradores && Array.isArray(p.colaboradores)
 			? p.colaboradores.map((c) => texto(c, 40).trim().replace(/^@/, '')).filter(Boolean).slice(0, 10)
@@ -89,23 +103,32 @@ async function salvar(supabase: SupabaseClient, corpo: Record<string, unknown>) 
 		texto_alternativo: regra.textoAlternativo ? texto(p.texto_alternativo, 2000).trim() || null : null,
 		capa_caminho: capa,
 		capa_url: capa ? urlPublica(base, capa) : null,
-		capa_momento_ms: tipo === 'reels' ? numero(p.capa_momento_ms) : null,
-		mostrar_no_feed: p.mostrar_no_feed !== false,
-		agendado_para: typeof p.agendado_para === 'string' && !isNaN(Date.parse(p.agendado_para)) ? new Date(p.agendado_para).toISOString() : null
+		capa_momento_ms: formato === 'reels' ? numero(p.capa_momento_ms) : null,
+		mostrar_no_feed: p.mostrar_no_feed !== false
 	};
 
-	const conta = await contaDe(supabase, post.conta_id || null);
-	const problemas = problemasDaAcao(
+	const conta = await contaDe(supabase, comum.conta_id || null);
+	const problemas = problemasDaAcaoNoEnvio(
 		modo,
-		{ ...post, midias: midias.map(infoDaMidia) },
+		{ ...comum, formato, midias: midias.map(infoDaMidia) },
 		conta,
-		post.agendado_para ? new Date(post.agendado_para) : null
+		datas.map((d) => (d ? new Date(d) : null))
 	);
 	if (problemas.length) error(400, problemas.join(' '));
 
-	const { data, error: e } = await supabase.rpc('plany_salvar_post', { p_id: id, p_acao: modo, p_post: post, p_midias: midias });
+	const posts = desdobrar(formato, midias, datas);
+	if (posts.length > LOTE_MAX) error(400, `São ${posts.length} posts de uma vez. O limite é ${LOTE_MAX}: diminua as datas ou as mídias.`);
+	const itens = posts.map((item, n) => ({
+		post: { ...comum, tipo: item.tipo, agendado_para: item.agendado_para },
+		// O mesmo arquivo serve a vários posts (cada data, como no Duplicar), mas a linha da
+		// mídia é de um post só: fora do primeiro, cada uma ganha um id novo.
+		midias: item.midias.map((m, i) => ({ ...m, ordem: i + 1, id: n === 0 ? m.id : crypto.randomUUID() })),
+		atraso_min: item.atraso_min
+	}));
+
+	const { data, error: e } = await supabase.rpc('plany_salvar_lote', { p_id: id, p_acao: modo, p_itens: itens });
 	if (e) erroDoBanco(e);
-	const r = data as { id: string; apagar: string[] };
+	const r = data as { ids: string[]; apagar: string[] };
 	// Arquivos que saíram do post e não servem a mais nenhum: sai do bucket também. Se
 	// falhar, a faxina diária (/api/plany/faxina) apaga depois.
 	const apagar = (r.apagar ?? []).filter(caminhoValido);
@@ -113,7 +136,7 @@ async function salvar(supabase: SupabaseClient, corpo: Record<string, unknown>) 
 		const { error: e2 } = await supabase.storage.from(BUCKET).remove(apagar);
 		if (e2) console.error('[plany] apagar mídias', e2.message);
 	}
-	return json({ ok: true, id: r.id });
+	return json({ ok: true, id: r.ids[0], ids: r.ids });
 }
 
 async function acaoNoPost(supabase: SupabaseClient, corpo: Record<string, unknown>) {

@@ -5,6 +5,7 @@ import {
 	deBrasilia,
 	diaEmBrasilia,
 	diasParaVencer,
+	formatoDoTipo,
 	horaEmBrasilia,
 	inicioDaSemana,
 	nomeDaProporcao,
@@ -12,9 +13,12 @@ import {
 	podeEditar,
 	problemaDoHorario,
 	problemasDaLegenda,
+	problemasDaQuantidade,
 	problemasDoConjunto,
 	problemasDosColaboradores,
 	semanasDoMes,
+	tipoDaMidia,
+	tipoDoFormato,
 	type InfoMidia
 } from './regras';
 
@@ -138,6 +142,38 @@ describe('mídias', () => {
 		expect(nomeDaProporcao(1080, 1350)).toBe('4:5');
 		expect(nomeDaProporcao(1080, 1920)).toBe('9:16');
 		expect(nomeDaProporcao(1080, 566)).toBe('1,91:1');
+	});
+});
+
+describe('formatos (Feed, Reels e Story)', () => {
+	it('Feed: 1 foto é post único; 2 ou mais mídias viram carrossel', () => {
+		expect(tipoDoFormato('feed', ['imagem'])).toBe('feed_foto');
+		expect(tipoDoFormato('feed', ['imagem', 'imagem'])).toBe('carrossel');
+		expect(tipoDoFormato('feed', ['imagem', 'video', 'imagem'])).toBe('carrossel');
+		expect(tipoDoFormato('feed', [])).toBe('feed_foto');
+	});
+	it('Feed com um vídeo sozinho manda usar Reels', () => {
+		expect(problemasDaQuantidade(['video'], 'feed')[0]).toContain('sai como Reels');
+		expect(problemasDaQuantidade(['video', 'imagem'], 'feed')).toEqual([]);
+		// o vídeo é conferido como vídeo de carrossel, sem a mensagem de "só com foto"
+		expect(conferirMidia(video(30), tipoDaMidia('feed', 'video', ['video'])).bloqueios).toEqual([]);
+	});
+	it('Story: cada mídia tem o tipo dela, foto ou vídeo', () => {
+		const todas = ['imagem', 'video', 'imagem'] as const;
+		expect(todas.map((m) => tipoDaMidia('story', m, [...todas]))).toEqual(['story_foto', 'story_video', 'story_foto']);
+		expect(tipoDoFormato('story', ['video', 'imagem'])).toBe('story_video');
+	});
+	it('quantidade: Feed e Story até 10, Reels um só', () => {
+		const n = (q: number) => Array.from({ length: q }, () => 'imagem' as const);
+		expect(problemasDaQuantidade(n(10), 'feed')).toEqual([]);
+		expect(problemasDaQuantidade(n(11), 'feed')[0]).toContain('até 10 por post: tire 1');
+		expect(problemasDaQuantidade(n(10), 'story')).toEqual([]);
+		expect(problemasDaQuantidade(n(12), 'story')[0]).toContain('até 10 por vez: tire 2');
+		expect(problemasDaQuantidade(['video', 'video'], 'reels')).toEqual(['Reels leva um vídeo só.']);
+		expect(problemasDaQuantidade([], 'story')).toEqual(['Adicione a mídia do post.']);
+	});
+	it('o post gravado volta para o formato certo ao editar', () => {
+		expect((['feed_foto', 'carrossel', 'reels', 'story_foto', 'story_video'] as const).map(formatoDoTipo)).toEqual(['feed', 'feed', 'reels', 'story', 'story']);
 	});
 });
 
