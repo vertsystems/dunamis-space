@@ -11,13 +11,14 @@
 	// ($lib/plany/lote); editando, o primeiro atualiza o post aberto e os outros nascem novos.
 	//
 	// Mídias: o arquivo fica no aparelho até gravar. Ao gravar, cada foto nova vira JPEG
-	// (recortada e reduzida, $lib/plany/preparar), cada vídeo sobe como está com uma
-	// miniatura, tudo direto para o bucket, com o andamento na tela. Se a gravação falhar, o
+	// (recortada e reduzida, $lib/plany/preparar), cada vídeo novo é comprimido no próprio
+	// navegador ($lib/plany/comprimirVideo; se não der, sobe como veio), e tudo vai com uma
+	// miniatura direto para o bucket, com o andamento na tela. Se a gravação falhar, o
 	// que subiu nesta tentativa é apagado. Os File ficam num Map fora do estado reativo, como
 	// no ARQx: o estado só guarda o que a tela mostra.
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { env } from '$env/dynamic/public';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import {
 		ArrowDown,
 		ArrowUp,
@@ -65,7 +66,9 @@
 	} from '$lib/plany/regras';
 	import { quantosPosts } from '$lib/plany/lote';
 	import { BUCKET, TETO_DO_BUCKET, caminhoDaCapa, caminhoDaMiniatura, medidasDaFoto, problemaDoTeto } from '$lib/plany/armazenamento';
-	import { enviarArquivo, medirVideo, prepararFoto, quadroDoVideo, type Envio } from '$lib/plany/preparar';
+	import { enviarArquivo, medirVideo, miniaturaDaFoto, prepararFoto, quadroDoVideo, type Envio } from '$lib/plany/preparar';
+	import { podeDuplicar } from '$lib/plany/limpeza';
+	import { alvoDoVideo, comprimirVideo, podeComprimirVideo, type AlvoDoVideo } from '$lib/plany/comprimirVideo';
 	import { problemasDaAcaoNoEnvio, problemasDasDatas } from '$lib/plany/validar';
 	import type { TipoMidia, TipoPost } from '$lib/plany/tipos';
 	import { Badge, Button, Input, Select, Textarea } from '$lib/components/ui';
@@ -84,6 +87,8 @@
 	const original = postId ? plany.post(postId) : undefined;
 	const soVer = !plany.podeEditar;
 	const travado = soVer || (original ? !podeEditar(original.status) : false);
+	/** Publicado há mais de 1 dia: os arquivos saíram do dspace e só as miniaturas ficaram. */
+	const semArquivos = original ? !podeDuplicar(original) : false;
 
 	type Item = {
 		id: string;
@@ -106,6 +111,8 @@
 		legivel: boolean;
 		/** Nova foto de feed fora da proporção: o recorte escolhido (largura/altura). */
 		recorte: number | null;
+		/** Já publicada há mais de 1 dia: a faxina apagou o arquivo, só a miniatura ficou. */
+		arquivo_apagado_em?: string | null;
 	};
 
 	/** Os arquivos novos, pelo id do item. Fora do estado reativo. */
@@ -176,12 +183,37 @@
 	/** O recorte só vale para foto de feed e de carrossel. */
 	const recorteDe = (i: Item) => (formato === 'feed' ? i.recorte : null);
 
+	/** Este navegador sabe comprimir vídeo? Descobre ao abrir; até lá, conta como não. */
+	let comprime = $state(false);
+	onMount(() => void podeComprimirVideo().then((sabe) => (comprime = sabe)));
+
+	/**
+	 * Como o vídeo novo vai ser comprimido antes de subir. null para foto, vídeo já gravado,
+	 * vídeo que o navegador não mediu ou navegador sem o codificador: aí sobe como veio.
+	 */
+	function alvoDe(i: Item): AlvoDoVideo | null {
+		if (!comprime || !novo(i) || i.tipo !== 'video' || !i.legivel || !i.largura || !i.altura || !i.duracao_seg) return null;
+		return alvoDoVideo({ largura: i.largura, altura: i.altura, duracaoSeg: i.duracao_seg, tamanhoBytes: i.tamanho_bytes ?? 0 });
+	}
+	function comoSobeOVideo(i: Item): string {
+		const alvo = alvoDe(i);
+		if (alvo?.comprimir) {
+			const reduzido = alvo.largura < (i.largura ?? 0) || alvo.altura < (i.altura ?? 0);
+			return `É comprimido antes de subir: fica com cerca de ${mb(alvo.estimativa)}${reduzido ? `, em ${alvo.largura}×${alvo.altura}` : ''}.`;
+		}
+		return alvo && !alvo.comprimir && alvo.motivo === 'leve' ? 'Já está leve: sobe como está, com nome simples.' : 'Sobe como está, com nome simples.';
+	}
+
 	/** Como a mídia vai sair: a foto nova já convertida em JPEG, recortada e reduzida. */
 	function medidas(i: Item) {
 		if (novo(i) && i.tipo === 'imagem' && i.largura && i.altura) return medidasDaFoto(i.largura, i.altura, tipoDe(i), recorteDe(i)).saida;
 		return { largura: i.largura ?? 0, altura: i.altura ?? 0 };
 	}
 	function info(i: Item): InfoMidia {
+		// vídeo que vai ser comprimido é conferido como vai sair: MP4, com o peso e o quadro do alvo
+		const alvo = alvoDe(i);
+		if (alvo?.comprimir)
+			return { nome: i.nome, tipo: 'video', formato: 'video/mp4', tamanhoBytes: alvo.estimativa, largura: alvo.largura, altura: alvo.altura, duracaoSeg: i.duracao_seg };
 		const m = medidas(i);
 		const fotoNova = novo(i) && i.tipo === 'imagem';
 		return {
@@ -205,7 +237,11 @@
 		if (!i.legivel)
 			return { bloqueios: [], avisos: ['Este navegador não conseguiu medir o vídeo. Confira duração e tamanho antes de agendar.'], recortar: false };
 		const c = conferirMidia(info(i), tipoDe(i));
-		const teto = novo(i) ? problemaDoTeto(i.tamanho_bytes) : null;
+		const alvo = alvoDe(i);
+		if (alvo && !alvo.comprimir && alvo.motivo === 'nao-cabe')
+			return { ...c, bloqueios: [...c.bloqueios, `Mesmo comprimido, este vídeo passa dos ${TETO_DO_BUCKET / 1024 / 1024} MB do armazenamento: ele é longo demais. Envie uma versão mais curta.`] };
+		// o vídeo que vai ser comprimido conta pelo peso com que sai, não pelo do arquivo escolhido
+		const teto = novo(i) ? problemaDoTeto(info(i).tamanhoBytes || i.tamanho_bytes) : null;
 		return teto ? { ...c, bloqueios: [...c.bloqueios, teto] } : c;
 	}
 	const conferencias = $derived(itens.map(conferencia));
@@ -424,19 +460,48 @@
 					etapa = `Preparando a foto ${n} de ${novos}…`;
 					const foto = await prepararFoto(f, tipoDe(i), recorteDe(i));
 					await subir(`${id}.jpg`, foto.arquivo, 'image/jpeg', `Enviando ${n} de ${novos}…`);
-					midias.push({ id, tipo: 'imagem', caminho_arquivo: `${id}.jpg`, miniatura_caminho: null, largura: foto.largura, altura: foto.altura, duracao_seg: null, tamanho_bytes: foto.arquivo.size, formato: 'image/jpeg' });
+					// a miniatura é o que fica depois que a faxina apaga a foto (1 dia depois de publicada)
+					let mini: string | null = null;
+					const reduzida = await miniaturaDaFoto(foto.arquivo);
+					if (reduzida) {
+						mini = caminhoDaMiniatura(id);
+						await subir(mini, reduzida, 'image/jpeg', 'Enviando a miniatura…');
+					}
+					midias.push({ id, tipo: 'imagem', caminho_arquivo: `${id}.jpg`, miniatura_caminho: mini, largura: foto.largura, altura: foto.altura, duracao_seg: null, tamanho_bytes: foto.arquivo.size, formato: 'image/jpeg' });
 				} else {
 					// `mime`, e não `formato`: esse nome é do formato do post (Feed, Reels, Story).
-					const mime = i.formato === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
+					let mime = i.formato === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
+					let arquivo: Blob = f;
+					let quadroQueSobe = { largura: i.largura, altura: i.altura };
+					const alvo = alvoDe(i);
+					if (alvo?.comprimir) {
+						etapa = `Comprimindo o vídeo ${n} de ${novos}…`;
+						andamento = 0;
+						let menor = await comprimirVideo(f, alvo, (x) => (andamento = x));
+						// o codificador pode passar do peso pedido: mais uma vez, apertando na medida
+						if (menor && menor.arquivo.size > TETO_DO_BUCKET) {
+							const apertado = Math.floor((alvo.bitrate * TETO_DO_BUCKET * 0.9) / menor.arquivo.size);
+							menor = await comprimirVideo(f, { ...alvo, bitrate: apertado }, (x) => (andamento = x));
+						}
+						andamento = null;
+						if (menor && menor.arquivo.size <= TETO_DO_BUCKET) {
+							arquivo = menor.arquivo;
+							mime = 'video/mp4';
+							quadroQueSobe = { largura: menor.largura, altura: menor.altura };
+						}
+					}
+					// não comprimiu (navegador, vídeo HDR, som que não converte) e o original não cabe
+					const teto = problemaDoTeto(arquivo.size);
+					if (teto) throw new Error(`Não deu para comprimir o vídeo ${n} neste navegador. ${teto}`);
 					const caminho = `${id}.${mime === 'video/quicktime' ? 'mov' : 'mp4'}`;
-					await subir(caminho, f, mime, `Enviando o vídeo ${n} de ${novos}…`);
+					await subir(caminho, arquivo, mime, `Enviando o vídeo ${n} de ${novos}…`);
 					let mini: string | null = null;
 					const quadro = await quadroDoVideo(i.urlLocal!, formato === 'reels' ? capaSeg || 1 : 1);
 					if (quadro) {
 						mini = caminhoDaMiniatura(id);
 						await subir(mini, quadro, 'image/jpeg', 'Enviando a miniatura…');
 					}
-					midias.push({ id, tipo: 'video', caminho_arquivo: caminho, miniatura_caminho: mini, largura: i.largura, altura: i.altura, duracao_seg: i.duracao_seg, tamanho_bytes: f.size, formato: mime });
+					midias.push({ id, tipo: 'video', caminho_arquivo: caminho, miniatura_caminho: mini, ...quadroQueSobe, duracao_seg: i.duracao_seg, tamanho_bytes: arquivo.size, formato: mime });
 				}
 			}
 
@@ -544,7 +609,7 @@
 				{/if}
 				<span class="flex-1"></span>
 				<Button variant="ghost" size="sm" onclick={() => (plany.historicoDe = original.id)}><History size={15} /> Histórico</Button>
-				{#if !soVer}
+				{#if !soVer && !semArquivos}
 					<Button variant="ghost" size="sm" disabled={salvando} onclick={duplicarEste}><Copy size={15} /> Duplicar</Button>
 				{/if}
 				{#if !travado}
@@ -568,7 +633,9 @@
 					{original.status === 'publicando'
 						? 'O robô está publicando este post agora: a edição fica travada.'
 						: original.status === 'publicado'
-							? 'Este post já foi publicado. Para repetir, use Duplicar.'
+							? semArquivos
+								? 'Este post já foi publicado e continua no Instagram. Os arquivos saíram do dspace 1 dia depois da publicação: aqui ficou só a miniatura.'
+								: 'Este post já foi publicado. Os arquivos ficam no dspace por 1 dia; até lá dá para repetir com Duplicar.'
 							: 'Post cancelado. Para usar de novo, use Duplicar.'}
 				</p>
 			{/if}
@@ -655,7 +722,7 @@
 					<span class="text-xs text-grey">
 						{regra.aceita.includes('imagem') ? 'Fotos viram JPEG sRGB e ganham nome simples no upload.' : ''}
 						{formato === 'story' ? 'Vídeo de story: de 3 a 60 s.' : formato === 'reels' ? 'Reels: de 3 s a 15 min.' : ''}
-						{regra.aceita.includes('video') ? `Vídeo de até ${TETO_DO_BUCKET / 1024 / 1024} MB por arquivo.` : ''}
+						{regra.aceita.includes('video') ? (comprime ? 'Vídeo é comprimido antes de subir, para pesar menos.' : `Vídeo de até ${TETO_DO_BUCKET / 1024 / 1024} MB por arquivo.`) : ''}
 					</span>
 					<input type="file" class="sr-only" accept={aceitar} multiple={regra.maxItens > 1} onchange={(e) => adicionar((e.currentTarget as HTMLInputElement).files)} />
 				</label>
@@ -664,7 +731,7 @@
 					<ul class="mt-3 space-y-2">
 						{#each itens as m, i (m.id)}
 							{@const c = conferencias[i]}
-							{@const miniatura = m.urlLocal ?? (m.tipo === 'imagem' ? m.url_publica : m.miniatura_url)}
+							{@const miniatura = m.urlLocal ?? m.miniatura_url ?? (m.tipo === 'imagem' && !m.arquivo_apagado_em ? m.url_publica : null)}
 							{@const saida = medidas(m)}
 							<li
 								class="rounded-[var(--radius)] border border-grey-200 p-2 {arrastado === i ? 'opacity-50' : ''}"
@@ -696,7 +763,7 @@
 											<p class="text-xs text-grey">
 												{m.tipo === 'imagem'
 													? `Sobe como JPEG com nome simples${recorteDe(m) ? ', recortada pelo centro' : ''}${m.largura !== saida.largura && !recorteDe(m) ? `, reduzida de ${m.largura}×${m.altura}` : ''}.`
-													: 'Sobe como está, com nome simples.'}
+													: comoSobeOVideo(m)}
 											</p>
 										{/if}
 									</div>
@@ -883,7 +950,7 @@
 			usuario={conta?.usuario ?? 'conta'}
 			foto={conta?.foto_url ?? null}
 			{tipo}
-			midias={itens.map((m) => ({ id: m.id, tipo: m.tipo, ...medidas(m), urlLocal: m.urlLocal ?? m.url_publica }))}
+			midias={itens.map((m) => ({ id: m.id, tipo: m.tipo, ...medidas(m), urlLocal: m.urlLocal ?? (m.arquivo_apagado_em ? null : m.url_publica), miniatura: m.miniatura_url }))}
 			legenda={regra.legenda ? legenda : ''}
 			colaboradores={regra.colaboradores ? listaColab : []}
 			{mostrarNoFeed}

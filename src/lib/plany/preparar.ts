@@ -7,6 +7,7 @@
 //   1920). Sobem com nome aleatório e simples (<uuid>.jpg). HEIC só abre onde o navegador
 //   sabe ler (Safari): nos outros, a tela pede JPEG ou PNG.
 //   Vídeo: sobe como está (MP4 ou MOV), e um quadro dele vira a miniatura do calendário.
+//   Toda mídia sobe com uma miniatura: é o que fica quando a faxina apaga o original.
 //   Envio: direto do navegador para o Storage, com a sessão de quem está logado (a Vercel
 //   não aceita arquivo acima de 4,5 MB passando por ela). O bucket só aceita JPEG, MP4 e
 //   MOV, e só de quem tem "editar" no Plany.
@@ -55,6 +56,30 @@ export async function prepararFoto(arquivo: Blob, tipo: TipoPost | 'capa', recor
 	}
 }
 
+/** Largura da miniatura, da foto e do vídeo. */
+const LARGURA_DA_MINIATURA = 480;
+
+/**
+ * A foto em JPEG pequeno (480 de largura), para o calendário e a fila. É o que fica do
+ * post depois que a faxina apaga o arquivo original (limpeza.ts). null se não der: a foto
+ * sobe sem miniatura, e aí o original não é apagado.
+ */
+export async function miniaturaDaFoto(foto: Blob): Promise<Blob | null> {
+	try {
+		const bmp = await createImageBitmap(foto);
+		try {
+			const l = Math.min(LARGURA_DA_MINIATURA, bmp.width);
+			const { c, ctx } = canvas(l, Math.max(1, Math.round((bmp.height / bmp.width) * l)));
+			ctx.drawImage(bmp, 0, 0, c.width, c.height);
+			return await paraJpeg(c, 0.8);
+		} finally {
+			bmp.close();
+		}
+	} catch {
+		return null;
+	}
+}
+
 export type MedidaDoVideo = { largura: number; altura: number; duracao: number };
 
 /** Abre o vídeo só para ler as medidas e a duração. */
@@ -96,7 +121,7 @@ export function quadroDoVideo(url: string, segundo = 1): Promise<Blob | null> {
 		};
 		v.onseeked = async () => {
 			try {
-				const l = 480;
+				const l = LARGURA_DA_MINIATURA;
 				const a = Math.max(1, Math.round((v.videoHeight / v.videoWidth) * l));
 				const { c, ctx } = canvas(l, a);
 				ctx.drawImage(v, 0, 0, l, a);

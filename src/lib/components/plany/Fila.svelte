@@ -6,6 +6,7 @@
 	import { Ban, Copy, Eye, History, Pencil, SendHorizontal, TriangleAlert, ExternalLink } from '@lucide/svelte';
 	import { plany } from '$lib/plany/estado.svelte';
 	import { STATUS_POST, TIPO, dataHoraCurta, podeEditar } from '$lib/plany/regras';
+	import { podeDuplicar } from '$lib/plany/limpeza';
 	import type { Post, StatusPost } from '$lib/plany/tipos';
 	import { Badge, DataTable, EmptyState } from '$lib/components/ui';
 	import type { ColumnDef } from '$lib/components/ui';
@@ -212,7 +213,7 @@
 								{#if podeEditar(p.status)}
 									<button class="{acao} hover:text-navy" title="Editar" aria-label="Editar" onclick={() => goto(`${base}/post/${p.id}`)}><Pencil size={15} /></button>
 								{/if}
-								<button class="{acao} hover:text-navy disabled:opacity-40" title="Duplicar" aria-label="Duplicar" disabled={ocupado === p.id} onclick={() => duplicar(p)}><Copy size={15} /></button>
+								{#if podeDuplicar(p)}<button class="{acao} hover:text-navy disabled:opacity-40" title="Duplicar" aria-label="Duplicar" disabled={ocupado === p.id} onclick={() => duplicar(p)}><Copy size={15} /></button>{/if}
 								{#if p.status === 'agendado' || p.status === 'erro' || p.status === 'rascunho'}
 									<button class="{acao} hover:text-brand disabled:opacity-40" title="Publicar agora" aria-label="Publicar agora" disabled={ocupado === p.id} onclick={() => publicarAgora(p)}><SendHorizontal size={15} /></button>
 									<button class="{acao} hover:text-brand-danger disabled:opacity-40" title="Cancelar" aria-label="Cancelar" disabled={ocupado === p.id} onclick={() => cancelar(p)}><Ban size={15} /></button>

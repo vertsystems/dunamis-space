@@ -40,7 +40,7 @@ export type PostMidia = {
 	url_publica: string;
 	/** Nome do arquivo no bucket: <uuid>.jpg, .mp4 ou .mov. */
 	caminho_arquivo: string;
-	/** Vídeo: um quadro em JPEG pequeno, para o calendário e a fila. */
+	/** Um JPEG pequeno (a foto reduzida, ou um quadro do vídeo), para o calendário e a fila. */
 	miniatura_url: string | null;
 	miniatura_caminho: string | null;
 	largura: number | null;
@@ -48,6 +48,11 @@ export type PostMidia = {
 	duracao_seg: number | null;
 	tamanho_bytes: number | null;
 	formato: string | null;
+	/**
+	 * Quando a faxina apagou o arquivo original do bucket (1 dia depois de publicado, ver
+	 * limpeza.ts). A miniatura continua; url_publica deixa de abrir.
+	 */
+	arquivo_apagado_em: string | null;
 };
 
 export type Post = {

@@ -7,6 +7,8 @@
 		cor?: string;
 		/** endereço local (URL.createObjectURL) do arquivo escolhido */
 		urlLocal?: string | null;
+		/** a miniatura, para quando o arquivo original já saiu do dspace */
+		miniatura?: string | null;
 	};
 </script>
 
@@ -63,6 +65,8 @@
 	{:else if m?.urlLocal && m.tipo === 'video'}
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video src={m.urlLocal} class="size-full object-cover" muted autoplay loop playsinline></video>
+	{:else if m?.miniatura}
+		<img src={m.miniatura} alt="" class="size-full object-cover" />
 	{:else}
 		<div class="grid size-full place-items-center text-white/80" style:background={m?.cor ?? '#e4e7ec'}>
 			{#if !m}<span class="text-xs text-grey">sem mídia</span>{/if}

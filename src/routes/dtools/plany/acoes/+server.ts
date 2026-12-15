@@ -33,7 +33,7 @@ const numero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v
 const uuid = (v: unknown) => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
 const FORMATOS: Record<TipoMidia, string[]> = { imagem: ['image/jpeg'], video: ['video/mp4', 'video/quicktime'] };
 
-function midiasDoCorpo(lista: unknown, base: string): Omit<PostMidia, 'post_id'>[] {
+function midiasDoCorpo(lista: unknown, base: string): Omit<PostMidia, 'post_id' | 'arquivo_apagado_em'>[] {
 	if (!Array.isArray(lista)) error(400, 'Mídias inválidas.');
 	if (lista.length > 20) error(400, 'Mídias demais.');
 	return lista.map((m, i) => {
@@ -145,6 +145,12 @@ async function acaoNoPost(supabase: SupabaseClient, corpo: Record<string, unknow
 	const acao = corpo.acao as 'cancelar' | 'publicar_agora' | 'remarcar' | 'duplicar';
 	let para: string | null = null;
 
+	if (acao === 'duplicar') {
+		// A faxina apaga o arquivo 1 dia depois de publicado ($lib/plany/limpeza): a cópia
+		// nasceria apontando para arquivo que não existe.
+		const { data: semArquivo } = await supabase.from('plany_midias').select('id').eq('post_id', id).not('arquivo_apagado_em', 'is', null).limit(1);
+		if (semArquivo?.length) error(400, 'Os arquivos deste post já saíram do dspace (1 dia depois da publicação). Não dá mais para duplicar: envie as mídias num post novo.');
+	}
 	if (acao === 'remarcar') {
 		const quando = typeof corpo.para === 'string' ? new Date(corpo.para) : null;
 		const h = problemaDoHorario(quando);

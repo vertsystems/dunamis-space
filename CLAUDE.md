@@ -112,11 +112,29 @@ liga a API oficial da Meta.
 - **Telas** gravam por `/dtools/plany/acoes`, que confere as regras de novo (`validar.ts`, as
   mesmas da tela) e recarrega com `invalidate('plany:dados')`
 - **Mídias:** sobem direto do navegador para o bucket público `plany-midias` (`preparar.ts`). A
-  foto vira JPEG sRGB, recortada e reduzida; o vídeo sobe como está, com uma miniatura. O nome é
-  `<uuid>.jpg`/`.mp4`/`.mov`. **Teto de 50 MB por arquivo**, o do plano atual do Supabase (medido em
-  02/12/2026), abaixo dos 100 MB do Story e dos 300 MB do Reels. Subir pede o plano pago e mudar
-  `TETO_DO_BUCKET` e o `file_size_limit` juntos. Arquivo que sobrou sem post sai pela faxina
-  diária (`/api/plany/faxina`, cron da Vercel)
+  foto vira JPEG sRGB, recortada e reduzida (WebP não serve: o Instagram só aceita JPEG, MP4 e MOV,
+  e baixa o arquivo deste mesmo link). O nome é `<uuid>.jpg`/`.mp4`/`.mov`. **Teto de 50 MB por
+  arquivo**, o do plano atual do Supabase (medido em 02/12/2026), abaixo dos 100 MB do Story e dos
+  300 MB do Reels. Subir pede o plano pago e mudar `TETO_DO_BUCKET` e o `file_size_limit` juntos.
+  Toda mídia sobe com uma miniatura de 480 px (`<uuid>-mini.jpg`), que é o que o calendário e a
+  fila mostram
+- **Vídeo é comprimido no navegador antes de subir** (`comprimirVideo.ts`, pedido do Bruno em
+  15/12/2026): MP4 em H.264 + AAC, no máximo 1080 x 1920, a 5 Mbps, ou menos se for preciso para
+  caber nos 50 MB (vídeo longo desce para 720p). Quem converte é o codificador do navegador
+  (WebCodecs), pela biblioteca `mediabunny`, carregada só nessa hora. Um vídeo de 26 MB e 12 s saiu
+  com 7,5 MB em 2 segundos. **A compressão nunca impede o envio:** sem o codificador, com vídeo HDR,
+  com faixa que não converte ou sem ganho, o vídeo sobe como veio (e aí vale o teto de 50 MB).
+  O alvo fica acima dos ~3,5 Mbps com que o Instagram regrava, para não perder qualidade duas vezes.
+  Testado no Chrome com H.264, HEVC, 4K, vídeo gravado de lado, sem som e com som em PCM
+  (15/12/2026); falta um vídeo real de celular e o Safari
+- **Limpeza 1 dia depois de publicado** (`limpeza.ts`, mesmo pedido; ele não duplica post antigo):
+  a faxina diária (`/api/plany/faxina`, cron da Vercel às 02h25 de Brasília) apaga o arquivo
+  original e a capa própria do Reels de post publicado há mais de 24 horas, mantém a miniatura e
+  marca a mídia com `arquivo_apagado_em` (migration 0120). Como a faxina roda uma vez por dia, o
+  arquivo sai entre 24 e 48 horas depois. Arquivo dividido entre vários posts (várias datas) só sai
+  quando o último passou de 1 dia. Foto sem miniatura (enviada antes de 15/12/2026) não é apagada.
+  Rascunho, agendado, erro e cancelado não entram. Post sem os arquivos não oferece Duplicar
+  (a tela esconde e o servidor recusa). A mesma faxina apaga o arquivo que sobrou sem post
 - **Robô:** o pg_cron `plany-robo` roda `plany_robo_chamar()` a cada minuto. Ela só chama
   `/api/plany/robo` (pg_net) quando há post na hora. O segredo nasceu no Vault
   (`plany_robo_segredo`) e só existe lá: a rota confere pelo banco, sem variável na Vercel. A rodada

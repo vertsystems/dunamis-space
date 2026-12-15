@@ -1,7 +1,7 @@
 // GERADO AUTOMATICAMENTE — não edite à mão.
 // Regenerar:  PGPASSWORD='<senha-postgres>' node scripts/gen-types.mjs
 //
-// Reflete o schema public do Supabase (2026-12-10).
+// Reflete o schema public do Supabase (2026-12-15).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1998,6 +1998,7 @@ export type Database = {
 					tamanho_bytes: number | null
 					formato: string | null
 					criado_em: string
+					arquivo_apagado_em: string | null
 				}
 				Insert: {
 					id?: string
@@ -2014,6 +2015,7 @@ export type Database = {
 					tamanho_bytes?: number | null
 					formato?: string | null
 					criado_em?: string
+					arquivo_apagado_em?: string | null
 				}
 				Update: {
 					id?: string
@@ -2030,6 +2032,7 @@ export type Database = {
 					tamanho_bytes?: number | null
 					formato?: string | null
 					criado_em?: string
+					arquivo_apagado_em?: string | null
 				}
 				Relationships: []
 			}

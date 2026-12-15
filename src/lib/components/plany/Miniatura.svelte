@@ -1,13 +1,16 @@
 <script lang="ts">
-	// A miniatura do post: a primeira mídia (a foto, ou o quadro do vídeo) com o ícone do
-	// tipo por cima. Sem imagem (vídeo que o navegador não conseguiu fotografar), um degradê.
+	// A miniatura do post: a primeira mídia (a foto reduzida, ou o quadro do vídeo) com o
+	// ícone do tipo por cima. Foto antiga, sem miniatura, mostra o próprio arquivo. Sem imagem
+	// (vídeo que o navegador não conseguiu fotografar), um degradê.
 	import { ICONE_DO_TIPO } from './icones';
 	import type { Post } from '$lib/plany/tipos';
 
 	let { post, tamanho = 32, icone = true }: { post: Pick<Post, 'tipo' | 'midias'>; tamanho?: number; icone?: boolean } = $props();
 
 	const primeira = $derived([...post.midias].sort((a, b) => a.ordem - b.ordem)[0]);
-	const imagem = $derived(primeira ? (primeira.tipo === 'imagem' ? primeira.url_publica : primeira.miniatura_url) : null);
+	const imagem = $derived(
+		primeira ? (primeira.miniatura_url ?? (primeira.tipo === 'imagem' && !primeira.arquivo_apagado_em ? primeira.url_publica : null)) : null
+	);
 	const Ico = $derived(ICONE_DO_TIPO[post.tipo]);
 </script>
 
