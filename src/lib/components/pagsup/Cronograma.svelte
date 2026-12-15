@@ -181,7 +181,11 @@
 		}));
 		try {
 			const { exportScheduleXlsx } = await carregarExcel();
-			await exportScheduleXlsx(groups, { sendToFinanceDate, paymentDate });
+			await exportScheduleXlsx(groups, {
+				sendToFinanceDate,
+				paymentDate,
+				cliente: pagsup.selectedClientName
+			});
 			toast.success('Planilha gerada');
 		} catch (e) {
 			toast.error(erroExport(e));

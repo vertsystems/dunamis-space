@@ -302,6 +302,13 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
   ("tá tudo ok"). As duas diferenças da Lojas Mari foram resolvidas no mesmo dia: o sistema estava
   certo e a planilha foi corrigida. Falta ele decidir se a planilha continua existindo
 
+## Pag's Up: nome do cliente nas planilhas
+
+As três planilhas de pagamento (semanal do Cronograma, Negociações e Planilha Mensal) levam no título
+e no nome do arquivo o **cliente escolhido no topo** (`pagsup.selectedClientName`, passado em
+`opts.cliente`). Até 15/12/2026 tinham "Lojas Mari"/"LM" fixo e a da Rede Bazzar saía como Lojas Mari.
+Nada de nome de cliente escrito à mão em `excel.ts`; o teste `excel.test.ts` cobra isso.
+
 ## Pag's Up: PDF de NF e recibo
 
 O PDF anexado a um pagamento é convertido no navegador antes de subir. Teto de **250 KB por arquivo,

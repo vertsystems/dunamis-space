@@ -64,6 +64,24 @@ const BORDER_THIN = {
 };
 
 /** Dispara o download do blob no navegador (substitui file-saver). */
+/**
+ * Nome do cliente para título e nome do arquivo. As três planilhas (semanal,
+ * negociações e mensal) tinham "Lojas Mari"/"LM" fixo e saíam assim até com a
+ * Rede Bazzar escolhida; agora o nome vem do cliente selecionado na tela.
+ * Sem nome, título e arquivo saem sem cliente em vez de com o nome errado.
+ */
+export function nomeDoCliente(cliente: string | undefined): string {
+	return (cliente ?? '')
+		.replace(/[\\/:*?"<>|]/g, '-')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/** Junta as partes do título sem espaço duplo quando falta o cliente. */
+function juntar(...partes: string[]): string {
+	return partes.filter((p) => p.trim()).join(' ');
+}
+
 function download(blob: Blob, filename: string) {
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
@@ -78,8 +96,9 @@ function download(blob: Blob, filename: string) {
 /** Planilha semanal do Cronograma (carro de som, locução, etc.). */
 export async function exportScheduleXlsx(
 	groups: ScheduleExportGroup[],
-	opts: { sendToFinanceDate: string; paymentDate: string }
+	opts: { sendToFinanceDate: string; paymentDate: string; cliente: string }
 ): Promise<void> {
+	const cliente = nomeDoCliente(opts.cliente);
 	const grandTotal = groups
 		.flatMap((g) => g.items)
 		.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
@@ -101,7 +120,7 @@ export async function exportScheduleXlsx(
 
 	let startRow = 1;
 
-	const titleRow = ws.addRow(['Pgmtos Marketing LM']);
+	const titleRow = ws.addRow([juntar('Pgmtos Marketing', cliente)]);
 	ws.mergeCells(`A${startRow}:G${startRow}`);
 	titleRow.getCell(1).font = { name: 'Arial', bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
 	titleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF111827' } };
@@ -256,7 +275,7 @@ export async function exportScheduleXlsx(
 	grandRow.height = 46;
 
 	const buffer = await workbook.xlsx.writeBuffer();
-	download(new Blob([buffer]), 'Pgmto Semanal Marketing Lojas Mari.xlsx');
+	download(new Blob([buffer]), `${juntar('Pgmto Semanal Marketing', cliente)}.xlsx`);
 }
 
 /**
@@ -268,8 +287,9 @@ export async function exportScheduleXlsx(
  */
 export async function exportNegociacoesXlsx(
 	items: NegExportItem[],
-	opts: { paymentDate: string }
+	opts: { paymentDate: string; cliente: string }
 ): Promise<void> {
+	const cliente = nomeDoCliente(opts.cliente);
 	const grandTotal = items.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
 	const { mesLabel, ano } = mesVigente();
 	const mesTitulo = `${mesPorExtenso(mesLabel)} ${ano}`.trim();
@@ -291,7 +311,9 @@ export async function exportNegociacoesXlsx(
 
 	let startRow = 1;
 
-	const titleRow = ws.addRow([`Pgmtos Mensais e Negociações LM | ${mesTitulo.toUpperCase()}`]);
+	const titleRow = ws.addRow([
+		`${juntar('Pgmtos Mensais e Negociações', cliente)} | ${mesTitulo.toUpperCase()}`
+	]);
 	ws.mergeCells(`A${startRow}:G${startRow}`);
 	titleRow.getCell(1).font = { name: 'Arial', bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
 	titleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF111827' } };
@@ -439,7 +461,7 @@ export async function exportNegociacoesXlsx(
 	grandRow.height = 46;
 
 	const buffer = await workbook.xlsx.writeBuffer();
-	download(new Blob([buffer]), `Negociacoes Mensais Lojas Mari — ${mesTitulo}.xlsx`);
+	download(new Blob([buffer]), `${juntar('Negociacoes Mensais', cliente)} — ${mesTitulo}.xlsx`);
 }
 
 // ---- Planilha Mensal (prestação de contas do mês) -------------------------
@@ -492,8 +514,9 @@ function mesPorExtenso(mesLabel: string): string {
 
 export async function exportMonthlyXlsx(
 	groups: MonthlyExportGroup[],
-	opts: { mesLabel: string; ano: string; emitidoEm?: string }
+	opts: { mesLabel: string; ano: string; emitidoEm?: string; cliente: string }
 ): Promise<void> {
+	const cliente = nomeDoCliente(opts.cliente);
 	const grandTotal = groups
 		.flatMap((g) => g.itens)
 		.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
@@ -517,7 +540,9 @@ export async function exportMonthlyXlsx(
 
 	let startRow = 1;
 
-	const titleRow = ws.addRow([`LOJAS MARI | INVESTIMENTOS MARKETING | ${opts.ano}`]);
+	const titleRow = ws.addRow([
+		[cliente.toUpperCase(), 'INVESTIMENTOS MARKETING', opts.ano].filter(Boolean).join(' | ')
+	]);
 	ws.mergeCells(`A${startRow}:G${startRow}`);
 	titleRow.getCell(1).font = { name: 'Arial', bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
 	titleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF111827' } };
@@ -685,7 +710,7 @@ export async function exportMonthlyXlsx(
 	grandRow.height = 46;
 
 	const buffer = await workbook.xlsx.writeBuffer();
-	download(new Blob([buffer]), `Investimentos Marketing — ${opts.mesLabel}.xlsx`);
+	download(new Blob([buffer]), `${juntar('Investimentos Marketing', cliente)} — ${opts.mesLabel}.xlsx`);
 }
 
 // ---------------------------------------------------------------------------

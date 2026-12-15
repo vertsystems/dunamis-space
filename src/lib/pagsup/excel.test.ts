@@ -144,3 +144,69 @@ describe("Pag's Up — ida e volta das planilhas de prestadores", () => {
 		]);
 	});
 });
+
+// As três planilhas de pagamento tinham "Lojas Mari"/"LM" fixo e saíam com esse
+// nome até quando a Rede Bazzar estava escolhida.
+describe("Pag's Up — nome do cliente nas planilhas de pagamento", () => {
+	async function titulo(arquivo: string): Promise<string> {
+		const ExcelJS = (await import('exceljs')).default;
+		const wb = new ExcelJS.Workbook();
+		await wb.xlsx.load(comoArrayBuffer(gerados[arquivo]));
+		return String(wb.worksheets[0].getCell('A1').value);
+	}
+
+	beforeAll(async () => {
+		const x = await import('./excel');
+		const item = {
+			providerName: 'Carro X',
+			cliente: 'Rede Bazzar',
+			region: 'Tatuí',
+			lj: '',
+			date: '01/12/2026',
+			notes: '',
+			value: 150
+		};
+		await x.exportScheduleXlsx([], {
+			sendToFinanceDate: '',
+			paymentDate: '',
+			cliente: 'Rede Bazzar'
+		});
+		await x.exportNegociacoesXlsx([], { paymentDate: '', cliente: 'Rede Bazzar' });
+		await x.exportMonthlyXlsx([{ categoria: 'Carro de Som', itens: [item] }], {
+			mesLabel: 'dezembro de 2026',
+			ano: '2026',
+			cliente: 'Rede Bazzar'
+		});
+	});
+
+	it('nenhum arquivo leva o nome da Lojas Mari', () => {
+		const nomes = Object.keys(gerados).filter(
+			(n) => !n.startsWith('Prestadores') && !n.startsWith('Planilha Modelo')
+		);
+		expect(nomes).toHaveLength(3);
+		for (const n of nomes) {
+			expect(n).toContain('Rede Bazzar');
+			expect(n).not.toMatch(/Lojas Mari/);
+		}
+		expect(nomes).toContain('Pgmto Semanal Marketing Rede Bazzar.xlsx');
+		expect(nomes).toContain('Investimentos Marketing Rede Bazzar — dezembro de 2026.xlsx');
+	});
+
+	it('o título de cada planilha traz o cliente escolhido', async () => {
+		expect(await titulo('Pgmto Semanal Marketing Rede Bazzar.xlsx')).toBe(
+			'Pgmtos Marketing Rede Bazzar'
+		);
+		expect(await titulo('Investimentos Marketing Rede Bazzar — dezembro de 2026.xlsx')).toBe(
+			'REDE BAZZAR | INVESTIMENTOS MARKETING | 2026'
+		);
+		const neg = Object.keys(gerados).find((n) => n.startsWith('Negociacoes Mensais Rede Bazzar'))!;
+		expect(await titulo(neg)).toMatch(/^Pgmtos Mensais e Negociações Rede Bazzar \| /);
+	});
+
+	it('nome sem cliente não deixa espaço sobrando nem caractere proibido', async () => {
+		const { nomeDoCliente } = await import('./excel');
+		expect(nomeDoCliente('')).toBe('');
+		expect(nomeDoCliente('  Rede  Bazzar ')).toBe('Rede Bazzar');
+		expect(nomeDoCliente('A/B')).toBe('A-B');
+	});
+});

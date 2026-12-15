@@ -178,7 +178,7 @@
 		}));
 		try {
 			const { exportNegociacoesXlsx } = await carregarExcel();
-			await exportNegociacoesXlsx(items, { paymentDate });
+			await exportNegociacoesXlsx(items, { paymentDate, cliente: pagsup.selectedClientName });
 			toast.success('Planilha gerada');
 		} catch (e) {
 			toast.error(erroExport(e));

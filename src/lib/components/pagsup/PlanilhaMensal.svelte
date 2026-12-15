@@ -214,7 +214,12 @@
 						value: Number(p.value) || 0
 					}))
 				})),
-				{ mesLabel: rotuloMes(mes), ano: mes.slice(0, 4), emitidoEm: fmtData(hojeISO()) }
+				{
+					mesLabel: rotuloMes(mes),
+					ano: mes.slice(0, 4),
+					emitidoEm: fmtData(hojeISO()),
+					cliente: pagsup.selectedClientName
+				}
 			);
 			toast.success('Planilha mensal gerada');
 		} catch (e) {
