@@ -88,6 +88,7 @@ O DGathe (escritório em jogo e a ponte dos agentes) foi retirado em 12/11/2026;
 | Plany | agendador de posts do Instagram, em `/dtools/plany` (módulo `plany`). Regras e tipos em `src/lib/plany/` (`regras.ts` com os limites do Instagram, `validar.ts`, `robo.ts`, `tipos.ts` com a interface `Publicador`), telas em `src/lib/components/plany/`, gravação em `/dtools/plany/acoes`, robô em `/api/plany/robo`. Ver "Plany" abaixo |
 | ARQx | juntar, comprimir e converter PDF e imagem, em `/dtools/arqx` (módulo `arqx`). Motores em `src/lib/arqx/`, telas em `src/lib/components/arqx/` (as quatro em `telas/`, com a `Moldura.svelte` comum). Ver "ARQx" abaixo |
 | Vault | o cofre de acessos (login e senha) de cliente, projeto e pessoa, em `/dtools/vault` (módulo `vault`). Regras em `src/lib/vault.ts`, leitura em `src/lib/server/vault.ts`, telas em `src/lib/components/vault/`. A mesma tabela (`cliente_vault`) aparece na área do cliente (`VaultCard`). Ver "Vault" abaixo |
+| Pag's Up, PDF de NF e recibo | `src/lib/pagsup/compactarPdf.ts` (a conversão, no navegador), `documentos.ts` (bucket `pagsup-docs`, guarda por 3 meses) e `anexarDocumento` em `store.svelte.ts`. Ver "Pag's Up: PDF de NF e recibo" abaixo |
 | CRM | o módulo Comercial (`/comercial`) |
 | Crons | `vercel.json` (horário em UTC; Brasília é UTC−3): faxinas do SOS, do Pag's Up e do Plany, robôs e relatórios do DMetric. Todos rodam no máximo uma vez por dia. O que roda a cada minuto (o robô do Plany) está no pg_cron do Supabase (`select * from cron.job`) |
 | Visão do sistema | `docs/Sistema-Online-Dunamis-Blueprint.md` e `docs/Sistema-Online-Dunamis-Estrutura.md` |
@@ -264,6 +265,35 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
 - **Conferido pelo Bruno, logado, em 09/12/2026:** a tela e a abertura de um registro financeiro
   ("tá tudo ok"). As duas diferenças da Lojas Mari foram resolvidas no mesmo dia: o sistema estava
   certo e a planilha foi corrigida. Falta ele decidir se a planilha continua existindo
+
+## Pag's Up: PDF de NF e recibo
+
+O PDF anexado a um pagamento é convertido no navegador antes de subir. Teto de **250 KB por arquivo,
+com cor**, pedido do Bruno em 15/12/2026 (era 70 KB, em quatro tons de cinza, e ele achou a qualidade
+ruim). O teto mora em dois lugares que mudam juntos: `LIMITE_DOC` em `compactarPdf.ts` e o
+`file_size_limit` do bucket `pagsup-docs` (migration 0118).
+
+- **Ordem das tentativas (`ETAPAS`), vale a primeira que couber:** o PDF como veio, com o texto
+  intacto; depois a página como imagem em cor a 200 DPI; por fim, só em PDF de várias páginas, preto
+  e branco puro
+- **Dois jeitos de guardar em cor:** "foto" (um JPEG da página) e "camadas" (a letra numa imagem
+  nítida de 16 ou 4 tons e a cor numa imagem pequena por baixo, que o PDF junta pelo modo de
+  mesclagem Luminosity). As camadas são o que deixa uma página cheia de texto caber em 250 KB com
+  cor e letra nítida; em JPEG puro ela passa de 600 KB
+- **Foto de papel é limpa antes** (`limparPapelCor`): o papel vira branco, sem sombra nem amarelado,
+  e a tinta mantém a cor. PDF digital, captura de tela e página escura não são tocados
+- **A camada de cor leva uma máscara** de onde há tinta colorida. Sem ela o leitor do Mac (Quartz)
+  pinta pontinhos verdes e magenta no papel branco. Conferido em 15/12/2026 no pdf.js, no Quartz e
+  no leitor do Chrome
+- **Calibrar ou mexer na qualidade:** rodar o `compactarPdf` de verdade fora do navegador, com as
+  opções `abrirPdf`, `criarCanvas` e `paraJpeg` (pdf.js `legacy` + `@napi-rs/canvas`, que já estão
+  no `node_modules`) e `etapas` para forçar uma tentativa. Olhar o resultado em mais de um leitor
+  (`sips -s format png arquivo.pdf` usa o Quartz). Medido em recibos de teste: foto de celular
+  simples 233 KB e página A4 densa de scanner 234 KB (camadas, 200 DPI, 16 tons); foto com muito
+  grão 212 KB (4 tons); 3 páginas 216 KB (150 DPI, 4 tons, ainda com cor)
+- O banco não guarda como cada PDF foi convertido. Para medir os já enviados, baixar do bucket e ler
+  as imagens com o pdf-lib (filtro, bits por pixel, tamanho em pixels)
+- Os PDFs enviados antes de 15/12/2026 continuam em cinza: melhorar um deles é anexar o original de novo
 
 ## Celular, tablet e computador
 
