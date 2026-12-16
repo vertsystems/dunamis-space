@@ -281,6 +281,8 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
 - **Campos a mais que a planilha tinha:** `entra_por` (conta que dá entrada quando não há senha
   própria), `dois_fatores`, `recuperacao` e `situacao` (ativo, conferir, arquivado). Arquivado some
   da lista do dia a dia, mas a busca ainda acha
+- **Categoria "Banco de Dados"** (16/12/2026, pedido do Bruno): Supabase e outros bancos entram nela,
+  não em "Site / Hospedagem". A lista é fechada (`VAULT_CATEGORIAS` em `src/lib/vault.ts`)
 - **Busca** (`casaComBusca`): todas as palavras, em qualquer campo e no nome do dono, sem acento.
   Nunca procura dentro da senha. "Senha repetida" compara o texto exato entre os acessos que a
   pessoa enxerga (`senhasRepetidas`)

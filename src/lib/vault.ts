@@ -46,6 +46,8 @@ export const VAULT_CATEGORIAS = [
 	'Anúncios',
 	'Serviços',
 	'Site / Hospedagem',
+	// Supabase e outros bancos: o Bruno pediu separar de Site / Hospedagem (16/12/2026).
+	'Banco de Dados',
 	'E-mail',
 	'Analytics',
 	'Loja / E-commerce',
