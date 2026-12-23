@@ -8,6 +8,7 @@ import {
 	haQuanto,
 	intervalo,
 	linhasDosSites,
+	categoriaDoSite,
 	faixaHorario,
 	gradeHorarios,
 	paginasComBaixoAcesso,
@@ -176,6 +177,17 @@ describe('paginasComBaixoAcesso', () => {
 			['D', 0, 2],
 			['A', 12, 41]
 		]);
+	});
+});
+
+describe('categoriaDoSite', () => {
+	it('separa PageLinks, Web Apps e sites pelo domínio', () => {
+		expect(categoriaDoSite({ dominio: 'dnms.fun' })).toBe('pagelinks');
+		expect(categoriaDoSite({ dominio: 'marihub.verts.me' })).toBe('apps');
+		expect(categoriaDoSite({ dominio: 'ninasantana.com' })).toBe('sites');
+		expect(categoriaDoSite({ dominio: 'dunamiscompany.pro' })).toBe('sites');
+		expect(categoriaDoSite({ dominio: 'outrodnms.fun' })).toBe('sites');
+		expect(categoriaDoSite({ dominio: null })).toBe('sites');
 	});
 });
 

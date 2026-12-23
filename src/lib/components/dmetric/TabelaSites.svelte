@@ -49,7 +49,9 @@
 </script>
 
 {#if sites.length === 0}
-	<p class="py-6 text-center text-sm text-grey">Nenhum site com o código ainda.</p>
+	<p class="py-6 text-center text-sm text-grey">Nenhum endereço nesta categoria ainda.</p>
+{:else if linhas.length === 0}
+	<p class="py-6 text-center text-sm text-grey">Nenhuma visita com estes filtros nesta categoria.</p>
 {:else}
 	<!-- No celular, um cartão por site, com os números embaixo do nome: a tabela tem 760 px e
 	     deixava os números escondidos atrás da rolagem, longe do nome. -->
@@ -107,7 +109,7 @@
 				onclick={() => (todos = !todos)}
 				class="flex min-h-11 w-full items-center justify-center border-t border-grey-200 px-4 text-sm font-medium text-brand"
 			>
-				{todos ? 'Mostrar menos' : `Ver os ${linhas.length} sites`}
+				{todos ? 'Mostrar menos' : `Ver todos (${linhas.length})`}
 			</button>
 		{/if}
 	</div>

@@ -2,7 +2,7 @@
 	// DMetric — acessos dos sites da Dunamis e dos clientes.
 	import { goto, invalidateAll } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { Card } from '$lib/components/ui';
+	import { Card, Tabs } from '$lib/components/ui';
 	import MapaMundi from '$lib/components/dmetric/MapaMundi.svelte';
 	import RankingPaises from '$lib/components/dmetric/RankingPaises.svelte';
 	import RankingCidades from '$lib/components/dmetric/RankingCidades.svelte';
@@ -21,9 +21,11 @@
 	import RelatoriosMensais from '$lib/components/dmetric/RelatoriosMensais.svelte';
 	import { podeEditar, podeExcluir } from '$lib/permissoes';
 	import {
+		CATEGORIAS,
 		PERIODOS,
 		RECENTES,
 		bandeira,
+		categoriaDoSite,
 		dataBr,
 		duracao,
 		enderecoDaPagina,
@@ -35,6 +37,7 @@
 		serieDoPeriodo,
 		serieRecente,
 		visitasPorPais,
+		type Categoria,
 		type ItemDimensao
 	} from '$lib/dmetric/painel';
 	import {
@@ -74,6 +77,48 @@
 			/* sem armazenamento: só não lembra a aba */
 		}
 	}
+
+	// ---- Categoria do ranking (Sites, PageLinks, Web Apps) ---------------------
+	const K_CATEGORIA = 'dmetric_categoria';
+	let categoria = $state<Categoria>('sites');
+	$effect(() => {
+		try {
+			const salva = CATEGORIAS.find((c) => c.id === localStorage.getItem(K_CATEGORIA));
+			if (salva) categoria = salva.id;
+		} catch {
+			/* sem armazenamento: abre em Sites */
+		}
+	});
+	function escolherCategoria(v: string) {
+		categoria = v as Categoria;
+		try {
+			localStorage.setItem(K_CATEGORIA, v);
+		} catch {
+			/* sem armazenamento: só não lembra a categoria */
+		}
+	}
+	// Escolher um site no topo abre a aba em que ele está.
+	const categoriaDoFiltro = $derived.by(() => {
+		const s = data.site ? data.sites.find((x) => x.id === data.site) : null;
+		return s ? categoriaDoSite(s) : null;
+	});
+	$effect(() => {
+		if (categoriaDoFiltro) categoria = categoriaDoFiltro;
+	});
+	const porCategoria = $derived({
+		sites: data.sites.filter((s) => categoriaDoSite(s) === 'sites'),
+		pagelinks: data.sites.filter((s) => categoriaDoSite(s) === 'pagelinks'),
+		apps: data.sites.filter((s) => categoriaDoSite(s) === 'apps')
+	});
+	const sitesDoRanking = $derived(porCategoria[categoria]);
+	// Total, fatias e posição são só da categoria aberta.
+	const numerosDoRanking = $derived.by(() => {
+		const ids = new Set(sitesDoRanking.map((s) => s.id));
+		return data.porSite.filter((n) => ids.has(n.site_id));
+	});
+	const abasDoRanking = $derived(
+		CATEGORIAS.map((c) => ({ value: c.id, label: `${c.rotulo} (${porCategoria[c.id].length})` }))
+	);
 
 	// ---- Filtros (na URL: o link do painel abre no mesmo recorte) -------------
 	// O resto do endereço fica: trocar o período mantém os filtros e a comparação.
@@ -365,17 +410,18 @@
 			</Card>
 		</div>
 
-		<!-- Os sites lado a lado, como a tabela do Analytics. -->
+		<!-- Os sites lado a lado, como a tabela do Analytics: um ranking por categoria. -->
 		<Card padding="none" class="mb-5 overflow-hidden">
-			<div class="flex flex-wrap items-baseline justify-between gap-2 px-5 pb-2 pt-4">
-				<h2 class="text-base font-bold text-navy">Sites</h2>
+			<div class="flex flex-wrap items-center justify-between gap-2 px-5 pb-3 pt-4 max-sm:px-4">
+				<h2 class="sr-only">Ranking por categoria</h2>
+				<Tabs items={abasDoRanking} bind:value={() => categoria, escolherCategoria} />
 				<p class="text-xs text-grey">
-					{data.filtrado ? 'Com os filtros' : 'Só o que o script do DMetric contou'} · clique num site para abrir a página dele{data.filtrado ? ' (os filtros vão junto)' : ''}
+					{data.filtrado ? 'Com os filtros' : 'Só o que o script do DMetric contou'} · clique numa linha para ver os detalhes{data.filtrado ? ' (os filtros vão junto)' : ''}
 				</p>
 			</div>
 			<TabelaSites
-				sites={data.sites}
-				numeros={data.porSite}
+				sites={sitesDoRanking}
+				numeros={numerosDoRanking}
 				selecionado={data.site}
 				soComVisitas={data.filtrado}
 				onescolher={(id) => goto(`/dtools/dmetric/site/${id}${buscaParaSite(page.url.searchParams, id)}`)}

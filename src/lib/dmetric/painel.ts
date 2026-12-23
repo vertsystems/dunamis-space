@@ -633,6 +633,27 @@ export function limparDominio(v: string): string {
 		.replace(/\.$/, '');
 }
 
+// ---- Categorias do ranking ---------------------------------------------------
+
+/** As abas do ranking, na ordem em que aparecem. */
+export const CATEGORIAS = [
+	{ id: 'sites', rotulo: 'Sites' },
+	{ id: 'pagelinks', rotulo: 'PageLinks' },
+	{ id: 'apps', rotulo: 'Web Apps' }
+] as const;
+export type Categoria = (typeof CATEGORIAS)[number]['id'];
+
+/**
+ * A categoria sai do domínio, então site novo já nasce na aba certa:
+ * dnms.fun é PageLinks, os sistemas moram em *.verts.me e o resto é site.
+ */
+export function categoriaDoSite(s: Pick<DMetricSite, 'dominio'>): Categoria {
+	const d = limparDominio(s.dominio ?? '');
+	if (d === 'dnms.fun' || d.endsWith('.dnms.fun')) return 'pagelinks';
+	if (d.endsWith('.verts.me')) return 'apps';
+	return 'sites';
+}
+
 /** "dnms.fun/lojasmari" — o domínio e, se houver, a página que faz o site. */
 export function enderecoDoSite(s: Pick<DMetricSite, 'dominio' | 'caminho'>): string {
 	return (s.dominio ?? '') + (s.caminho ? `/${s.caminho}` : '');
