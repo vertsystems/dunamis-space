@@ -17,14 +17,11 @@
 	let {
 		sites,
 		numeros,
-		selecionado,
 		onescolher,
 		soComVisitas = false
 	}: {
 		sites: DMetricSite[];
 		numeros: NumerosSite[];
-		/** Site do filtro, se houver: a linha dele fica marcada. */
-		selecionado: string | null;
 		onescolher: (id: string) => void;
 		/** Com filtro, só os sites que tiveram visita (os outros só não bateram com o filtro). */
 		soComVisitas?: boolean;
@@ -69,7 +66,7 @@
 				{@const endereco = enderecoDoSite(l.site)}
 				{@const tom = l.visualizacoes ? tomDa(i + 1) : null}
 				<li
-					class="{tom ? 'linha-tom' : ''} {selecionado === l.site.id ? 'shadow-[inset_3px_0_0_var(--color-brand)]' : ''} {l.site.ativo ? '' : 'opacity-60'}"
+					class="{tom ? 'linha-tom' : ''} {l.site.ativo ? '' : 'opacity-60'}"
 					style={tom ? `--tom: ${tom}` : undefined}
 				>
 					<button
@@ -139,15 +136,11 @@
 					<td class="py-2.5 pl-3 pr-5 text-right tabular-nums">{numero(dados.total.cliques)}</td>
 				</tr>
 				{#each linhas as l, i (l.site.id)}
-					{@const marcado = selecionado === l.site.id}
 					{@const nome = nomeDoSite(l.site)}
 					{@const endereco = enderecoDoSite(l.site)}
 					{@const tom = l.visualizacoes ? tomDa(i + 1) : null}
-					<!-- O site do filtro ganha uma barra azul à esquerda (o fundo é o da faixa). -->
 					<tr
-						class="cursor-pointer text-xs transition-colors {tom ? 'linha-tom' : 'hover:bg-bg/60'} {marcado
-							? 'shadow-[inset_3px_0_0_var(--color-brand)]'
-							: ''} {l.site.ativo ? '' : 'opacity-60'}"
+						class="cursor-pointer text-xs transition-colors {tom ? 'linha-tom' : 'hover:bg-bg/60'} {l.site.ativo ? '' : 'opacity-60'}"
 						style={tom ? `--tom: ${tom}` : undefined}
 						onclick={() => onescolher(l.site.id)}
 					>

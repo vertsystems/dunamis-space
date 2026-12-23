@@ -1,5 +1,5 @@
 // DMetric — painel de acessos dos sites (ver supabase/migrations/0072_dmetric.sql).
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { exigirPermissao } from '$lib/server/permissao';
 import { diaEmBrasilia } from '$lib/dmetric/coleta';
@@ -18,7 +18,7 @@ import {
 	type NumerosSite,
 	type PainelDados
 } from '$lib/dmetric/painel';
-import { lerFiltros, temFiltro } from '$lib/dmetric/recorte';
+import { buscaParaSite, lerFiltros, temFiltro } from '$lib/dmetric/recorte';
 import { SAUDE_VAZIA, saudePorSite, type SaudeDados } from '$lib/dmetric/saude';
 import { carregarRecorte, notaDoRecorte } from '$lib/server/dmetricRecorte';
 import { mesAnterior, prepararRelatorios } from '$lib/server/dmetricRelatorios';
@@ -30,8 +30,10 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 export const load: PageServerLoad = async ({ locals: { supabase }, url }) => {
 	const periodo = lerPeriodo(url.searchParams.get('periodo'));
+	// O painel é sempre de todos os sites; um só se vê na página dele. Link antigo
+	// com ?site= (e a volta do Modo TV) vai para lá, com o mesmo período e filtros.
 	const siteParam = url.searchParams.get('site');
-	const site = siteParam && UUID.test(siteParam) ? siteParam : null;
+	if (siteParam && UUID.test(siteParam)) redirect(307, `/dtools/dmetric/site/${siteParam}${buscaParaSite(url.searchParams, siteParam)}`);
 	const hoje = diaEmBrasilia();
 	const { de, ate } = intervalo(periodo, hoje);
 	// Última hora e 24 horas saem da lista de acessos (0077), não dos contadores do dia.
@@ -59,9 +61,9 @@ export const load: PageServerLoad = async ({ locals: { supabase }, url }) => {
 		filtrado
 			? null
 			: recente
-				? supabase.rpc('dmetric_painel_recente', { p_site: site, p_desde: desde, p_passo: recente.passo })
-				: supabase.rpc('dmetric_painel', { p_site: site, p_de: de, p_ate: ate }),
-		// A lista de sites mostra todos, mesmo com um site escolhido no filtro.
+				? supabase.rpc('dmetric_painel_recente', { p_site: null, p_desde: desde, p_passo: recente.passo })
+				: supabase.rpc('dmetric_painel', { p_site: null, p_de: de, p_ate: ate }),
+		// O ranking.
 		filtrado
 			? null
 			: recente
@@ -71,12 +73,12 @@ export const load: PageServerLoad = async ({ locals: { supabase }, url }) => {
 		// de cada site: pouca coisa, e só muda quando o título do site muda.
 		supabase.from('dmetric_paginas').select('site_id, caminho, titulo').limit(5000),
 		supabase.rpc('dmetric_por_site', { p_de: ultimos30.de, p_ate: ultimos30.ate }),
-		supabase.rpc('dmetric_agora', { p_site: site }),
+		supabase.rpc('dmetric_agora', { p_site: null }),
 		// Saúde da página (0081): as medidas são por dia — na última hora e nas
 		// 24 horas, valem hoje e ontem (o mesmo `de` de intervalo()).
-		supabase.rpc('dmetric_saude_painel', { p_site: site, p_de: de, p_ate: ate }),
+		supabase.rpc('dmetric_saude_painel', { p_site: null, p_de: de, p_ate: ate }),
 		// O gráfico por dia (0082): os dias do período já somados entre os sites.
-		filtrado ? null : supabase.rpc('dmetric_por_dia', { p_site: site, p_de: grafico.de, p_ate: grafico.ate }),
+		filtrado ? null : supabase.rpc('dmetric_por_dia', { p_site: null, p_de: grafico.de, p_ate: grafico.ate }),
 		// A aba Relatórios (0094): as mensagens dos meses e quantos clientes recebem.
 		supabase
 			.from('dmetric_relatorios')
@@ -89,7 +91,7 @@ export const load: PageServerLoad = async ({ locals: { supabase }, url }) => {
 			.eq('relatorio_mensal', true)
 			.eq('ativo', true),
 		// O primeiro dia contado, o painel filtrado e a comparação.
-		carregarRecorte(supabase, { site, siteFixo: false, periodo, hoje, agora: new Date(), busca: url.searchParams, grafico })
+		carregarRecorte(supabase, { site: null, siteFixo: false, periodo, hoje, agora: new Date(), busca: url.searchParams, grafico })
 	]);
 
 	// Sem a migration 0072 a tela avisa em vez de quebrar.
@@ -104,14 +106,13 @@ export const load: PageServerLoad = async ({ locals: { supabase }, url }) => {
 	return {
 		pendente,
 		periodo,
-		site,
 		hoje,
 		de,
 		ate,
 		sites: (sites.data ?? []) as DMetricSite[],
 		// O histórico é da propriedade inteira do GA, não de um site: só entra
 		// na visão de todos os sites, no período "desde o começo" e sem filtro.
-		historico: !site && periodo === 'tudo' && !filtrado ? ((historico.data ?? []) as LinhaHistorico[]) : [],
+		historico: periodo === 'tudo' && !filtrado ? ((historico.data ?? []) as LinhaHistorico[]) : [],
 		resumoHistorico: resumirHistorico((historico.data ?? []) as LinhaHistorico[]),
 		painel: (filtrado ? recorte.painel : (painel?.data as PainelDados | null)) ?? VAZIO,
 		porSite: (filtrado ? (recorte.painel?.por_site ?? []) : (porSite?.data ?? [])) as NumerosSite[],

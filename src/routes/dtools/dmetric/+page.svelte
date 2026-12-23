@@ -103,14 +103,6 @@
 			/* sem armazenamento: só não lembra a categoria */
 		}
 	}
-	// Escolher um site no topo abre a aba em que ele está.
-	const categoriaDoFiltro = $derived.by(() => {
-		const s = data.site ? data.sites.find((x) => x.id === data.site) : null;
-		return s ? categoriaDoSite(s) : null;
-	});
-	$effect(() => {
-		if (categoriaDoFiltro) categoria = categoriaDoFiltro;
-	});
 	const porCategoria = $derived({
 		sites: data.sites.filter((s) => categoriaDoSite(s) === 'sites'),
 		pagelinks: data.sites.filter((s) => categoriaDoSite(s) === 'pagelinks'),
@@ -128,13 +120,11 @@
 
 	// ---- Filtros (na URL: o link do painel abre no mesmo recorte) -------------
 	// O resto do endereço fica: trocar o período mantém os filtros e a comparação.
-	function filtrar(chave: 'site' | 'periodo' | 'grafico' | 'comparar', valor: string) {
+	function filtrar(chave: 'periodo' | 'grafico' | 'comparar', valor: string) {
 		const mudancas: Record<string, string | null> = {
 			// O mês de hoje (no gráfico) e o período anterior (na comparação) são o padrão: não vão na URL.
 			[chave]: (chave === 'grafico' && valor === data.hoje.slice(0, 7)) || (chave === 'comparar' && valor === 'anterior') ? null : valor
 		};
-		// A página do filtro é de um site: escolher outro site no topo tira esse filtro.
-		if (chave === 'site' && valor && data.filtros.pagina && lerPagina(data.filtros.pagina).site !== valor) mudancas.pagina = null;
 		goto(buscaCom(page.url.searchParams, mudancas), { keepFocus: true, noScroll: true, replaceState: true });
 	}
 
@@ -185,11 +175,8 @@
 	/** Países com gente no site agora (vem do AgoraNoSite, vai para o mapa pulsar). */
 	let paisesAgora = $state<string[]>([]);
 
-	// Alerta de baixo acesso: últimos 30 dias, de todos os sites — ou só do
-	// site escolhido no filtro.
-	const baixoAcesso = $derived(
-		paginasComBaixoAcesso(data.site ? data.sites.filter((s) => s.id === data.site) : data.sites, data.porSite30)
-	);
+	// Alerta de baixo acesso: últimos 30 dias, de todos os sites.
+	const baixoAcesso = $derived(paginasComBaixoAcesso(data.sites, data.porSite30));
 
 	// ---- Últimas horas ------------------------------------------------------------
 	const recente = $derived(!!RECENTES[data.periodo]);
@@ -244,8 +231,6 @@
 	const pendentesRelatorio = $derived(data.relatorios.filter((r) => r.status === 'pendente').length);
 	const podeExcluirSites = $derived(podeExcluir(data.permissoes, 'dmetric'));
 
-	const selectCls =
-		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-11';
 </script>
 
 <svelte:head>
@@ -266,7 +251,7 @@
 		bind:offsetHeight={alturaBarra}
 		class="contents xl:sticky xl:top-[var(--ds-topbar-full)] xl:z-[25] xl:-mx-2 xl:-mt-2 xl:mb-3 xl:flex xl:items-start xl:justify-between xl:gap-3 xl:bg-bg/95 xl:px-2 xl:py-2 xl:backdrop-blur xl:before:absolute xl:before:inset-x-0 xl:before:bottom-full xl:before:h-4 xl:before:bg-bg"
 	>
-		<div class="flex min-w-0 flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap {aba === 'painel' || aba === 'saude' ? 'max-xl:mb-1' : 'max-xl:mb-5'}">
+		<div class="flex min-w-0 flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap {aba === 'painel' || aba === 'saude' ? 'max-xl:mb-2.5' : 'max-xl:mb-5'}">
 		<!-- No celular as quatro abas dividem a largura, com o ícone em cima do nome (lado a
 		     lado elas passavam de 400 px e empurravam a página). -->
 		<nav class="grid w-full shrink-0 grid-cols-4 rounded-full bg-bg p-0.5 max-sm:rounded-[var(--radius-lg)] sm:inline-flex sm:w-auto sm:self-start" aria-label="Seções do DMetric">
@@ -286,18 +271,18 @@
 			{/each}
 		</nav>
 		{#if aba === 'painel'}
-			<AgoraNoSite inicial={data.agora} site={data.site} {nomePagina} bind:paises={paisesAgora} curto />
+			<AgoraNoSite inicial={data.agora} site={null} {nomePagina} bind:paises={paisesAgora} curto />
 		{/if}
 		</div>
 
 		{#if aba === 'painel' || aba === 'saude'}
 			<div
 				bind:offsetHeight={alturaFiltros}
-				class="flex flex-wrap items-center gap-2 max-xl:sticky max-xl:top-[var(--ds-topbar-full)] max-xl:z-[25] max-xl:-mx-2 max-xl:mb-3 max-xl:bg-bg/95 max-xl:px-2 max-xl:py-2 max-xl:backdrop-blur max-xl:before:absolute max-xl:before:inset-x-0 max-xl:before:bottom-full max-xl:before:h-4 max-xl:before:bg-bg xl:min-w-0 xl:flex-nowrap"
+				class="flex flex-wrap items-center gap-2 max-xl:sticky max-xl:top-[var(--ds-topbar-full)] max-xl:z-[25] max-xl:-mx-2 max-xl:mb-3 max-xl:bg-bg/95 max-xl:px-2 max-xl:py-2 max-xl:backdrop-blur max-xl:before:absolute max-xl:before:inset-x-0 max-xl:before:bottom-full max-xl:before:h-2.5 max-xl:before:bg-bg xl:min-w-0 xl:flex-nowrap"
 			>
 				<!-- Modo TV: só o ícone; a explicação aparece ao passar o mouse (ou focar). -->
 				<a
-					href="/dtools/dmetric/tv{data.site ? `?site=${data.site}` : ''}"
+					href="/dtools/dmetric/tv"
 					aria-label="Modo TV: tela cheia para a TV do escritório ou a reunião com o cliente"
 					class="group relative grid size-9 shrink-0 place-items-center rounded-[var(--radius)] border border-grey-200 bg-surface text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:size-11"
 				>
@@ -309,17 +294,6 @@
 						Modo TV: tela cheia para a TV do escritório ou a reunião com o cliente
 					</span>
 				</a>
-				<!-- Largura fixa: sem ela, a caixa cresce até o nome de site mais longo. No celular
-				     ela ocupa o resto da linha, ao lado do botão da TV. -->
-				<select
-					aria-label="Site"
-					class="{selectCls} min-w-0 flex-1 truncate md:w-[17.5rem] md:max-w-full md:flex-none xl:shrink"
-					value={data.site ?? ''}
-					onchange={(e) => filtrar('site', e.currentTarget.value)}
-				>
-					<option value="">Todos os sites</option>
-					{#each data.sites as s (s.id)}<option value={s.id}>{nomeDoSite(s)}</option>{/each}
-				</select>
 				<BotoesPeriodo valor={data.periodo} onescolher={(p) => filtrar('periodo', p)} />
 			</div>
 		{/if}
@@ -430,7 +404,6 @@
 			<TabelaSites
 				sites={sitesDoRanking}
 				numeros={numerosDoRanking}
-				selecionado={data.site}
 				soComVisitas={data.filtrado}
 				onescolher={(id) => goto(`/dtools/dmetric/site/${id}${buscaParaSite(page.url.searchParams, id)}`)}
 			/>
