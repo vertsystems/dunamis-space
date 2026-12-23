@@ -11,6 +11,7 @@
 	import HorariosPico from '$lib/components/dmetric/HorariosPico.svelte';
 	import ListaDimensao from '$lib/components/dmetric/ListaDimensao.svelte';
 	import AgoraNoSite from '$lib/components/dmetric/AgoraNoSite.svelte';
+	import BotoesPeriodo from '$lib/components/dmetric/BotoesPeriodo.svelte';
 	import FiltrosAtivos from '$lib/components/dmetric/FiltrosAtivos.svelte';
 	import Variacao from '$lib/components/dmetric/Variacao.svelte';
 	import Resultados from '$lib/components/dmetric/Resultados.svelte';
@@ -18,7 +19,6 @@
 	import PortaisDoSite from '$lib/components/dmetric/PortaisDoSite.svelte';
 	import { podeEditar } from '$lib/permissoes';
 	import {
-		PERIODOS,
 		RECENTES,
 		bandeira,
 		dataBr,
@@ -129,9 +129,6 @@
 
 	const temVisitas = $derived(p.visualizacoes > 0);
 	const COR_FAIXA = { otima: '#107d4a', melhorar: '#9a6b16', ruim: '#b42318' } as const;
-
-	const selectCls =
-		'h-9 rounded-[var(--radius)] border border-grey-200 bg-surface px-3 text-sm font-medium text-navy shadow-xs transition-colors hover:border-grey focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 pointer-coarse:h-11';
 </script>
 
 <svelte:head>
@@ -179,9 +176,7 @@
 		>
 			<Tv size={16} />
 		</a>
-		<select aria-label="Período" class="{selectCls} max-sm:min-w-0 max-sm:flex-1" value={data.periodo} onchange={(e) => filtrar('periodo', e.currentTarget.value)}>
-			{#each PERIODOS as x (x.id)}<option value={x.id}>{x.rotulo}</option>{/each}
-		</select>
+		<BotoesPeriodo valor={data.periodo} onescolher={(p) => filtrar('periodo', p)} />
 	</div>
 </div>
 

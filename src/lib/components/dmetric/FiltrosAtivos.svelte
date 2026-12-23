@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A barra do recorte, acima dos números: os filtros ligados (clicar no × tira
-	// um) e com o que comparar. Com filtro, ela fica presa no topo ao rolar — o
+	// um) e com o que comparar. Com filtro, ela fica presa no topo ao rolar (menos no
+	// celular, onde a barra do período já ocupa o topo) — o
 	// filtro nasce de um clique lá embaixo, numa lista, e vale para a tela toda.
 	import { page } from '$app/state';
 	import {
@@ -21,7 +22,8 @@
 		comparacao,
 		podeComparar = true,
 		oncomparar,
-		nota = null
+		nota = null,
+		topo = 0
 	}: {
 		filtros: Filtros;
 		/** Como o valor aparece na etiqueta (o título da página, o nome do país…). */
@@ -32,6 +34,8 @@
 		oncomparar: (c: Comparacao) => void;
 		/** Até onde o filtro vai para trás, ou por que ainda não dá para comparar. */
 		nota?: string | null;
+		/** Altura do que já está preso no topo da página, para ficar logo abaixo. */
+		topo?: number;
 	} = $props();
 
 
@@ -46,7 +50,7 @@
 	const filtrado = $derived(ligados.length > 0);
 </script>
 
-<div class="{nota ? 'mb-1.5' : 'mb-4'} {filtrado ? 'sticky z-20' : ''}" style={filtrado ? 'top: calc(var(--ds-topbar-full) + 8px)' : undefined}>
+<div class="{nota ? 'mb-1.5' : 'mb-4'} {filtrado ? 'z-20 md:sticky' : ''}" style={filtrado ? `top: calc(var(--ds-topbar-full) + ${topo || 8}px)` : undefined}>
 	<div
 		class="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-[var(--radius)] border px-3 py-2 {filtrado
 			? 'border-brand/30 bg-surface/95 shadow-sm backdrop-blur'

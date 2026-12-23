@@ -88,12 +88,12 @@ export type DMetricSite = {
 // ---- Período ---------------------------------------------------------------
 
 export const PERIODOS = [
-	{ id: '1h', rotulo: 'Última hora' },
-	{ id: '24h', rotulo: 'Últimas 24 horas' },
-	{ id: '7d', rotulo: 'Últimos 7 dias' },
-	{ id: '30d', rotulo: 'Últimos 30 dias' },
-	{ id: '12m', rotulo: 'Últimos 12 meses' },
-	{ id: 'tudo', rotulo: 'Desde o começo' }
+	{ id: '1h', rotulo: 'Última hora', curto: '1h' },
+	{ id: '24h', rotulo: 'Últimas 24 horas', curto: '24h' },
+	{ id: '7d', rotulo: 'Últimos 7 dias', curto: '7d' },
+	{ id: '30d', rotulo: 'Últimos 30 dias', curto: '30d' },
+	{ id: '12m', rotulo: 'Últimos 12 meses', curto: '12m' },
+	{ id: 'tudo', rotulo: 'Desde o começo', curto: 'Tudo' }
 ] as const;
 export type Periodo = (typeof PERIODOS)[number]['id'];
 

@@ -15,6 +15,7 @@
 	import ListaDimensao from '$lib/components/dmetric/ListaDimensao.svelte';
 	import Sites from '$lib/components/dmetric/Sites.svelte';
 	import Saude from '$lib/components/dmetric/Saude.svelte';
+	import BotoesPeriodo from '$lib/components/dmetric/BotoesPeriodo.svelte';
 	import FiltrosAtivos from '$lib/components/dmetric/FiltrosAtivos.svelte';
 	import Variacao from '$lib/components/dmetric/Variacao.svelte';
 	import Resultados from '$lib/components/dmetric/Resultados.svelte';
@@ -22,7 +23,6 @@
 	import { podeEditar, podeExcluir } from '$lib/permissoes';
 	import {
 		CATEGORIAS,
-		PERIODOS,
 		RECENTES,
 		bandeira,
 		categoriaDoSite,
@@ -77,6 +77,12 @@
 			/* sem armazenamento: só não lembra a aba */
 		}
 	}
+
+	// ---- Barra presa no topo ----------------------------------------------------
+	// A faixa "Filtrando" também prende: fica logo abaixo, pela altura da barra.
+	// Com `contents` (abaixo de 1280 px) a barra mede 0 e vale a altura dos filtros.
+	let alturaBarra = $state(0);
+	let alturaFiltros = $state(0);
 
 	// ---- Categoria do ranking (Sites, PageLinks, Web Apps) ---------------------
 	const K_CATEGORIA = 'dmetric_categoria';
@@ -253,9 +259,14 @@
 {:else}
 	<!-- Linha 1: abas à esquerda, filtros à direita — os filtros valem para a tela toda.
 	     Abaixo de 1280 px os dois não cabem lado a lado: os filtros descem inteiros para a
-	     linha de baixo, em vez de a caixa do período ficar sozinha numa segunda linha. -->
-	<div class="mb-5 flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-		<div class="flex min-w-0 flex-wrap items-center gap-2">
+	     linha de baixo, em vez de a caixa do período ficar sozinha numa segunda linha.
+	     A barra fica presa no topo ao rolar. Abaixo de 1280 px só os filtros prendem (a linha
+	     das abas sobe com a página): por isso o `contents`, que solta os dois da caixa. -->
+	<div
+		bind:offsetHeight={alturaBarra}
+		class="contents xl:sticky xl:top-[var(--ds-topbar-full)] xl:z-[25] xl:-mx-2 xl:-mt-2 xl:mb-3 xl:flex xl:items-start xl:justify-between xl:gap-3 xl:bg-bg/95 xl:px-2 xl:py-2 xl:backdrop-blur xl:before:absolute xl:before:inset-x-0 xl:before:bottom-full xl:before:h-4 xl:before:bg-bg"
+	>
+		<div class="flex min-w-0 flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap {aba === 'painel' || aba === 'saude' ? 'max-xl:mb-1' : 'max-xl:mb-5'}">
 		<!-- No celular as quatro abas dividem a largura, com o ícone em cima do nome (lado a
 		     lado elas passavam de 400 px e empurravam a página). -->
 		<nav class="grid w-full shrink-0 grid-cols-4 rounded-full bg-bg p-0.5 max-sm:rounded-[var(--radius-lg)] sm:inline-flex sm:w-auto sm:self-start" aria-label="Seções do DMetric">
@@ -275,12 +286,15 @@
 			{/each}
 		</nav>
 		{#if aba === 'painel'}
-			<AgoraNoSite inicial={data.agora} site={data.site} {nomePagina} bind:paises={paisesAgora} />
+			<AgoraNoSite inicial={data.agora} site={data.site} {nomePagina} bind:paises={paisesAgora} curto />
 		{/if}
 		</div>
 
 		{#if aba === 'painel' || aba === 'saude'}
-			<div class="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
+			<div
+				bind:offsetHeight={alturaFiltros}
+				class="flex flex-wrap items-center gap-2 max-xl:sticky max-xl:top-[var(--ds-topbar-full)] max-xl:z-[25] max-xl:-mx-2 max-xl:mb-3 max-xl:bg-bg/95 max-xl:px-2 max-xl:py-2 max-xl:backdrop-blur max-xl:before:absolute max-xl:before:inset-x-0 max-xl:before:bottom-full max-xl:before:h-4 max-xl:before:bg-bg xl:min-w-0 xl:flex-nowrap"
+			>
 				<!-- Modo TV: só o ícone; a explicação aparece ao passar o mouse (ou focar). -->
 				<a
 					href="/dtools/dmetric/tv{data.site ? `?site=${data.site}` : ''}"
@@ -299,21 +313,14 @@
 				     ela ocupa o resto da linha, ao lado do botão da TV. -->
 				<select
 					aria-label="Site"
-					class="{selectCls} min-w-0 flex-1 truncate md:w-[17.5rem] md:max-w-full md:flex-none"
+					class="{selectCls} min-w-0 flex-1 truncate md:w-[17.5rem] md:max-w-full md:flex-none xl:shrink"
 					value={data.site ?? ''}
 					onchange={(e) => filtrar('site', e.currentTarget.value)}
 				>
 					<option value="">Todos os sites</option>
 					{#each data.sites as s (s.id)}<option value={s.id}>{nomeDoSite(s)}</option>{/each}
 				</select>
-				<select
-					aria-label="Período"
-					class="{selectCls} max-md:w-full"
-					value={data.periodo}
-					onchange={(e) => filtrar('periodo', e.currentTarget.value)}
-				>
-					{#each PERIODOS as p (p.id)}<option value={p.id}>{p.rotulo}</option>{/each}
-				</select>
+				<BotoesPeriodo valor={data.periodo} onescolher={(p) => filtrar('periodo', p)} />
 			</div>
 		{/if}
 	</div>
@@ -333,6 +340,7 @@
 	{:else}
 		<!-- O recorte: os filtros ligados e com o que comparar (presa no topo, com filtro). -->
 		<FiltrosAtivos
+			topo={alturaBarra || alturaFiltros}
 			filtros={data.filtros}
 			rotular={rotularFiltro}
 			comparacao={data.comparacao}

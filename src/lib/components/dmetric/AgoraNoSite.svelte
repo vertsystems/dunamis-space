@@ -8,13 +8,16 @@
 		inicial,
 		site,
 		nomePagina,
-		paises = $bindable([])
+		paises = $bindable([]),
+		curto = false
 	}: {
 		inicial: AgoraDados;
 		site: string | null;
 		/** Título (ou endereço) de uma página, para a lista da legenda. */
 		nomePagina: (siteId: string, caminho: string) => string;
 		paises?: string[];
+		/** Só "3 agora", para caber na barra presa do painel. */
+		curto?: boolean;
 	} = $props();
 
 	// O que o servidor mandou vale até a primeira atualização; ao navegar (outro
@@ -48,7 +51,7 @@
 <div class="group relative">
 	<button
 		type="button"
-		class="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors pointer-coarse:h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30 {vivo
+		class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors pointer-coarse:h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/30 {vivo
 			? 'border-brand-green/40 bg-brand-green/10 text-[#107d4a]'
 			: 'border-grey-200 bg-surface text-grey'}"
 		aria-describedby="dm-agora-legenda"
@@ -59,9 +62,9 @@
 		</span>
 		{#if vivo}
 			<span class="tabular-nums">{numero(agora.pessoas)}</span>
-			{agora.pessoas === 1 ? 'pessoa no site agora' : 'pessoas no site agora'}
+			{curto ? 'agora' : agora.pessoas === 1 ? 'pessoa no site agora' : 'pessoas no site agora'}
 		{:else}
-			Ninguém no site agora
+			{curto ? 'Ninguém agora' : 'Ninguém no site agora'}
 		{/if}
 	</button>
 
