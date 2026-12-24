@@ -7,10 +7,11 @@
 	import { page } from '$app/state';
 	import { Button, EmptyState, Modal, Select, Tabs } from '$lib/components/ui';
 	import Icon from '$lib/components/Icon.svelte';
+	import ChaveVault from '$lib/components/vault/ChaveVault.svelte';
 	import AcessoForm from '$lib/components/vault/AcessoForm.svelte';
 	import FinanceiroForm from '$lib/components/vault/FinanceiroForm.svelte';
 	import LinhaAcesso from '$lib/components/vault/LinhaAcesso.svelte';
-	import { Copy, ExternalLink, Eye, EyeOff, Search, ShieldCheck, X } from '@lucide/svelte';
+	import { Copy, ExternalLink, Eye, EyeOff, KeyRound, LockKeyhole, Search, ShieldCheck, X } from '@lucide/svelte';
 	import { podeEditar, podeExcluir } from '$lib/permissoes';
 	import { ehHtml, sanitizarHtml } from '$lib/richtext';
 	import { toast } from '$lib/toast.svelte';
@@ -35,6 +36,24 @@
 	let { data, form } = $props();
 
 	const cofre = $derived(data.cofre);
+	const aberto = $derived(data.chave.liberado);
+	let trocandoChave = $state(false);
+
+	// Aba esquecida aberta: passados os 7 dias, a próxima olhada já encontra o cofre fechado.
+	function conferirPrazo() {
+		if (aberto && data.chave.ate && Date.now() > Date.parse(data.chave.ate)) location.reload();
+	}
+
+	/** Recarrega a página depois de trancar, para nenhuma senha ficar na memória da aba. */
+	async function trancar() {
+		try {
+			const r = await fetch('?/chave_trancar', { method: 'POST', body: new FormData(), headers: { 'x-sveltekit-action': 'true' } });
+			if (deserialize(await r.text()).type === 'success') return location.reload();
+		} catch {
+			// cai no aviso abaixo
+		}
+		toast.error('Não foi possível trancar. Tente de novo.');
+	}
 	const perms = $derived(page.data.permissoes);
 	const podeMexer = $derived(podeEditar(perms, 'vault'));
 	const podeApagar = $derived(podeExcluir(perms, 'vault'));
@@ -232,7 +251,8 @@
 	<title>Vault | Dunamis Space</title>
 </svelte:head>
 
-<svelte:window onkeydown={atalho} />
+<svelte:window onkeydown={atalho} onfocus={conferirPrazo} />
+<svelte:document onvisibilitychange={conferirPrazo} />
 
 {#snippet avatar(d: VaultDono, tamanho: string)}
 	{#if d.imagem}
@@ -244,6 +264,9 @@
 	{/if}
 {/snippet}
 
+{#if !aberto}
+	<ChaveVault estado={data.chave} />
+{:else}
 <div class="space-y-4">
 	<!-- Topo: nome, busca e o botão de novo acesso -->
 	<div class="flex flex-wrap items-center justify-between gap-3">
@@ -251,6 +274,15 @@
 			<h1 class="text-xl font-bold leading-none text-navy">Vault</h1>
 			<p class="mt-1 text-xs text-grey">Logins e senhas de clientes, projetos e pessoas, num lugar só</p>
 		</div>
+		<div class="flex flex-wrap items-center gap-2">
+		<Button variant="ghost" onclick={trancar} title="Pede a chave de novo neste aparelho">
+			<LockKeyhole size={16} aria-hidden="true" /> Trancar agora
+		</Button>
+		{#if data.chave.direcao}
+			<Button variant="ghost" onclick={() => (trocandoChave = true)}>
+				<KeyRound size={16} aria-hidden="true" /> Trocar chave
+			</Button>
+		{/if}
 		{#if podeMexer}
 			<Button
 				onclick={() => {
@@ -261,6 +293,7 @@
 				<Icon name="plus" size={16} /> Novo acesso
 			</Button>
 		{/if}
+		</div>
 	</div>
 
 	<div class="flex flex-wrap items-center gap-3">
@@ -482,6 +515,20 @@
 		</div>
 	</div>
 </div>
+{/if}
+
+<Modal open={trocandoChave} title="Trocar a chave do Vault" onClose={() => (trocandoChave = false)}>
+	{#if trocandoChave}
+		<ChaveVault
+			estado={data.chave}
+			trocar
+			onPronto={() => {
+				trocandoChave = false;
+				toast.success('Chave trocada');
+			}}
+		/>
+	{/if}
+</Modal>
 
 {#snippet campo(rotulo: string, valor: string | null | undefined, opcoes: { mono?: boolean; copiar?: boolean; largo?: boolean } = {})}
 	<div class={opcoes.largo ? 'sm:col-span-2' : ''}>

@@ -9,12 +9,14 @@
  * Só deve ser chamada para quem tem o módulo 'vault': sem permissão, nem os
  * logins nem as senhas devem sair do servidor.
  */
+import { estadoDaChave } from '$lib/server/vaultChave';
+import type { EstadoChave } from '$lib/vaultChave';
 import type { VaultAcesso, VaultDono, VaultEscopo, VaultItem, VaultSituacao } from '$lib/vault';
 
 type Supa = App.Locals['supabase'];
 
 /** Cofre carregado, no formato que o VaultCard espera. */
-export type Cofre = { itens: VaultItem[]; pendente: boolean; erro: string | null };
+export type Cofre = { itens: VaultItem[]; pendente: boolean; erro: string | null; chave: EstadoChave };
 
 const COLUNAS =
 	'id, titulo, categoria, url, login, senha, observacoes, responsavel_id, posicao, updated_at';
@@ -23,6 +25,10 @@ const COLUNAS =
 const PENDENTE_RX = /cliente_vault|does not exist|schema cache|relation/i;
 
 export async function carregarVault(supabase: Supa, clienteId: string): Promise<Cofre> {
+	// Trancado pela chave de 4 dígitos (0122): a tela pede a chave no lugar da lista.
+	const chave = await estadoDaChave(supabase);
+	if (!chave.liberado) return { itens: [], pendente: false, erro: null, chave };
+
 	const { data, error } = await supabase
 		.from('cliente_vault')
 		.select(COLUNAS)
@@ -34,7 +40,7 @@ export async function carregarVault(supabase: Supa, clienteId: string): Promise<
 
 	if (error) {
 		const pendente = PENDENTE_RX.test(error.message ?? '');
-		return { itens: [], pendente, erro: pendente ? null : error.message };
+		return { itens: [], pendente, erro: pendente ? null : error.message, chave };
 	}
 
 	return {
@@ -51,7 +57,8 @@ export async function carregarVault(supabase: Supa, clienteId: string): Promise<
 			updated_at: (v.updated_at as string | null) ?? null
 		})),
 		pendente: false,
-		erro: null
+		erro: null,
+		chave
 	};
 }
 
@@ -69,6 +76,9 @@ export type CofreGeral = {
 	ceo: boolean;
 	erro: string | null;
 };
+
+/** O que a tela recebe enquanto a chave não foi digitada. */
+export const COFRE_FECHADO: CofreGeral = { itens: [], donos: [], direcao: false, ceo: false, erro: null };
 
 // `segredos` vem só para dizer se existe: o conteúdo criptografado não sai desta função.
 const COLUNAS_GERAL = `${COLUNAS}, escopo, cliente_id, projeto_id, pessoa_id, entra_por, dois_fatores, recuperacao, situacao, restrito, tipo, titular, segredos`;

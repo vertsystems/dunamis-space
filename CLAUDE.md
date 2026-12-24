@@ -258,6 +258,15 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
   - pessoa: só ceo
   - a função é `vault_direcao(p_so_ceo)`. Cada ramo da política é um `(select ...)` sem coluna da
     linha, para o Postgres calcular uma vez por consulta
+- **Chave de 4 dígitos (migration 0122, 24/12/2026, pedido do Bruno).** Uma chave só, da direção.
+  Quem acerta libera o cofre por 7 dias naquele login daquele aparelho (`session_id` do token); outro
+  aparelho ou login novo pede de novo. A trava é a política restritiva `cliente_vault_chave`, que
+  vale também para o cartão da área do cliente: sem chave, zero linhas
+  - A cada 5 erros da mesma pessoa: 15 min, 1 h, depois 24 h. Sequência, repetição e ano são recusados
+  - Trocar pede a chave atual e fecha os outros aparelhos. Não há "esqueci a chave" na tela: o
+    comando está no cabeçalho da 0122, e só se roda com pedido do Bruno
+  - Textos em `src/lib/vaultChave.ts`, ações em `src/lib/server/vaultChave.ts`, tela em `ChaveVault`.
+    O campo é `text` com bolinhas, não `password`, para o navegador não oferecer guardar a chave
 - **A senha de login fica em texto no banco**, como já era no cofre do cliente (decisão de produto da
   0051). O Bruno foi avisado e aprovou trazer os acessos pessoais assim (09/12/2026)
 - **Banco, cartão, pagamento e carteira são registros `tipo = 'financeiro'` (migration 0117), com o

@@ -2468,6 +2468,66 @@ export type Database = {
 				}
 				Relationships: []
 			}
+			vault_chave: {
+				Row: {
+					id: boolean
+					hash: string
+					criada_por: string | null
+					atualizada_em: string
+				}
+				Insert: {
+					id?: boolean
+					hash: string
+					criada_por?: string | null
+					atualizada_em?: string
+				}
+				Update: {
+					id?: boolean
+					hash?: string
+					criada_por?: string | null
+					atualizada_em?: string
+				}
+				Relationships: []
+			}
+			vault_liberacoes: {
+				Row: {
+					session_id: string
+					user_id: string
+					aberta_em: string
+					ate: string
+				}
+				Insert: {
+					session_id: string
+					user_id: string
+					aberta_em?: string
+					ate: string
+				}
+				Update: {
+					session_id?: string
+					user_id?: string
+					aberta_em?: string
+					ate?: string
+				}
+				Relationships: []
+			}
+			vault_tentativas: {
+				Row: {
+					user_id: string
+					erros: number
+					travado_ate: string | null
+				}
+				Insert: {
+					user_id: string
+					erros?: number
+					travado_ate?: string | null
+				}
+				Update: {
+					user_id?: string
+					erros?: number
+					travado_ate?: string | null
+				}
+				Relationships: []
+			}
 		}
 		Views: {
 			v_financeiro_totais: {

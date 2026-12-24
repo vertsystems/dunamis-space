@@ -10,7 +10,8 @@ import { fail } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { exigirPermissao } from '$lib/server/permissao';
 import { chaveDoCofre } from '$lib/server/plany/cofre';
-import { carregarCofreGeral } from '$lib/server/vault';
+import { carregarCofreGeral, COFRE_FECHADO } from '$lib/server/vault';
+import { acoesDaChave, estadoDaChave } from '$lib/server/vaultChave';
 import { destrancarSegredos, trancarSegredos } from '$lib/server/vaultSegredos';
 import { acessoFromForm, colunasDoDono, segredosFromForm, validarAcesso } from '$lib/vault';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,7 +22,9 @@ const SEM_CHAVE =
 export const load: PageServerLoad = async ({ locals, depends }) => {
 	exigirPermissao(locals, 'vault', 'ver');
 	depends('vault:dados');
-	return { cofre: await carregarCofreGeral(locals.supabase) };
+	// Sem a chave de 4 dígitos (0122) o banco devolve zero linhas: nem se consulta.
+	const chave = await estadoDaChave(locals.supabase);
+	return { chave, cofre: chave.liberado ? await carregarCofreGeral(locals.supabase) : COFRE_FECHADO };
 };
 
 /**
@@ -43,11 +46,13 @@ function linhaDoForm(v: ReturnType<typeof acessoFromForm>, fd: FormData): Record
 /** RLS recusando a gravação: a mensagem do Postgres não diz nada a quem está na tela. */
 function traduzir(msg: string): string {
 	return /row-level security/i.test(msg)
-		? 'Você não tem permissão para guardar acesso neste dono.'
+		? 'O Vault foi trancado ou você não tem permissão neste dono. Recarregue a página.'
 		: msg;
 }
 
 export const actions: Actions = {
+	...acoesDaChave,
+
 	criar: async ({ request, locals }) => {
 		exigirPermissao(locals, 'vault', 'editar');
 		const fd = await request.formData();

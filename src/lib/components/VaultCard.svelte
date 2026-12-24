@@ -8,11 +8,13 @@
 	import { podeEditar, podeExcluir } from '$lib/permissoes';
 	import { Button, Card, Modal } from '$lib/components/ui';
 	import Icon from '$lib/components/Icon.svelte';
+	import ChaveVault from '$lib/components/vault/ChaveVault.svelte';
 	import VaultForm from '$lib/components/VaultForm.svelte';
 	import { Copy, Eye, EyeOff, Info, Pencil, Trash2, ExternalLink } from '@lucide/svelte';
 	import { urlAbsoluta, urlCurta } from '$lib/vault';
 	import { ehHtml, paraTexto, sanitizarHtml } from '$lib/richtext';
 	import type { VaultItem } from '$lib/vault';
+	import type { EstadoChave } from '$lib/vaultChave';
 	import { toast } from '$lib/toast.svelte';
 
 	let {
@@ -20,7 +22,7 @@
 		colaboradores = [],
 		form = null
 	}: {
-		vault: { itens: VaultItem[]; pendente: boolean; erro: string | null };
+		vault: { itens: VaultItem[]; pendente: boolean; erro: string | null; chave: EstadoChave };
 		colaboradores?: {
 			id: string;
 			nome: string;
@@ -78,16 +80,20 @@
 	<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 		<h2 class="flex items-center gap-2 text-sm font-semibold text-navy">
 			<Icon name="key" size={17} /> Vault
-			<span class="text-sm font-normal text-grey">({vault.itens.length})</span>
+			{#if vault.chave.liberado}
+				<span class="text-sm font-normal text-grey">({vault.itens.length})</span>
+			{/if}
 		</h2>
-		{#if podeMexer && !vault.pendente}
+		{#if podeMexer && vault.chave.liberado && !vault.pendente}
 			<Button size="sm" variant="secondary" onclick={() => (criando = true)}>
 				<Icon name="plus" size={15} /> Adicionar acesso
 			</Button>
 		{/if}
 	</div>
 
-	{#if vault.pendente}
+	{#if !vault.chave.liberado}
+		<ChaveVault estado={vault.chave} compacto />
+	{:else if vault.pendente}
 		<div class="rounded-[var(--radius)] bg-brand-amber/15 px-4 py-3 text-sm text-brand-brown">
 			O cofre ainda não existe no banco. Rode a migration
 			<code>0051_cliente_vault.sql</code> no Supabase para liberar esta seção.
