@@ -1,7 +1,7 @@
 // GERADO AUTOMATICAMENTE — não edite à mão.
 // Regenerar:  PGPASSWORD='<senha-postgres>' node scripts/gen-types.mjs
 //
-// Reflete o schema public do Supabase (2026-12-15).
+// Reflete o schema public do Supabase (2026-12-24).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 

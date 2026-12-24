@@ -372,6 +372,14 @@ Todas as telas foram revistas em 02/12/2026, medidas de 360 a 1920 px. O guia co
   crons, o robô do Plany, as duas rotas da Meta do Plany e `/api/dm`) conferem token ou segredo sozinhas. Rota pública nova é ponto de auditoria, e
   prévia `zz-prev-` esquecida em `/pagamentos/` é exposição
 - As funções `SECURITY DEFINER` do portal de aprovação
+- **Conta logada não basta, precisa ser da equipe (migration 0121, 24/12/2026).** Um gatilho em
+  `auth.users` recusa login novo que não seja `@dunamiscompany.com.br` nem esteja em Equipe. Pessoa
+  com e-mail de fora: cadastrar em Equipe antes de criar o login no Supabase, senão ele responde
+  "Database error". Ninguém se cadastra sozinho em `colaboradores`
+- Política nunca com `using (true)` para `authenticated`: tabela de módulo usa `tem_permissao`; tabela
+  da equipe toda (Organyze, rotina) usa `(select public.equipe_ativa())`
+- Ensaio de migration em produção: sonda numa função só, dentro do banco, com `lock_timeout` e
+  `statement_timeout`. Consulta por consulta, a transação fica aberta minutos segurando as tabelas
 - Dado pessoal guardado: CPF/CNPJ, Pix, telefone de prestador e de cliente e o cofre de acessos (módulo
   `vault`), que desde 09/12/2026 também guarda acessos de projeto e pessoais da direção. Política nova
   no `cliente_vault` se ensaia como direção e como equipe antes de aplicar ([docs/BANCO.md](docs/BANCO.md))
