@@ -22,7 +22,6 @@ Sistema online interno da **Dunamis Company Marketing Digital** — gestão comp
 | Clientes (CRM) | `/clientes` | Cadastro, status, interações |
 | Contratos & Planos | `/contratos` | Contratos + catálogo de planos |
 | Financeiro | `/financeiro` | Receitas/despesas + lucro por cliente |
-| Projetos | `/projetos` | Jobs por cliente |
 | Tarefas | `/tarefas` | Kanban com drag-and-drop |
 | Conteúdo | `/conteudo` | Planejamento editorial |
 | Aprovação de Cliente | `/aprovar/[token]` | Portal público (sem login) para o cliente aprovar conteúdo |

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+	DONO_NOVO,
 	VAULT_CAMPOS_SEGREDO,
 	acessoFromForm,
 	agruparPorDono,
@@ -255,5 +256,17 @@ describe('financeiro', () => {
 	it('os campos sigilosos têm ids únicos', () => {
 		const idsDosCampos = VAULT_CAMPOS_SEGREDO.map((c) => c.id);
 		expect(new Set(idsDosCampos).size).toBe(idsDosCampos.length);
+	});
+
+	it('projeto novo só vale quando o dono é projeto', () => {
+		const fd = (escopo: string) => {
+			const f = new FormData();
+			f.set('titulo', 'GitHub');
+			f.set('escopo', escopo);
+			f.set('dono_id', DONO_NOVO);
+			return acessoFromForm(f);
+		};
+		expect(validarAcesso(fd('projeto'))).toBeNull();
+		expect(validarAcesso(fd('cliente'))).toBe('Escolha de quem é este acesso.');
 	});
 });

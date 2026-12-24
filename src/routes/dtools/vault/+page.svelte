@@ -231,7 +231,6 @@
 	}
 	function linkDoCadastro(d: VaultDono): string | null {
 		if (d.escopo === 'cliente') return `/cadastro/${d.id}`;
-		if (d.escopo === 'projeto') return `/projetos/${d.id}`;
 		return null;
 	}
 	function dataCurta(iso: string | null): string {

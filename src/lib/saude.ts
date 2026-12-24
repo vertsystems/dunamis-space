@@ -43,7 +43,7 @@ export const MODULOS_SAUDE: Modulo[] = [
 	// Administrativo
 	{ label: 'Clientes', grupo: 'Administrativo', tabelas: ['clientes'] },
 	{ label: 'Cofre dos clientes', grupo: 'Administrativo', tabelas: ['cliente_vault'] },
-	{ label: 'Projetos', grupo: 'Administrativo', tabelas: ['projetos'] },
+	{ label: 'Projetos (donos no Vault)', grupo: 'Administrativo', tabelas: ['projetos'] },
 	{ label: 'Fornecedores', grupo: 'Administrativo', tabelas: ['adm_fornecedores'] },
 	{ label: 'Ferramentas & contas', grupo: 'Administrativo', tabelas: ['adm_ferramentas', 'adm_acessos'] },
 	{ label: 'Contratos e planos', grupo: 'Administrativo', tabelas: ['contratos', 'planos'] },

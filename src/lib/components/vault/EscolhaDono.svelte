@@ -2,8 +2,8 @@
 	// "De quem é": primeiro o tipo de dono, depois o dono daquele tipo. Usado pelos dois
 	// formulários do Vault (acesso e financeiro). Envia `escopo` e `dono_id`.
 	import { untrack } from 'svelte';
-	import { Select } from '$lib/components/ui';
-	import { VAULT_ESCOPOS, chaveDono, type VaultDono, type VaultEscopo } from '$lib/vault';
+	import { Input, Select } from '$lib/components/ui';
+	import { DONO_NOVO, VAULT_ESCOPOS, chaveDono, type VaultDono, type VaultEscopo } from '$lib/vault';
 
 	let {
 		donos,
@@ -28,7 +28,7 @@
 
 	function trocarEscopo() {
 		// O dono escolhido era de outro tipo: não vale mais.
-		if (!donosDoEscopo.some((d) => d.id === donoId)) donoId = '';
+		if (donoId === DONO_NOVO || !donosDoEscopo.some((d) => d.id === donoId)) donoId = '';
 	}
 </script>
 
@@ -40,4 +40,8 @@
 	{#each donosDoEscopo as d (d.id)}
 		<option value={d.id}>{d.nome}{d.detalhe ? ` (${d.detalhe})` : ''}</option>
 	{/each}
+	{#if escopo === 'projeto'}<option value={DONO_NOVO}>+ Projeto novo…</option>{/if}
 </Select>
+{#if escopo === 'projeto' && donoId === DONO_NOVO}
+	<Input label="Nome do projeto novo *" name="projeto_novo" required maxlength={80} wrapperClass="md:col-span-12" />
+{/if}

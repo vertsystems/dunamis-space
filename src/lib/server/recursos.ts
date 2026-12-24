@@ -14,7 +14,6 @@ import { clienteFromForm, erroDeMigration } from '$lib/clientes';
 import { acessoFromForm, ferramentaFromForm, fornecedorFromForm } from '$lib/adm';
 import { vaultFromForm } from '$lib/vault';
 import { atividadeFromForm, contatoFromForm } from '$lib/crm';
-import { projetoFromForm } from '$lib/projetos';
 import { processoFromForm } from '$lib/processos';
 import { contratoFromForm, planoFromForm } from '$lib/contratos';
 import { colaboradorFromForm } from '$lib/equipe';
@@ -38,17 +37,6 @@ export const clientes = recurso({
 	aposCriar: (id) => `/clientes/${id}`,
 	// O cliente vive dentro do Cadastro; excluído, volta-se para a lista de lá.
 	aposExcluir: '/cadastro'
-});
-
-export const projetos = recurso({
-	tabela: 'projetos',
-	modulo: 'projetos',
-	fromForm: projetoFromForm,
-	// Projeto próprio não tem cliente dono nem valor a cobrar (migration 0065):
-	// o nome é a única coisa que o formulário exige.
-	validar: (v) => (!v.nome ? 'O nome é obrigatório.' : null),
-	aposCriar: (id) => `/projetos/${id}`,
-	aposExcluir: '/projetos'
 });
 
 export const processos = recurso({

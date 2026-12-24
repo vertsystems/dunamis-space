@@ -13,7 +13,7 @@ import { chaveDoCofre } from '$lib/server/plany/cofre';
 import { carregarCofreGeral, COFRE_FECHADO } from '$lib/server/vault';
 import { acoesDaChave, estadoDaChave } from '$lib/server/vaultChave';
 import { destrancarSegredos, trancarSegredos } from '$lib/server/vaultSegredos';
-import { acessoFromForm, colunasDoDono, segredosFromForm, validarAcesso } from '$lib/vault';
+import { DONO_NOVO, acessoFromForm, colunasDoDono, segredosFromForm, validarAcesso } from '$lib/vault';
 import type { Actions, PageServerLoad } from './$types';
 
 const SEM_CHAVE =
@@ -43,6 +43,31 @@ function linhaDoForm(v: ReturnType<typeof acessoFromForm>, fd: FormData): Record
 	return linha;
 }
 
+/**
+ * Projeto novo escrito no próprio formulário (a tela Projetos saiu em 24/12/2026): cria o dono e
+ * troca o `dono_id`. Se já existe um com o mesmo nome, usa ele. Devolve a mensagem de erro, se houver.
+ */
+async function criarProjetoSePreciso(
+	supabase: App.Locals['supabase'],
+	v: ReturnType<typeof acessoFromForm>,
+	fd: FormData
+): Promise<string | null> {
+	if (v.dono_id !== DONO_NOVO) return null;
+	const nome = String(fd.get('projeto_novo') ?? '').trim().slice(0, 80);
+	if (!nome) return 'Escreva o nome do projeto novo.';
+	const { data: todos, error: erroLista } = await supabase.from('projetos').select('id, nome');
+	if (erroLista) return erroLista.message;
+	const igual = (todos ?? []).find((p) => p.nome.trim().toLowerCase() === nome.toLowerCase());
+	if (igual) {
+		v.dono_id = igual.id;
+		return null;
+	}
+	const { data, error } = await supabase.from('projetos').insert({ nome }).select('id').single();
+	if (error) return traduzir(error.message);
+	v.dono_id = data.id;
+	return null;
+}
+
 /** RLS recusando a gravação: a mensagem do Postgres não diz nada a quem está na tela. */
 function traduzir(msg: string): string {
 	return /row-level security/i.test(msg)
@@ -59,6 +84,8 @@ export const actions: Actions = {
 		const values = acessoFromForm(fd);
 		const problema = validarAcesso(values);
 		if (problema) return fail(400, { erro: problema });
+		const semProjeto = await criarProjetoSePreciso(locals.supabase, values, fd);
+		if (semProjeto) return fail(400, { erro: semProjeto });
 		const linha = linhaDoForm(values, fd);
 		if (typeof linha === 'string') return fail(500, { erro: linha });
 
@@ -86,6 +113,8 @@ export const actions: Actions = {
 		const values = acessoFromForm(fd);
 		const problema = validarAcesso(values);
 		if (problema) return fail(400, { erro: problema });
+		const semProjeto = await criarProjetoSePreciso(locals.supabase, values, fd);
+		if (semProjeto) return fail(400, { erro: semProjeto });
 		const linha = linhaDoForm(values, fd);
 		if (typeof linha === 'string') return fail(500, { erro: linha });
 

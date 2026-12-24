@@ -25,7 +25,6 @@
 	// Métricas da agência (cards do topo).
 	const stats = $derived([
 		{ label: 'Conteúdos em aberto', value: data.metricas.conteudos, icon: 'calendar' },
-		{ label: 'Projetos ativos', value: data.metricas.projetos, icon: 'folder' },
 		{ label: 'Clientes ativos', value: data.metricas.clientes, icon: 'contact' }
 	]);
 
@@ -147,7 +146,7 @@
 	<!-- Métricas da agência -->
 	<!-- No celular as três métricas ficam lado a lado (sem o ícone, que é só
 	     enfeite): uma embaixo da outra, ocupavam a primeira tela inteira. -->
-	<div class="grid grid-cols-3 gap-2 sm:gap-3">
+	<div class="grid grid-cols-2 gap-2 sm:gap-3">
 		{#each stats as s (s.label)}
 			<Card class="max-sm:p-3">
 				<div class="flex items-center justify-between gap-3">

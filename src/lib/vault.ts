@@ -169,6 +169,9 @@ export type VaultDono = {
 	detalhe: string | null;
 };
 
+/** Valor do `dono_id` quando o projeto dono é criado junto com o acesso. */
+export const DONO_NOVO = 'novo';
+
 /** Chave única de um dono, para lista, filtro e URL: "cliente:<id>". */
 export function chaveDono(escopo: VaultEscopo, id: string): string {
 	return `${escopo}:${id}`;
@@ -374,6 +377,7 @@ export function limparSegredos(bruto: unknown): VaultSegredos {
 /** Primeiro problema do formulário, ou null. */
 export function validarAcesso(v: ReturnType<typeof acessoFromForm>): string | null {
 	if (!v.titulo) return 'O nome do acesso é obrigatório.';
-	if (!v.escopo || !v.dono_id) return 'Escolha de quem é este acesso.';
+	if (!v.escopo || !v.dono_id || (v.dono_id === DONO_NOVO && v.escopo !== 'projeto'))
+		return 'Escolha de quem é este acesso.';
 	return null;
 }

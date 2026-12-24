@@ -4,7 +4,7 @@
 	// Por que existe: o mesmo bloco — <form method="POST"> + use:enhance com o
 	// `saving`, o alerta de erro e o rodapé "Salvar / Cancelar" — estava copiado
 	// LITERALMENTE em 10 formulários (ClienteForm, ColaboradorForm, ConteudoForm,
-	// ContratoForm, KbForm, PlanoForm, ProcessoForm, ProjetoForm, TransacaoForm,
+	// ContratoForm, KbForm, PlanoForm, ProcessoForm, TransacaoForm,
 	// VaultForm). São ~35 linhas cada, e qualquer ajuste no comportamento de envio
 	// (tratar `result.type === 'failure'`, desabilitar o botão, mudar o alerta)
 	// exigia caçar as dez cópias — com o erro típico de esquecer uma.

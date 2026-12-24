@@ -57,7 +57,6 @@ export const MODULOS: Modulo[] = [
 	{ id: 'conteudo', label: 'Conteúdo', grupo: 'marketing', rotas: ['/conteudo'] },
 	{ id: 'processos', label: 'Processos', grupo: 'marketing', rotas: ['/processos'] },
 	{ id: 'contratos', label: 'Contratos', grupo: 'administrativo', rotas: ['/contratos'] },
-	{ id: 'projetos', label: 'Projetos', grupo: 'administrativo', rotas: ['/projetos'] },
 	{ id: 'pagsup', label: "Pag's Up", grupo: 'dtools', rotas: ['/dtools/pagsup'] },
 	// Sem seed: nasce 'nenhum' e só ceo/admin enxergam, até liberarem na tela.
 	{ id: 'dmetric', label: 'DMetric', grupo: 'dtools', rotas: ['/dtools/dmetric'] },

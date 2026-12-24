@@ -306,9 +306,11 @@ Drive), que continua valendo até ele dizer que a ferramenta está 100%.
   Financeiro. Os 9 da Lojas Mari não entraram: 8 já estavam no sistema com a mesma senha
 - **Carga dos projetos (09/12/2026):** os 18 acessos que estavam escritos na descrição dos 6 projetos
   (Vercel, GitHub e Supabase de cada um, mais a senha do banco do Meufinanceiro) entraram no Vault
-  com dono projeto. A descrição dos projetos não foi mexida: as senhas continuam lá também, até o
-  Bruno mandar tirar. Quem tem o módulo `projetos` lê a descrição (designer, gestor e tráfego têm;
-  hoje ninguém da equipe tem esses cargos), e no Vault só a direção vê
+  com dono projeto
+- **A tela Projetos saiu do Administrativo (24/12/2026, pedido do Bruno).** As senhas saíram das
+  descrições, conferidas uma a uma contra o Vault. A tabela `projetos` fica: é ela que dá nome ao dono
+  do acesso. Nunca apagar uma linha dela sem olhar o Vault (a 0123 faz o banco recusar). Projeto novo
+  se cria no formulário do Vault (De quem é: Projeto, "+ Projeto novo"). O logo de marca (`MarcaIcon`, `marcas.ts`) ficou sem uso
 - **Conferido pelo Bruno, logado, em 09/12/2026:** a tela e a abertura de um registro financeiro
   ("tá tudo ok"). As duas diferenças da Lojas Mari foram resolvidas no mesmo dia: o sistema estava
   certo e a planilha foi corrigida. Falta ele decidir se a planilha continua existindo
